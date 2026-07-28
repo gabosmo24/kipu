@@ -57,6 +57,11 @@ src/
 - Módulos nuevos: agrega la entrada en `src/lib/nav.ts` y crea
   `src/app/<modulo>/page.tsx`.
 - Páginas que leen de la BD: `export const dynamic = "force-dynamic"`.
+- **No usar Playwright/navegador por defecto.** No lo traigas para verificar cada
+  cambio — gasta tiempo. Úsalo solo si el usuario lo pide, o si hay un **error
+  persistente** que no se puede diagnosticar de otra forma; en ese caso,
+  propónselo antes. Para verificar, prefiere typecheck/lint, curl y consultas
+  directas a la BD.
 
 ## Estado (v1)
 - ✅ Shell, navegación, tema claro/oscuro, dashboard.
