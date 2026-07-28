@@ -231,3 +231,11 @@ export const ENTITY_LABEL: Record<string, string> = {
   norlna: "Nórlna",
   gfc: "GFC",
 };
+
+export const INCOME_TYPE_LABEL: Record<string, string> = {
+  fixed: "Fijo",
+  variable: "Variable",
+  reimbursement: "Reembolso",
+  compensatory: "Compensatorio",
+  eventual: "Eventual",
+};

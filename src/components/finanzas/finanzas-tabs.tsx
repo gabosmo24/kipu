@@ -7,12 +7,15 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/finanzas", label: "Resumen" },
   { href: "/finanzas/movimientos", label: "Movimientos" },
+  { href: "/finanzas/ingresos", label: "Ingresos" },
+  { href: "/finanzas/recurrentes", label: "Recurrentes" },
+  { href: "/finanzas/saldos", label: "Saldos" },
 ];
 
 export default function FinanzasTabs() {
   const pathname = usePathname();
   return (
-    <nav className="mb-6 flex gap-1 border-b border-line">
+    <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-line whitespace-nowrap">
       {TABS.map(({ href, label }) => {
         const active =
           href === "/finanzas" ? pathname === "/finanzas" : pathname.startsWith(href);

@@ -3,7 +3,12 @@
 // trabajan solo con pesos — nada de aritmética de centavos fuera de aquí.
 
 import { query } from "@/lib/db";
-import type { FinancialAccount, Movimiento } from "./types";
+import type {
+  FinancialAccount,
+  Movimiento,
+  IncomeStream,
+  RecurringItem,
+} from "./types";
 import { nowMx } from "./dominio";
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
@@ -199,6 +204,81 @@ export async function getMovements(
     account_id: r.account_id,
     account_name: r.account_name,
     added_by_app: r.metadata?.source === "claudio",
+  }));
+}
+
+/* ============================================================
+   Ingresos (income_streams)
+   ============================================================ */
+
+type IncomeRow = {
+  id: string;
+  name: string;
+  amount_monthly_centavos: number | null;
+  amount_annual_centavos: number | null;
+  income_type: string;
+  source: string | null;
+  fiscal_status: string | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export async function getIncomeStreams(): Promise<IncomeStream[]> {
+  const rows = await query<IncomeRow>(
+    `SELECT id, name, amount_monthly_centavos, amount_annual_centavos,
+            income_type, source, fiscal_status, active, notes
+     FROM income_streams
+     WHERE archived_at IS NULL AND active = true
+     ORDER BY amount_monthly_centavos DESC NULLS LAST`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    amount_monthly: c2pn(r.amount_monthly_centavos),
+    amount_annual: c2pn(r.amount_annual_centavos),
+    income_type: r.income_type as IncomeStream["income_type"],
+    source: r.source,
+    fiscal_status: r.fiscal_status,
+    active: r.active,
+    notes: r.notes,
+  }));
+}
+
+/* ============================================================
+   Recurrentes (recurring_items)
+   ============================================================ */
+
+type RecurringRow = {
+  id: string;
+  name: string;
+  category: string;
+  flow: string;
+  amount_centavos: number;
+  cadence: string;
+  day_of_month: number | null;
+  day_of_month_2: number | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export async function getRecurringItems(): Promise<RecurringItem[]> {
+  const rows = await query<RecurringRow>(
+    `SELECT id, name, category, flow, amount_centavos, cadence,
+            day_of_month, day_of_month_2, active, notes
+     FROM recurring_items
+     ORDER BY flow DESC, category ASC, name ASC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    flow: r.flow as RecurringItem["flow"],
+    amount: c2p(r.amount_centavos),
+    cadence: r.cadence as RecurringItem["cadence"],
+    day_of_month: r.day_of_month,
+    day_of_month_2: r.day_of_month_2,
+    active: r.active,
+    notes: r.notes,
   }));
 }
 
