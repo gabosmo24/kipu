@@ -86,6 +86,51 @@ export type FinancialEvent = {
 
 export type SpendClass = "fijo" | "variable" | "discrecional" | "deuda" | "ahorro";
 
+export type Budget = {
+  month: string;
+  category: string;
+  subcategory: string;
+  scenario: string;
+  monthly: number;
+  spend_class: SpendClass;
+  max_pct_income: number | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export type MatrixCell = {
+  category: string;
+  categoryLabel: string;
+  grupo: string;
+  tone: "in" | "out";
+  amount: number;
+  detail: Array<{ label: string; amount: number }>;
+};
+
+export type MatrixWeek = {
+  index: number;
+  start: string;
+  end: string;
+  label: string;
+  entradas: number;
+  salidas: number;
+  neto: number;
+  saldo_final: number;
+  deuda_msi_restante: number;
+  estado: "en_curso" | "proyectado";
+  cells: MatrixCell[];
+};
+
+export type CashflowMatrix = {
+  saldo_inicial: number;
+  deuda_msi_inicial: number;
+  weeks: MatrixWeek[];
+  categorias_activas: Array<{ key: string; label: string; grupo: string; tone: "in" | "out" }>;
+  categorias_catalogo: Array<{ key: string; label: string; grupo: string; tone: "in" | "out" }>;
+  totales: { entradas: number; salidas: number; neto: number; saldo_final_last: number };
+  runway_week_index: number | null;
+};
+
 export type FinancialKpis = {
   activos: number;
   pasivos: number;

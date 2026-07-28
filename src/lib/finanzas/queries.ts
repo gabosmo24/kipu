@@ -11,6 +11,10 @@ import type {
   InstallmentPlan,
   AgendaItem,
   PaymentsAgenda,
+  Budget,
+  CashflowMatrix,
+  MatrixWeek,
+  MatrixCell,
 } from "./types";
 import {
   nowMx,
@@ -20,7 +24,11 @@ import {
   cutAfter,
   dueForCut,
   recurringOccurrences,
+  msiOccurrences,
+  nextWeeks,
+  weeksToYearEnd,
   CATEGORIA_MAP,
+  CATEGORIAS,
 } from "./dominio";
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
@@ -492,6 +500,432 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
     .sort((x, y) => y.balance - x.balance);
 
   return { today, days, items, saldo_hoy, sources };
+}
+
+/* ============================================================
+   Presupuesto efectivo (copia perezosa: hereda el último mes presupuestado)
+   ============================================================ */
+
+type BudgetRow = {
+  month: string;
+  category: string;
+  subcategory: string;
+  scenario: string;
+  monthly_centavos: number;
+  spend_class: string;
+  max_pct_income: number | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export async function getEffectiveBudgets(
+  month: string,
+  scenario: string = "base"
+): Promise<{ source_month: string | null; budgets: Budget[] }> {
+  const mr = await query<{ m: string | null }>(
+    `SELECT MAX(month) AS m FROM budgets WHERE month <= $1 AND scenario = $2`,
+    [month, scenario]
+  );
+  const src = mr[0]?.m ?? null;
+  if (!src) return { source_month: null, budgets: [] };
+
+  const rows = await query<BudgetRow>(
+    `SELECT month, category, subcategory, scenario, monthly_centavos,
+            spend_class, max_pct_income, active, notes
+     FROM budgets
+     WHERE month = $1 AND scenario = $2
+     ORDER BY category ASC, subcategory ASC`,
+    [src, scenario]
+  );
+  return {
+    source_month: src,
+    budgets: rows.map((r) => ({
+      month: r.month,
+      category: r.category,
+      subcategory: r.subcategory,
+      scenario: r.scenario,
+      monthly: c2p(r.monthly_centavos),
+      spend_class: r.spend_class as Budget["spend_class"],
+      max_pct_income: r.max_pct_income,
+      active: r.active,
+      notes: r.notes,
+    })),
+  };
+}
+
+/* ============================================================
+   Matriz de flujo de caja semanal (getCashflowMatrix) — el módulo estrella.
+   Proyección semana a semana hasta fin de año, con saldo acumulado y runway.
+   ============================================================ */
+
+type FlowEventRow = {
+  event_date: string;
+  event_type: string;
+  name: string;
+  amount_centavos: number;
+  category: string | null;
+};
+
+export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMatrix> {
+  const accounts = await getFinancialAccounts();
+  const balanceHoy = accounts
+    .filter((a) => a.kind === "debit" || a.kind === "investment")
+    .reduce((s, a) => s + Number(a.balance) * (a.fx_rate ?? 1), 0);
+
+  const now = nowMx();
+  const todayIso = todayMx();
+  const count = weeksCount ?? weeksToYearEnd(now);
+  const weeks = nextWeeks(now, count);
+  const firstMonday = weeks[0].start;
+  const lastSunday = weeks[weeks.length - 1].end;
+
+  // Flujo REAL de la ventana (confirmados en débito/inversión): se revierte el
+  // saldo al lunes 0 (balance de hoy − neto real) para no duplicar contra saldo.
+  const realRows = await query<FlowEventRow>(
+    `SELECT e.event_date, e.event_type, e.name, e.amount_centavos, e.category
+     FROM financial_events e
+     JOIN financial_accounts a ON a.id = e.account_id
+     WHERE e.status = 'confirmed' AND e.is_forecast = false AND e.is_recurring = false
+           AND e.event_type IN ('inflow','outflow') AND e.amount_centavos IS NOT NULL
+           AND (a.kind = 'debit' OR a.kind = 'investment')
+           AND COALESCE(e.category,'otros') <> 'traspaso'
+           AND e.event_date >= $1 AND e.event_date <= $2`,
+    [firstMonday, lastSunday]
+  );
+  const realNet = realRows.reduce(
+    (s, r) => s + (r.event_type === "inflow" ? c2p(r.amount_centavos) : -c2p(r.amount_centavos)),
+    0
+  );
+  const saldo_inicial = balanceHoy - realNet;
+
+  // Eventos de una-vez (expected) dentro de la ventana; se excluyen pronósticos
+  // ya realizados.
+  const onceRows = await query<FlowEventRow>(
+    `SELECT event_date, event_type, name, amount_centavos, category
+     FROM financial_events
+     WHERE is_recurring = false
+           AND event_date >= $1 AND event_date <= $2
+           AND status = 'expected'
+           AND event_type IN ('inflow','outflow')
+           AND amount_centavos IS NOT NULL
+           AND NOT (is_forecast = true AND EXISTS
+               (SELECT 1 FROM financial_events r WHERE r.forecast_id = financial_events.id))
+     ORDER BY event_date ASC`,
+    [firstMonday, lastSunday]
+  );
+
+  // Plantillas recurrentes (proyectadas por toda la ventana).
+  const recRows = await query<FlowEventRow>(
+    `SELECT event_date, event_type, name, amount_centavos, category
+     FROM financial_events
+     WHERE is_recurring = true
+           AND status IN ('expected','confirmed')
+           AND event_type IN ('inflow','outflow')
+           AND amount_centavos IS NOT NULL
+     ORDER BY event_date DESC`
+  );
+
+  type PivotRec = { in: number; out: number; det: Map<string, { in: number; out: number }> };
+  const pivot = new Map<number, Map<string, PivotRec>>();
+  for (let i = 0; i < weeks.length; i++) pivot.set(i, new Map());
+  const usedCategories = new Set<string>();
+
+  const bucket = (
+    date: string,
+    type: "inflow" | "outflow",
+    category: string,
+    amount: number,
+    label: string
+  ) => {
+    if (!amount) return;
+    const idx = weeks.findIndex((w) => date >= w.start && date <= w.end);
+    if (idx === -1) return;
+    usedCategories.add(category);
+    const wmap = pivot.get(idx)!;
+    if (!wmap.has(category)) wmap.set(category, { in: 0, out: 0, det: new Map() });
+    const rec = wmap.get(category)!;
+    if (!rec.det.has(label)) rec.det.set(label, { in: 0, out: 0 });
+    const d = rec.det.get(label)!;
+    if (type === "inflow") {
+      rec.in += amount;
+      d.in += amount;
+    } else {
+      rec.out += amount;
+      d.out += amount;
+    }
+  };
+
+  const recKey = (type: string, name: string, day: number) =>
+    `${type}|${name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim()}|${day}`;
+
+  // 1) Plantillas recurrentes con dedup keep-first (ORDER BY fecha DESC).
+  const templateKeys = new Set<string>();
+  const templates: Array<{
+    day: number;
+    type: "inflow" | "outflow";
+    category: string;
+    amount: number;
+    name: string;
+  }> = [];
+  for (const e of recRows) {
+    if (/seg atlas/i.test(e.name)) continue;
+    const day = Number(e.event_date.slice(8, 10));
+    const type = e.event_type as "inflow" | "outflow";
+    const key = recKey(type, e.name, day);
+    if (templateKeys.has(key)) continue;
+    templateKeys.add(key);
+    templates.push({
+      day,
+      type,
+      category: e.category || "otros",
+      amount: c2p(e.amount_centavos),
+      name: e.name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim(),
+    });
+  }
+  for (const t of templates) {
+    for (const d of recurringOccurrences(t.day, todayIso, lastSunday)) {
+      bucket(d, t.type, t.category, t.amount, t.name);
+    }
+  }
+
+  // 2) Eventos de una-vez (omite los que chocan con una plantilla).
+  for (const e of onceRows) {
+    const day = Number(e.event_date.slice(8, 10));
+    if (templateKeys.has(recKey(e.event_type, e.name, day))) continue;
+    bucket(
+      e.event_date,
+      e.event_type as "inflow" | "outflow",
+      e.category || "otros",
+      c2p(e.amount_centavos),
+      e.name
+    );
+  }
+
+  // MSI derivados de installment_plans (factura al corte, sale en fecha límite).
+  const plans = await getInstallmentPlans();
+  const cutByAccount = new Map(accounts.map((a) => [a.id, a.cut_day]));
+  const dueByAccount = new Map(accounts.map((a) => [a.id, a.due_day]));
+  const nameByAccount = new Map(accounts.map((a) => [a.id, a.name]));
+
+  // M3 — pago requerido del banco (next_due) manda sobre el derivado.
+  const bankDue = new Map<string, { date: string; amount: number }>();
+  for (const a of accounts) {
+    if (a.kind !== "credit_card") continue;
+    if (
+      a.next_due_amount != null &&
+      a.next_due_amount > 0 &&
+      a.next_due_date &&
+      a.next_due_date >= todayIso &&
+      a.next_due_date <= lastSunday
+    ) {
+      bankDue.set(a.id, { date: a.next_due_date, amount: a.next_due_amount });
+    }
+  }
+
+  let deuda_msi_inicial = 0;
+  const msiPagoSemana = new Array(weeks.length).fill(0);
+  for (const p of plans) {
+    const remaining = p.installments_total - p.installments_paid;
+    if (remaining <= 0) continue;
+    const cutDay = p.account_id ? cutByAccount.get(p.account_id) : null;
+    if (!cutDay) continue;
+    deuda_msi_inicial += remaining * p.monthly_amount;
+    const dueDay = (p.account_id ? dueByAccount.get(p.account_id) : null) ?? cutDay;
+    const dates = msiOccurrences(cutDay, cutOnOrBefore(cutDay, todayIso), lastSunday, remaining)
+      .map((c) => dueForCut(c, cutDay, dueDay))
+      .filter((d) => d >= todayIso && d <= lastSunday);
+    const card = p.account_id ? nameByAccount.get(p.account_id) : null;
+    const msiLabel = card ?? p.plan_name;
+    const bd = p.account_id ? bankDue.get(p.account_id) : undefined;
+    for (const d of dates) {
+      if (!bd || d > bd.date) {
+        bucket(d, "outflow", "creditos", p.monthly_amount, msiLabel);
+      }
+      if (p.coverage === "company") bucket(d, "inflow", "reembolsos", p.monthly_amount, p.plan_name);
+      const idx = weeks.findIndex((w) => d >= w.start && d <= w.end);
+      if (idx !== -1) msiPagoSemana[idx] += p.monthly_amount;
+    }
+  }
+
+  // M2 — pago del saldo revolvente/no-MSI por ciclo de facturación.
+  const msiBalByAccount = new Map<string, number>();
+  for (const p of plans) {
+    const rem = p.installments_total - p.installments_paid;
+    if (rem <= 0 || !p.account_id) continue;
+    msiBalByAccount.set(
+      p.account_id,
+      (msiBalByAccount.get(p.account_id) ?? 0) + rem * p.monthly_amount
+    );
+  }
+  const floorIso = new Date(new Date(`${todayIso}T00:00:00Z`).getTime() - 45 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const chargeRows = await query<{ account_id: string; txn_date: string; amount_centavos: number }>(
+    `SELECT account_id, txn_date, amount_centavos
+     FROM card_transactions
+     WHERE kind = 'charge' AND txn_date > $1 AND txn_date <= $2`,
+    [floorIso, todayIso]
+  );
+  for (const a of accounts) {
+    if (a.kind !== "credit_card") continue;
+    const bank = bankDue.get(a.id);
+    const noMsi = Number(a.balance) - (msiBalByAccount.get(a.id) ?? 0);
+    if (noMsi <= 1 && !bank) continue;
+
+    let postCut = 0;
+    if (a.cut_day && noMsi > 0) {
+      const lastCut = cutOnOrBefore(a.cut_day, todayIso);
+      for (const c of chargeRows) {
+        if (c.account_id === a.id && c.txn_date > lastCut) postCut += c.amount_centavos / 100;
+      }
+      postCut = Math.min(postCut, noMsi);
+    }
+
+    if (bank) {
+      bucket(bank.date, "outflow", "creditos", bank.amount, a.name);
+    } else {
+      const statement = noMsi - postCut;
+      if (statement > 1) {
+        let payDate: string | null = null;
+        if (a.next_due_date && a.next_due_date >= todayIso && a.next_due_date <= lastSunday) {
+          payDate = a.next_due_date;
+        } else if (a.due_day) {
+          payDate = msiOccurrences(a.due_day, todayIso, lastSunday, 1)[0] ?? null;
+        }
+        if (payDate) bucket(payDate, "outflow", "creditos", statement, a.name);
+      }
+    }
+
+    if (postCut > 1 && a.cut_day && a.due_day) {
+      const dueNext = dueForCut(cutAfter(a.cut_day, todayIso), a.cut_day, a.due_day);
+      if (dueNext <= lastSunday) {
+        bucket(dueNext, "outflow", "creditos", postCut, a.name);
+      }
+    }
+  }
+
+  // Recurrentes del usuario (aditivo a las plantillas de eventos).
+  const recurring = await getRecurringItems();
+  for (const it of recurring) {
+    if (!it.active || it.amount <= 0) continue;
+    const days =
+      it.cadence === "biweekly" ? [it.day_of_month, it.day_of_month_2] : [it.day_of_month];
+    for (const day of days) {
+      if (!day) continue;
+      for (const occ of recurringOccurrences(day, todayIso, lastSunday)) {
+        bucket(occ, it.flow, it.category, it.amount, it.name);
+      }
+    }
+  }
+
+  // Presupuesto discrecional prorrateado a semana (×12÷52).
+  const { budgets } = await getEffectiveBudgets(todayIso.slice(0, 7));
+  const budgetMonthlyByCat = new Map<string, number>();
+  for (const b of budgets) {
+    if (!b.active || b.monthly <= 0) continue;
+    budgetMonthlyByCat.set(b.category, (budgetMonthlyByCat.get(b.category) ?? 0) + b.monthly);
+  }
+  for (const [cat, monthly] of budgetMonthlyByCat) {
+    const semanal = (monthly * 12) / 52;
+    for (const w of weeks) bucket(w.start, "outflow", cat, semanal, "Presupuesto semanal");
+  }
+
+  // Flujo real de la ventana → bucketeado como flujo del periodo.
+  for (const r of realRows) {
+    bucket(
+      r.event_date,
+      r.event_type as "inflow" | "outflow",
+      r.category || "otros",
+      c2p(r.amount_centavos),
+      r.name
+    );
+  }
+
+  // Construir MatrixWeek[]
+  const outWeeks: MatrixWeek[] = [];
+  let saldo_acum = saldo_inicial;
+  let msi_acum = deuda_msi_inicial;
+  let runway_week_index: number | null = null;
+
+  for (let i = 0; i < weeks.length; i++) {
+    const w = weeks[i];
+    const wmap = pivot.get(i)!;
+    const cells: MatrixCell[] = [];
+    let entradas = 0;
+    let salidas = 0;
+
+    for (const [cat, { in: entrada, out: salida, det }] of wmap.entries()) {
+      const meta = CATEGORIA_MAP.get(cat);
+      const detailFor = (tone: "in" | "out") =>
+        [...det.entries()]
+          .map(([label, v]) => ({ label, amount: tone === "in" ? v.in : v.out }))
+          .filter((d) => d.amount > 0)
+          .sort((a, b) => b.amount - a.amount);
+      if (entrada > 0) {
+        cells.push({
+          category: cat,
+          categoryLabel: meta?.label ?? cat,
+          grupo: meta?.grupo ?? "otros",
+          tone: "in",
+          amount: entrada,
+          detail: detailFor("in"),
+        });
+        entradas += entrada;
+      }
+      if (salida > 0) {
+        cells.push({
+          category: cat,
+          categoryLabel: meta?.label ?? cat,
+          grupo: meta?.grupo ?? "otros",
+          tone: "out",
+          amount: salida,
+          detail: detailFor("out"),
+        });
+        salidas += salida;
+      }
+    }
+
+    const neto = entradas - salidas;
+    saldo_acum += neto;
+    msi_acum = Math.max(0, msi_acum - msiPagoSemana[i]);
+    if (runway_week_index === null && saldo_acum < 0) runway_week_index = i;
+
+    outWeeks.push({
+      index: i,
+      start: w.start,
+      end: w.end,
+      label: w.label,
+      entradas,
+      salidas,
+      neto,
+      saldo_final: saldo_acum,
+      deuda_msi_restante: msi_acum,
+      estado: i === 0 ? "en_curso" : "proyectado",
+      cells,
+    });
+  }
+
+  const catShape = (c: (typeof CATEGORIAS)[number]) => ({
+    key: c.key,
+    label: c.label,
+    grupo: c.grupo,
+    tone: c.tone,
+  });
+
+  return {
+    saldo_inicial,
+    deuda_msi_inicial,
+    weeks: outWeeks,
+    categorias_activas: CATEGORIAS.filter((c) => usedCategories.has(c.key)).map(catShape),
+    categorias_catalogo: CATEGORIAS.map(catShape),
+    totales: {
+      entradas: outWeeks.reduce((s, w) => s + w.entradas, 0),
+      salidas: outWeeks.reduce((s, w) => s + w.salidas, 0),
+      neto: outWeeks.reduce((s, w) => s + w.neto, 0),
+      saldo_final_last: outWeeks[outWeeks.length - 1]?.saldo_final ?? saldo_inicial,
+    },
+    runway_week_index,
+  };
 }
 
 export type AccountsOverview = {
