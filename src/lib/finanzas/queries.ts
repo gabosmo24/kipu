@@ -15,6 +15,12 @@ import type {
   CashflowMatrix,
   MatrixWeek,
   MatrixCell,
+  Subcategory,
+  SpendClass,
+  BudgetStatus,
+  BudgetComparison,
+  BudgetComparisonRow,
+  BudgetAlert,
 } from "./types";
 import {
   nowMx,
@@ -27,9 +33,29 @@ import {
   msiOccurrences,
   nextWeeks,
   weeksToYearEnd,
+  mxn,
   CATEGORIA_MAP,
   CATEGORIAS,
 } from "./dominio";
+
+/* ---- helpers de presupuesto ---- */
+function monthEndIso(m: string): string {
+  const last = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
+  return `${m}-${String(last).padStart(2, "0")}`;
+}
+function prevMonthOf(m: string): string {
+  return new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 2, 1))
+    .toISOString()
+    .slice(0, 7);
+}
+function norm(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+function defaultSpendClass(cat: string): SpendClass {
+  if (cat === "creditos") return "deuda";
+  const g = CATEGORIA_MAP.get(cat)?.grupo;
+  return g === "fijos" || g === "familia" ? "fijo" : "discrecional";
+}
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
 const c2pn = (v: number | null | undefined): number | null =>
@@ -925,6 +951,424 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
       saldo_final_last: outWeeks[outWeeks.length - 1]?.saldo_final ?? saldo_inicial,
     },
     runway_week_index,
+  };
+}
+
+/* ============================================================
+   Subcategorías + Comparativo de presupuesto (Presupuesto vs Pronóstico vs Real)
+   ============================================================ */
+
+export async function getSubcategories(): Promise<Subcategory[]> {
+  const rows = await query<{ id: string; category: string; label: string; active: boolean; sort: number }>(
+    `SELECT id, category, label, active, sort FROM subcategories
+     WHERE active = true ORDER BY category ASC, sort ASC, label ASC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    category: r.category,
+    label: r.label,
+    active: r.active,
+    sort: r.sort,
+  }));
+}
+
+export async function getBudgetComparison(month?: string): Promise<BudgetComparison> {
+  const todayIso = todayMx();
+  const curMonth = todayIso.slice(0, 7);
+  const m = month ?? curMonth;
+  const isClosed = m < curMonth;
+  const isCurrent = m === curMonth;
+  const mEnd = monthEndIso(m);
+  const daysInM = Number(mEnd.slice(8, 10));
+  const fromExcl = isCurrent ? todayIso : `${m}-00`;
+
+  const [{ source_month, budgets }, accounts, incomes, recurring, plans, subcats] =
+    await Promise.all([
+      getEffectiveBudgets(m),
+      getFinancialAccounts(),
+      getIncomeStreams(),
+      getRecurringItems(),
+      getInstallmentPlans(),
+      getSubcategories(),
+    ]);
+
+  // REAL del mes (devengado) por categoría/subcategoría.
+  const evRows = await query<{
+    category: string;
+    subcategory: string;
+    name: string;
+    event_type: string;
+    total: number;
+    n: number;
+  }>(
+    `SELECT COALESCE(category,'otros') AS category, COALESCE(subcategory,'') AS subcategory,
+            name, event_type, SUM(amount_centavos) AS total, COUNT(*) AS n
+     FROM financial_events
+     WHERE status = 'confirmed' AND event_type IN ('inflow','outflow')
+           AND amount_centavos IS NOT NULL AND is_forecast = false
+           AND to_char(event_date,'YYYY-MM') = $1 AND COALESCE(category,'otros') <> 'traspaso'
+     GROUP BY category, subcategory, name, event_type`,
+    [m]
+  );
+  const chRows = await query<{ category: string; subcategory: string; total: number }>(
+    `SELECT COALESCE(category,'otros') AS category, COALESCE(subcategory,'') AS subcategory,
+            SUM(amount_centavos) AS total
+     FROM card_transactions
+     WHERE kind = 'charge' AND to_char(txn_date,'YYYY-MM') = $1
+           AND COALESCE(category,'otros') <> 'traspaso'
+     GROUP BY category, subcategory`,
+    [m]
+  );
+
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cardPatterns = accounts
+    .filter((a) => a.kind === "credit_card")
+    .map((a) => new RegExp(`\\b${esc(norm(a.name))}\\b`));
+  const isCardPayment = (name: string) => {
+    const nm = norm(name);
+    return /\bpago\b.*\b(tdc|tarjeta)\b/.test(nm) || cardPatterns.some((re) => re.test(nm));
+  };
+
+  const realByCat = new Map<string, number>();
+  const realBySub = new Map<string, Map<string, number>>();
+  const addReal = (cat: string, sub: string, amount: number) => {
+    realByCat.set(cat, (realByCat.get(cat) ?? 0) + amount);
+    if (!realBySub.has(cat)) realBySub.set(cat, new Map());
+    const sm = realBySub.get(cat)!;
+    sm.set(sub, (sm.get(sub) ?? 0) + amount);
+  };
+  let ingRealMes = 0;
+  for (const r of evRows) {
+    if (r.event_type === "inflow") {
+      ingRealMes += c2p(r.total);
+      continue;
+    }
+    if (r.category === "creditos" && isCardPayment(r.name)) continue;
+    addReal(r.category, r.subcategory, c2p(r.total));
+  }
+  for (const r of chRows) addReal(r.category, r.subcategory, c2p(r.total));
+
+  // SEÑALES futuras del mes (solo mes en curso/futuro).
+  const sigOutByCat = new Map<string, number>();
+  let sigInflow = 0;
+  const addSig = (cat: string, amount: number) => {
+    if (amount <= 0) return;
+    sigOutByCat.set(cat, (sigOutByCat.get(cat) ?? 0) + amount);
+  };
+  const occIso = (day: number) => `${m}-${String(Math.min(day, daysInM)).padStart(2, "0")}`;
+
+  if (!isClosed) {
+    for (const it of recurring) {
+      if (!it.active || it.amount <= 0) continue;
+      const days = it.cadence === "biweekly" ? [it.day_of_month, it.day_of_month_2] : [it.day_of_month];
+      for (const day of days) {
+        if (!day) continue;
+        if (occIso(day) <= fromExcl) continue;
+        if (it.flow === "outflow") addSig(it.category, it.amount);
+        else sigInflow += it.amount;
+      }
+    }
+
+    const recRows = await query<{
+      event_date: string;
+      event_type: string;
+      name: string;
+      amount_centavos: number;
+      category: string | null;
+    }>(
+      `SELECT event_date, event_type, name, amount_centavos, category
+       FROM financial_events
+       WHERE is_recurring = true AND status IN ('expected','confirmed')
+             AND event_type IN ('inflow','outflow') AND amount_centavos IS NOT NULL
+       ORDER BY event_date DESC`
+    );
+    const recKey = (type: string, name: string, day: number) =>
+      `${type}|${name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim()}|${day}`;
+    const templateKeys = new Set<string>();
+    for (const e of recRows) {
+      if (/seg atlas/i.test(e.name)) continue;
+      const day = Number(e.event_date.slice(8, 10));
+      const key = recKey(e.event_type, e.name, day);
+      if (templateKeys.has(key)) continue;
+      templateKeys.add(key);
+      if (occIso(day) <= fromExcl) continue;
+      if (e.event_type === "outflow") addSig(e.category || "otros", c2p(e.amount_centavos));
+      else sigInflow += c2p(e.amount_centavos);
+    }
+
+    const onceRows = await query<{
+      event_date: string;
+      event_type: string;
+      name: string;
+      amount_centavos: number;
+      category: string | null;
+    }>(
+      `SELECT event_date, event_type, name, amount_centavos, category
+       FROM financial_events
+       WHERE is_recurring = false AND status = 'expected'
+             AND event_type IN ('inflow','outflow') AND amount_centavos IS NOT NULL
+             AND event_date > $1 AND event_date <= $2
+             AND COALESCE(category,'otros') <> 'traspaso'
+             AND NOT (is_forecast = true AND EXISTS
+                 (SELECT 1 FROM financial_events r WHERE r.forecast_id = financial_events.id))`,
+      [fromExcl, mEnd]
+    );
+    for (const e of onceRows) {
+      const day = Number(e.event_date.slice(8, 10));
+      if (templateKeys.has(recKey(e.event_type, e.name, day))) continue;
+      if (e.event_type === "outflow") addSig(e.category || "otros", c2p(e.amount_centavos));
+      else sigInflow += c2p(e.amount_centavos);
+    }
+
+    const cutBy = new Map(accounts.map((a) => [a.id, a.cut_day]));
+    const dueBy = new Map(accounts.map((a) => [a.id, a.due_day]));
+    for (const p of plans) {
+      const remaining = p.installments_total - p.installments_paid;
+      if (remaining <= 0 || !p.account_id) continue;
+      const cutDay = cutBy.get(p.account_id);
+      if (!cutDay) continue;
+      const dueDay = dueBy.get(p.account_id) ?? cutDay;
+      const dues = msiOccurrences(cutDay, cutOnOrBefore(cutDay, todayIso), mEnd, remaining)
+        .map((cc) => dueForCut(cc, cutDay, dueDay))
+        .filter((d) => d > fromExcl && d.slice(0, 7) === m);
+      dues.forEach(() => addSig("creditos", p.monthly_amount));
+    }
+  }
+
+  // Presupuesto por categoría (suma subcategorías).
+  const budByCat = new Map<string, { presupuesto: number; spend_class: SpendClass; max_pct: number | null }>();
+  const budBySub = new Map<string, Map<string, number>>();
+  for (const b of budgets) {
+    if (!b.active) continue;
+    const e = budByCat.get(b.category) ?? {
+      presupuesto: 0,
+      spend_class: b.spend_class,
+      max_pct: b.max_pct_income,
+    };
+    e.presupuesto += b.monthly;
+    if (b.subcategory === "") {
+      e.spend_class = b.spend_class;
+      e.max_pct = b.max_pct_income;
+    }
+    budByCat.set(b.category, e);
+    if (!budBySub.has(b.category)) budBySub.set(b.category, new Map());
+    budBySub.get(b.category)!.set(b.subcategory, (budBySub.get(b.category)!.get(b.subcategory) ?? 0) + b.monthly);
+  }
+  const subLabel = new Map(subcats.map((s) => [s.id, s.label]));
+
+  const ingStreams = incomes.reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
+  const ingEconomico = incomes
+    .filter((i) => i.income_type !== "reimbursement")
+    .reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
+  const ingProy = Math.max(ingStreams, ingRealMes + sigInflow);
+
+  const dayToday = Number(todayIso.slice(8, 10));
+  const outCats = CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => c.key);
+  const extraCats = [...realByCat.keys(), ...sigOutByCat.keys(), ...budByCat.keys()].filter(
+    (c) => !outCats.includes(c) && c !== "traspaso" && CATEGORIA_MAP.get(c)?.tone !== "in"
+  );
+  const rows: BudgetComparisonRow[] = [];
+  for (const cat of [...outCats, ...new Set(extraCats)]) {
+    const P = budByCat.get(cat)?.presupuesto ?? 0;
+    const cls = budByCat.get(cat)?.spend_class ?? defaultSpendClass(cat);
+    const real = realByCat.get(cat) ?? 0;
+    const sig = sigOutByCat.get(cat) ?? 0;
+    if (P <= 0 && real <= 0 && sig <= 0) continue;
+
+    let pronostico: number;
+    if (isClosed) pronostico = real;
+    else if (cls === "fijo" || cls === "deuda") pronostico = real + sig;
+    else pronostico = Math.max(real + sig, P);
+
+    const prorated = isCurrent && cls !== "fijo" && cls !== "deuda" ? (P * dayToday) / daysInM : P;
+    const pct_ritmo = prorated > 0 ? real / prorated : null;
+
+    let estatus: BudgetStatus = "saludable";
+    if (P > 0 && real > P) estatus = "excedido";
+    else if (P > 0 && pronostico > P + 0.5) estatus = "riesgo";
+    else if (pct_ritmo != null && pct_ritmo >= 0.8) estatus = "observacion";
+
+    const subIds = new Set<string>([
+      ...(budBySub.get(cat)?.keys() ?? []),
+      ...(realBySub.get(cat)?.keys() ?? []),
+      ...subcats.filter((s) => s.category === cat).map((s) => s.id),
+    ]);
+    let subrows: BudgetComparisonRow["subrows"] = [];
+    if ([...subIds].some((s) => s !== "")) {
+      subrows = [...subIds]
+        .map((id) => ({
+          id,
+          label: id === "" ? "Sin desglosar" : subLabel.get(id) ?? id,
+          presupuesto: budBySub.get(cat)?.get(id) ?? 0,
+          real: realBySub.get(cat)?.get(id) ?? 0,
+        }))
+        .filter((s) => s.id !== "" || s.presupuesto > 0 || s.real > 0)
+        .sort((a, b) => (a.id === "" ? 1 : b.id === "" ? -1 : b.real + b.presupuesto - (a.real + a.presupuesto)));
+    }
+
+    const meta = CATEGORIA_MAP.get(cat);
+    rows.push({
+      category: cat,
+      categoryLabel: meta?.label ?? cat,
+      grupo: meta?.grupo ?? "otros",
+      spend_class: cls,
+      presupuesto: P,
+      pronostico,
+      real,
+      disponible: Math.max(0, P - real),
+      var_pesos: real - P,
+      var_pct: P > 0 ? (real - P) / P : null,
+      pct_ejecucion: P > 0 ? real / P : null,
+      pct_ritmo,
+      pct_vs_ingresos: ingProy > 0 && P > 0 ? P / ingProy : null,
+      estatus,
+      presupuestado: P > 0,
+      subrows,
+    });
+  }
+  rows.sort((a, b) => b.pronostico - a.pronostico);
+
+  const totalP = rows.reduce((s, r) => s + r.presupuesto, 0);
+  const totalPron = rows.reduce((s, r) => s + r.pronostico, 0);
+  const totalReal = rows.reduce((s, r) => s + r.real, 0);
+  const comprometido = rows
+    .filter((r) => r.spend_class === "fijo" || r.spend_class === "deuda")
+    .reduce((s, r) => s + r.pronostico, 0);
+  const pronNoAhorro = rows
+    .filter((r) => r.spend_class !== "ahorro")
+    .reduce((s, r) => s + r.pronostico, 0);
+
+  const clases: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
+  const por_clase = clases
+    .map((sc) => ({
+      spend_class: sc,
+      presupuesto: rows.filter((r) => r.spend_class === sc).reduce((s, r) => s + r.presupuesto, 0),
+      pronostico: rows.filter((r) => r.spend_class === sc).reduce((s, r) => s + r.pronostico, 0),
+      real: rows.filter((r) => r.spend_class === sc).reduce((s, r) => s + r.real, 0),
+    }))
+    .filter((cc) => cc.presupuesto > 0 || cc.pronostico > 0 || cc.real > 0);
+
+  let saldo_cierre: number | null = null;
+  let runwayInMonth = false;
+  if (!isClosed) {
+    const matrix = await getCashflowMatrix();
+    const wk = matrix.weeks.find((w) => mEnd >= w.start && mEnd <= w.end);
+    if (wk) saldo_cierre = wk.saldo_final;
+    if (matrix.runway_week_index != null) {
+      const rw = matrix.weeks[matrix.runway_week_index];
+      runwayInMonth = rw.start.slice(0, 7) === m || rw.end.slice(0, 7) === m;
+    }
+  }
+
+  const alerts: BudgetAlert[] = [];
+  if (ingProy > 0 && totalP > ingProy) {
+    alerts.push({
+      kind: "sobre_ingresos",
+      severity: "danger",
+      message: `El presupuesto total (${mxn(totalP)}) supera los ingresos proyectados (${mxn(ingProy)})`,
+    });
+  }
+  for (const r of rows) {
+    if (r.estatus === "excedido") {
+      alerts.push({
+        kind: "excedido",
+        severity: "danger",
+        category: r.category,
+        message: `${r.categoryLabel}: el gasto real (${mxn(r.real)}) ya superó el presupuesto (${mxn(r.presupuesto)})`,
+      });
+    } else if (r.estatus === "riesgo") {
+      alerts.push({
+        kind: "pronostico_excede",
+        severity: "warning",
+        category: r.category,
+        message: `${r.categoryLabel}: el pronóstico (${mxn(r.pronostico)}) supera el presupuesto (${mxn(r.presupuesto)})`,
+      });
+    } else if (r.estatus === "observacion") {
+      alerts.push({
+        kind: "cerca_limite",
+        severity: "warning",
+        category: r.category,
+        message: `${r.categoryLabel}: vas al ${Math.round((r.pct_ritmo ?? 0) * 100)}% del ritmo presupuestado`,
+      });
+    }
+    if (!r.presupuestado && r.real > 0) {
+      alerts.push({
+        kind: "no_presupuestado",
+        severity: "warning",
+        category: r.category,
+        message: `${r.categoryLabel}: ${mxn(r.real)} gastados sin presupuesto asignado`,
+      });
+    }
+    const maxPct = budByCat.get(r.category)?.max_pct;
+    if (maxPct != null && ingProy > 0 && r.presupuesto / ingProy > maxPct) {
+      alerts.push({
+        kind: "tope_pct",
+        severity: "warning",
+        category: r.category,
+        message: `${r.categoryLabel}: el presupuesto es ${Math.round((r.presupuesto / ingProy) * 100)}% del ingreso (tope ${Math.round(maxPct * 100)}%)`,
+      });
+    }
+  }
+  if (runwayInMonth || (saldo_cierre != null && saldo_cierre < 0)) {
+    alerts.push({
+      kind: "liquidez",
+      severity: "danger",
+      message:
+        saldo_cierre != null && saldo_cierre < 0
+          ? `Liquidez insuficiente: saldo proyectado al cierre ${mxn(saldo_cierre)}`
+          : "El runway del flujo cae en este mes",
+    });
+  }
+  const cap_ahorro = ingProy - pronNoAhorro;
+  if (!isClosed && ingProy > 0 && cap_ahorro <= 0) {
+    alerts.push({
+      kind: "ahorro_minimo",
+      severity: "warning",
+      message: `Sin capacidad de ahorro este mes (${mxn(cap_ahorro)})`,
+    });
+  }
+  if (!isClosed) {
+    const prevRows = await query<{ name: string; total: number; n: number }>(
+      `SELECT name, SUM(amount_centavos) AS total, COUNT(*) AS n
+       FROM financial_events
+       WHERE status = 'confirmed' AND event_type = 'outflow'
+             AND amount_centavos IS NOT NULL AND to_char(event_date,'YYYY-MM') = $1
+       GROUP BY name`,
+      [prevMonthOf(m)]
+    );
+    const prevByName = new Map(prevRows.map((r) => [norm(r.name), c2p(r.total) / r.n]));
+    for (const it of recurring) {
+      if (!it.active || it.flow !== "outflow") continue;
+      const prev = prevByName.get(norm(it.name));
+      if (prev != null && prev > 0 && it.amount > prev * 1.02) {
+        alerts.push({
+          kind: "recurrente_subio",
+          severity: "warning",
+          category: it.category,
+          message: `"${it.name}" subió a ${mxn(it.amount)} (mes pasado ${mxn(prev)})`,
+        });
+      }
+    }
+  }
+
+  return {
+    month: m,
+    source_month: source_month ?? m,
+    is_closed: isClosed,
+    rows,
+    totals: { presupuesto: totalP, pronostico: totalPron, real: totalReal, por_clase },
+    income: {
+      ing_proyectado: ingProy,
+      ing_economico: ingEconomico,
+      ing_real: ingRealMes,
+      comprometido,
+      pct_comprometido: ingProy > 0 ? comprometido / ingProy : null,
+      disponible: ingProy - totalPron,
+      cap_ahorro,
+      margen: ingProy > 0 ? (ingProy - totalP) / ingProy : null,
+      saldo_cierre,
+    },
+    alerts,
   };
 }
 

@@ -8,6 +8,7 @@ const TABS = [
   { href: "/finanzas", label: "Resumen" },
   { href: "/finanzas/movimientos", label: "Movimientos" },
   { href: "/finanzas/flujo", label: "Flujo" },
+  { href: "/finanzas/presupuesto", label: "Presupuesto" },
   { href: "/finanzas/pagos", label: "Pagos" },
   { href: "/finanzas/ingresos", label: "Ingresos" },
   { href: "/finanzas/recurrentes", label: "Recurrentes" },

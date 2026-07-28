@@ -98,6 +98,78 @@ export type Budget = {
   notes: string | null;
 };
 
+export type Subcategory = {
+  id: string;
+  category: string;
+  label: string;
+  active: boolean;
+  sort: number;
+};
+
+export type BudgetStatus = "saludable" | "observacion" | "riesgo" | "excedido";
+
+export type BudgetComparisonRow = {
+  category: string;
+  categoryLabel: string;
+  grupo: string;
+  spend_class: SpendClass;
+  presupuesto: number;
+  pronostico: number;
+  real: number;
+  disponible: number;
+  var_pesos: number;
+  var_pct: number | null;
+  pct_ejecucion: number | null;
+  pct_ritmo: number | null;
+  pct_vs_ingresos: number | null;
+  estatus: BudgetStatus;
+  presupuestado: boolean;
+  subrows: Array<{ id: string; label: string; presupuesto: number; real: number }>;
+};
+
+export type IncomeRelation = {
+  ing_proyectado: number;
+  ing_economico: number;
+  ing_real: number;
+  comprometido: number;
+  pct_comprometido: number | null;
+  disponible: number;
+  cap_ahorro: number;
+  margen: number | null;
+  saldo_cierre: number | null;
+};
+
+export type BudgetAlert = {
+  kind:
+    | "sobre_ingresos"
+    | "cerca_limite"
+    | "pronostico_excede"
+    | "excedido"
+    | "recurrente_subio"
+    | "no_presupuestado"
+    | "liquidez"
+    | "ahorro_minimo"
+    | "tope_pct";
+  severity: "warning" | "danger";
+  category?: string;
+  message: string;
+};
+
+export type BudgetComparison = {
+  month: string;
+  source_month: string;
+  is_closed: boolean;
+  rows: BudgetComparisonRow[];
+  totals: {
+    presupuesto: number;
+    pronostico: number;
+    real: number;
+    por_clase: Array<{ spend_class: SpendClass; presupuesto: number; pronostico: number; real: number }>;
+  };
+  income: IncomeRelation;
+  alerts: BudgetAlert[];
+};
+
 export type MatrixCell = {
   category: string;
   categoryLabel: string;
