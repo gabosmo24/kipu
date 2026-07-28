@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
-import { todayMx } from "@/lib/finanzas/dominio";
+import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
 
 const toCentavos = (pesos: string | null): number =>
   Math.round((Number(pesos) || 0) * 100);
@@ -65,4 +65,67 @@ export async function archiveAccountAction(id: string) {
     [id]
   );
   revalidatePath("/finanzas");
+}
+
+/* ---- Movimientos (ingresos / egresos) ---- */
+
+export type MovimientoState = { ok: boolean; errors: string[] };
+
+// Firma compatible con useActionState: (prevState, formData).
+export async function createMovimientoAction(
+  _prev: MovimientoState,
+  fd: FormData
+): Promise<MovimientoState> {
+  const editId = String(fd.get("id") ?? "").trim();
+  const date = String(fd.get("event_date") ?? "").trim() || todayMx();
+  const type =
+    String(fd.get("event_type") ?? "outflow") === "inflow" ? "inflow" : "outflow";
+  const name = String(fd.get("name") ?? "").trim();
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = Math.round((Number(amountRaw) || 0) * 100);
+  const accountId = String(fd.get("account_id") ?? "").trim() || null;
+  let category = String(fd.get("category") ?? "").trim() || null;
+  if ((!category || category === "otros") && name) {
+    category = guessCategory(name, type);
+  }
+  const subcategory = String(fd.get("subcategory") ?? "").trim() || null;
+
+  const errors: string[] = [];
+  if (!name) errors.push("Concepto requerido");
+  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
+  if (errors.length) return { ok: false, errors };
+
+  try {
+    if (editId) {
+      await query(
+        `UPDATE financial_events
+           SET event_date = $1, event_type = $2, name = $3, amount_centavos = $4,
+               account_id = $5, category = $6, subcategory = $7
+         WHERE id = $8`,
+        [date, type, name, centavos, accountId, category, subcategory, editId]
+      );
+    } else {
+      await query(
+        `INSERT INTO financial_events
+           (event_date, event_type, name, amount_centavos, account_id,
+            is_recurring, status, category, subcategory, metadata)
+         VALUES ($1,$2,$3,$4,$5, false, 'confirmed', $6,$7, '{"source":"claudio"}'::jsonb)`,
+        [date, type, name, centavos, accountId, category, subcategory]
+      );
+    }
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
+  if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+  return { ok: true, errors: [] };
+}
+
+export async function deleteMovimientoAction(id: string) {
+  await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
 }

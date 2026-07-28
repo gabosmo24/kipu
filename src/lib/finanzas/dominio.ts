@@ -39,6 +39,32 @@ export const CATEGORIAS: Array<{
 
 export const CATEGORIA_MAP = new Map(CATEGORIAS.map((c) => [c.key, c]));
 
+/** Heurística para asignar categoría a un evento por su `name`. No requiere
+ *  exactitud absoluta — el usuario puede corregir después. */
+export function guessCategory(name: string, eventType: string): string {
+  const t = name.toLowerCase();
+  if (/(banamex|amex|invex|rappi|bbva|nu\b|santander|yo te presto)/.test(t)) {
+    if (/corte/.test(t)) return "otros";
+    return "creditos";
+  }
+  if (/(sueldo|nomina|nómina|salario)/.test(t)) return "salario";
+  if (/(trese|freelance|proyecto|consultor)/.test(t)) return "freelance";
+  if (/(reembolso|comision)/.test(t)) return "reembolsos";
+  if (/(venta|mercadopago|mp)/.test(t)) return "ventas";
+  if (/(renta|hipoteca|casa|departamento)/.test(t)) return "vivienda";
+  if (/(spotify|netflix|apple|icloud|adobe|github|chatgpt|claude|notion)/.test(t))
+    return "suscripciones";
+  if (/(cfe|telmex|totalplay|izzi|agua|gas|internet|luz|telcel)/.test(t))
+    return "servicios";
+  if (/(uber|didi|gasolina|gas.olina)/.test(t)) return "transporte";
+  if (/(super|rappi.food|walmart|costco|comida|restaurante)/.test(t)) return "comida";
+  if (/(medico|farmacia|hospital|dr\.)/.test(t)) return "salud";
+  if (/(tita)/.test(t)) return "tita";
+  if (/(daniela|hij[oa]|escuela|colegio)/.test(t)) return "daniela";
+  if (eventType === "inflow") return "ventas";
+  return "otros";
+}
+
 /** 'YYYY-MM-DD' de HOY en America/Mexico_City (robusto sin importar la TZ del server). */
 export function todayMx(): string {
   return new Intl.DateTimeFormat("en-CA", {

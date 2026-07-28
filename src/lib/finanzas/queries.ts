@@ -3,7 +3,8 @@
 // trabajan solo con pesos — nada de aritmética de centavos fuera de aquí.
 
 import { query } from "@/lib/db";
-import type { FinancialAccount } from "./types";
+import type { FinancialAccount, Movimiento } from "./types";
+import { nowMx } from "./dominio";
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
 const c2pn = (v: number | null | undefined): number | null =>
@@ -122,6 +123,83 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
     }
   }
   return accounts;
+}
+
+/* ============================================================
+   Movimientos (ingresos / egresos)
+   ============================================================ */
+
+type MovimientoRow = {
+  id: string;
+  event_date: string;
+  event_type: string;
+  name: string;
+  amount_centavos: number | null;
+  category: string | null;
+  subcategory: string | null;
+  is_recurring: boolean;
+  status: string;
+  account_id: string | null;
+  metadata: { source?: string } | null;
+  account_name: string | null;
+};
+
+export async function getMovements(
+  opts: {
+    accountId?: string;
+    type?: "inflow" | "outflow";
+    fromDays?: number;
+    toDays?: number;
+  } = {}
+): Promise<Movimiento[]> {
+  const from = new Date(nowMx().getTime() - (opts.fromDays ?? 120) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const to = new Date(nowMx().getTime() + (opts.toDays ?? 60) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  const where = [
+    "e.event_date >= $1",
+    "e.event_date <= $2",
+    "e.event_type IN ('inflow','outflow')",
+    "e.is_forecast = false",
+  ];
+  const binds: unknown[] = [from, to];
+  if (opts.accountId) {
+    binds.push(opts.accountId);
+    where.push(`e.account_id = $${binds.length}`);
+  }
+  if (opts.type) {
+    binds.push(opts.type);
+    where.push(`e.event_type = $${binds.length}`);
+  }
+
+  const rows = await query<MovimientoRow>(
+    `SELECT e.id, e.event_date, e.event_type, e.name, e.amount_centavos,
+            e.category, e.subcategory, e.is_recurring, e.status, e.account_id, e.metadata,
+            a.name AS account_name
+     FROM financial_events e
+     LEFT JOIN financial_accounts a ON a.id = e.account_id
+     WHERE ${where.join(" AND ")}
+     ORDER BY e.event_date DESC, e.created_at DESC`,
+    binds
+  );
+
+  return rows.map((r) => ({
+    id: r.id,
+    event_date: r.event_date,
+    event_type: r.event_type as Movimiento["event_type"],
+    name: r.name,
+    amount: c2pn(r.amount_centavos),
+    category: r.category,
+    subcategory: r.subcategory,
+    is_recurring: r.is_recurring,
+    status: r.status as Movimiento["status"],
+    account_id: r.account_id,
+    account_name: r.account_name,
+    added_by_app: r.metadata?.source === "claudio",
+  }));
 }
 
 export type AccountsOverview = {

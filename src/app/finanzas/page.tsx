@@ -1,4 +1,3 @@
-import { Wallet } from "lucide-react";
 import { getFinancialAccounts, accountsOverview } from "@/lib/finanzas/queries";
 import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
@@ -47,18 +46,13 @@ export default async function FinanzasPage() {
   })).filter((g) => g.items.length > 0);
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <header className="mb-6 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Wallet size={24} className="text-accent" /> Finanzas
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {ov.cuentas_count === 0
-              ? "Aún no tienes cuentas."
-              : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}
-          </p>
-        </div>
+        <p className="text-sm text-muted">
+          {ov.cuentas_count === 0
+            ? "Aún no tienes cuentas."
+            : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}
+        </p>
         <NuevaCuentaForm />
       </header>
 
