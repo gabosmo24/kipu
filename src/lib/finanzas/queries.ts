@@ -8,8 +8,20 @@ import type {
   Movimiento,
   IncomeStream,
   RecurringItem,
+  InstallmentPlan,
+  AgendaItem,
+  PaymentsAgenda,
 } from "./types";
-import { nowMx } from "./dominio";
+import {
+  nowMx,
+  todayMx,
+  addDaysIso,
+  cutOnOrBefore,
+  cutAfter,
+  dueForCut,
+  recurringOccurrences,
+  CATEGORIA_MAP,
+} from "./dominio";
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
 const c2pn = (v: number | null | undefined): number | null =>
@@ -280,6 +292,206 @@ export async function getRecurringItems(): Promise<RecurringItem[]> {
     active: r.active,
     notes: r.notes,
   }));
+}
+
+/* ============================================================
+   MSI (installment_plans)
+   ============================================================ */
+
+type MsiRow = {
+  id: string;
+  account_id: string | null;
+  account_name_snapshot: string | null;
+  plan_name: string;
+  merchant: string | null;
+  total_balance_centavos: number;
+  installments_total: number;
+  installments_paid: number;
+  monthly_amount_centavos: number;
+  coverage: string;
+  zero_interest: boolean;
+  notes: string | null;
+};
+
+export async function getInstallmentPlans(): Promise<InstallmentPlan[]> {
+  const rows = await query<MsiRow>(
+    `SELECT id, account_id, account_name_snapshot, plan_name, merchant,
+            total_balance_centavos, installments_total, installments_paid,
+            monthly_amount_centavos, coverage, zero_interest, notes
+     FROM installment_plans
+     WHERE archived_at IS NULL
+     ORDER BY total_balance_centavos DESC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    account_id: r.account_id,
+    account_name_snapshot: r.account_name_snapshot,
+    plan_name: r.plan_name,
+    merchant: r.merchant,
+    total_balance: c2p(r.total_balance_centavos),
+    installments_total: r.installments_total,
+    installments_paid: r.installments_paid,
+    monthly_amount: c2p(r.monthly_amount_centavos),
+    coverage: r.coverage as InstallmentPlan["coverage"],
+    zero_interest: r.zero_interest,
+    notes: r.notes,
+  }));
+}
+
+/* ============================================================
+   Agenda de pagos (desembolsos comprometidos, ventana de días)
+   ============================================================ */
+
+export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgenda> {
+  const [accounts, plans, recurring] = await Promise.all([
+    getFinancialAccounts(),
+    getInstallmentPlans(),
+    getRecurringItems(),
+  ]);
+  const today = todayMx();
+  const horizon = addDaysIso(today, days);
+  const floor = addDaysIso(today, -7);
+  const items: AgendaItem[] = [];
+
+  // 1) Vencimientos de tarjeta/crédito — pagables.
+  for (const a of accounts) {
+    if (a.kind !== "credit_card" && a.kind !== "loan") continue;
+    if (!a.next_due_date || a.next_due_date < floor || a.next_due_date > horizon) continue;
+    const amount =
+      a.next_due_amount != null && Number(a.next_due_amount) > 0
+        ? Number(a.next_due_amount)
+        : Number(a.balance);
+    if (amount <= 0) continue;
+    items.push({
+      id: `due-${a.id}`,
+      date: a.next_due_date,
+      name: `${a.name}${a.account_mask ? ` ${a.account_mask}` : ""}`,
+      meta:
+        a.kind === "credit_card"
+          ? "Fecha límite · pago para no generar intereses"
+          : "Mensualidad del crédito",
+      tipo: "deuda",
+      kind: a.kind === "credit_card" ? "card" : "loan",
+      amount,
+      account_id: a.id,
+    });
+  }
+
+  // 2) Mensualidades MSI (factura al corte, paga en la fecha límite del ciclo).
+  const acctById = new Map(accounts.map((a) => [a.id, a]));
+  const bankDueByAcct = new Map<string, string>();
+  for (const a of accounts) {
+    if (a.kind !== "credit_card") continue;
+    if (
+      a.next_due_amount != null &&
+      Number(a.next_due_amount) > 0 &&
+      a.next_due_date &&
+      a.next_due_date >= today
+    ) {
+      bankDueByAcct.set(a.id, a.next_due_date);
+    }
+  }
+  const payRows = await query<{ account_id: string; last_pay: string }>(
+    `SELECT account_id, MAX(txn_date) AS last_pay
+     FROM card_transactions WHERE kind = 'payment' GROUP BY account_id`
+  );
+  const lastPayByAcct = new Map(payRows.map((r) => [r.account_id, r.last_pay]));
+  for (const p of plans) {
+    const remaining = p.installments_total - p.installments_paid;
+    if (remaining <= 0 || p.monthly_amount <= 0) continue;
+    const acc = p.account_id ? acctById.get(p.account_id) : undefined;
+    if (!acc?.cut_day || !acc?.due_day) continue;
+    let cutUsed = cutOnOrBefore(acc.cut_day, today);
+    let due = dueForCut(cutUsed, acc.cut_day, acc.due_day);
+    if (due < today) {
+      cutUsed = cutAfter(acc.cut_day, today);
+      due = dueForCut(cutUsed, acc.cut_day, acc.due_day);
+    }
+    if (due > horizon) continue;
+    const bd = p.account_id ? bankDueByAcct.get(p.account_id) : undefined;
+    if (bd && due <= bd) continue;
+    const lastPay = p.account_id ? lastPayByAcct.get(p.account_id) : undefined;
+    if (lastPay && lastPay >= cutUsed) continue;
+    items.push({
+      id: `msi-${p.id}`,
+      date: due,
+      name: `MSI · ${p.plan_name}`,
+      meta: `Mensualidad ${Math.min(p.installments_paid + 1, p.installments_total)} de ${p.installments_total} · ${acc.name}`,
+      tipo: "deuda",
+      kind: "msi",
+      amount: Number(p.monthly_amount),
+      account_id: null,
+    });
+  }
+
+  // 3) Recurrentes de egreso.
+  for (const r of recurring) {
+    if (!r.active || r.flow !== "outflow" || r.amount <= 0) continue;
+    const doms = r.cadence === "biweekly" ? [r.day_of_month, r.day_of_month_2] : [r.day_of_month];
+    for (const dom of doms) {
+      if (!dom) continue;
+      for (const occ of recurringOccurrences(dom, today, horizon)) {
+        items.push({
+          id: `rec-${r.id}-${occ}`,
+          date: occ,
+          name: r.name,
+          meta: `Recurrente · ${CATEGORIA_MAP.get(r.category)?.label ?? r.category}`,
+          tipo: "gasto",
+          kind: r.category === "servicios" || r.category === "suscripciones" ? "bolt" : "home",
+          amount: r.amount,
+          account_id: null,
+        });
+      }
+    }
+  }
+
+  // 4) Plantillas recurrentes de egreso (is_recurring=true) con dedup keep-latest.
+  const recRows = await query<{
+    event_date: string;
+    name: string;
+    amount_centavos: number;
+    category: string | null;
+  }>(
+    `SELECT event_date, name, amount_centavos, category
+     FROM financial_events
+     WHERE is_recurring = true AND status IN ('expected','confirmed')
+           AND event_type = 'outflow' AND amount_centavos IS NOT NULL
+     ORDER BY event_date DESC`
+  );
+  const recKey = (name: string, day: number) =>
+    `${name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim()}|${day}`;
+  const seen = new Set<string>();
+  for (const e of recRows) {
+    if (/seg atlas/i.test(e.name)) continue;
+    if (e.category === "traspaso") continue;
+    const day = Number(e.event_date.slice(8, 10));
+    const key = recKey(e.name, day);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const esDeuda = e.category === "creditos";
+    for (const occ of recurringOccurrences(day, today, horizon)) {
+      items.push({
+        id: `tpl-${key}-${occ}`,
+        date: occ,
+        name: e.name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim(),
+        meta: `Compromiso mensual · ${CATEGORIA_MAP.get(e.category ?? "")?.label ?? e.category ?? "otros"}`,
+        tipo: esDeuda ? "deuda" : "gasto",
+        kind: esDeuda ? "loan" : e.category === "servicios" || e.category === "suscripciones" ? "bolt" : "home",
+        amount: c2p(e.amount_centavos),
+        account_id: null,
+      });
+    }
+  }
+
+  items.sort((x, y) => x.date.localeCompare(y.date));
+
+  const debitMxn = accounts.filter((a) => a.kind === "debit" && a.currency === "MXN");
+  const saldo_hoy = debitMxn.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const sources = debitMxn
+    .map((a) => ({ id: a.id, name: a.name, balance: Number(a.balance) || 0 }))
+    .sort((x, y) => y.balance - x.balance);
+
+  return { today, days, items, saldo_hoy, sources };
 }
 
 export type AccountsOverview = {

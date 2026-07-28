@@ -199,6 +199,13 @@ export function recurringOccurrences(day: number, fromIso: string, toIso: string
   return msiOccurrences(day, fromIso, toIso, 60);
 }
 
+/** Suma (o resta) días a una fecha ISO 'YYYY-MM-DD'. */
+export function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 export function mxn(pesos: number): string {
   return pesos.toLocaleString("es-MX", {
     style: "currency",

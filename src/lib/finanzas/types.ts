@@ -132,6 +132,26 @@ export type Movimiento = {
   added_by_app: boolean;
 };
 
+/* Agenda de pagos (/finanzas/pagos) — desembolsos comprometidos */
+export type AgendaItem = {
+  id: string;
+  date: string;
+  name: string;
+  meta: string;
+  tipo: "deuda" | "gasto";
+  kind: "card" | "loan" | "msi" | "home" | "bolt";
+  amount: number;
+  account_id: string | null; // set => pagable con payAction
+};
+
+export type PaymentsAgenda = {
+  today: string;
+  days: number;
+  items: AgendaItem[];
+  saldo_hoy: number;
+  sources: Array<{ id: string; name: string; balance: number }>;
+};
+
 export type CardTransaction = {
   id: string;
   account_id: string;
