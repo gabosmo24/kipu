@@ -1,26 +1,101 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ---------------------------------------------------------------------------
+   Kipu — sistema de diseño mínimo. Tokens por CSS vars, tema claro/oscuro.
+   El acento es teal; todo lo demás es neutro frío. Nada se hardcodea en JSX:
+   se usan utilidades Tailwind mapeadas abajo (bg-surface, text-muted, etc.).
+--------------------------------------------------------------------------- */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #f1f2f4;
+  --border: #e5e7eb;
+  --text: #17191c;
+  --muted: #6b7075;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(13, 148, 136, 0.1);
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --radius: 10px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0d0f11;
+    --surface: #16181b;
+    --surface-2: #1e2125;
+    --border: #292c31;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-fg: #062622;
+    --accent-soft: rgba(45, 212, 191, 0.12);
+    --success: #4ade80;
+    --danger: #f87171;
+    --warning: #fbbf24;
   }
 }
 
+/* Override manual por atributo (por si luego agregamos toggle de tema) */
+[data-theme="dark"] {
+  --bg: #0d0f11;
+  --surface: #16181b;
+  --surface-2: #1e2125;
+  --border: #292c31;
+  --text: #e8eaed;
+  --muted: #9aa0a6;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-fg: #062622;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+}
+
+[data-theme="light"] {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #f1f2f4;
+  --border: #e5e7eb;
+  --text: #17191c;
+  --muted: #6b7075;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(13, 148, 136, 0.1);
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-app: var(--radius);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
