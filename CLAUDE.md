@@ -20,7 +20,7 @@ Regla del proyecto: **no instalar dependencias hasta que se necesiten.**
 ## Cómo se corre
 ```bash
 cp .env.example .env.local     # pon tu password de Postgres
-npm run db:schema              # crea las tablas (requiere psql en PATH)
+npm run db:setup               # crea la base "kipu" y las tablas (usa pg, no psql)
 npm run dev                    # http://localhost:3000
 ```
 

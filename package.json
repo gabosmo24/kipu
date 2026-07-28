@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:schema": "psql \"$DATABASE_URL\" -f sql/schema.sql"
+    "db:setup": "node scripts/db-setup.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.27.0",
