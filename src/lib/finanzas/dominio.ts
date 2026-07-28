@@ -1,0 +1,207 @@
+// Catálogos + helpers del dominio de finanzas (portado de hermes-pt `flujo.ts`).
+// Montos en PESOS aquí; la conversión centavos->pesos vive en queries.ts.
+
+export const GRUPOS = {
+  ingresos: "Ingresos",
+  fijos: "Egresos fijos",
+  variables: "Egresos variables",
+  familia: "Familia / Tita",
+  otros: "Otros",
+} as const;
+
+export type Grupo = keyof typeof GRUPOS;
+
+export const CATEGORIAS: Array<{
+  key: string;
+  label: string;
+  grupo: Grupo;
+  tone: "in" | "out";
+}> = [
+  { key: "salario", label: "Salario", grupo: "ingresos", tone: "in" },
+  { key: "freelance", label: "Freelance / Trese", grupo: "ingresos", tone: "in" },
+  { key: "reembolsos", label: "Reembolsos", grupo: "ingresos", tone: "in" },
+  { key: "ventas", label: "Ventas / Otros", grupo: "ingresos", tone: "in" },
+  { key: "vivienda", label: "Vivienda", grupo: "fijos", tone: "out" },
+  { key: "creditos", label: "Créditos + Tarjetas", grupo: "fijos", tone: "out" },
+  { key: "suscripciones", label: "Suscripciones", grupo: "fijos", tone: "out" },
+  { key: "servicios", label: "Servicios básicos", grupo: "fijos", tone: "out" },
+  { key: "comida", label: "Comida", grupo: "variables", tone: "out" },
+  { key: "transporte", label: "Transporte", grupo: "variables", tone: "out" },
+  { key: "salud", label: "Salud", grupo: "variables", tone: "out" },
+  { key: "ocio", label: "Ocio", grupo: "variables", tone: "out" },
+  { key: "tita", label: "Tita (espejo)", grupo: "familia", tone: "out" },
+  { key: "daniela", label: "Daniela / Familia", grupo: "familia", tone: "out" },
+  { key: "hogar", label: "Hogar", grupo: "familia", tone: "out" },
+  { key: "otros", label: "Otros", grupo: "otros", tone: "out" },
+  // Traspaso interno: se EXCLUYE de analítica/flujo (dinero entre cuentas propias).
+  { key: "traspaso", label: "Traspaso interno", grupo: "otros", tone: "out" },
+];
+
+export const CATEGORIA_MAP = new Map(CATEGORIAS.map((c) => [c.key, c]));
+
+/** 'YYYY-MM-DD' de HOY en America/Mexico_City (robusto sin importar la TZ del server). */
+export function todayMx(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Mexico_City",
+  }).format(new Date());
+}
+
+/** Date anclado a medianoche UTC del día-calendario MX (nextWeeks usa getUTC*). */
+export function nowMx(): Date {
+  return new Date(`${todayMx()}T00:00:00Z`);
+}
+
+/** Semanas lunes–domingo hacia adelante desde `from`. */
+export function nextWeeks(from: Date, count: number = 13) {
+  const d = new Date(
+    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())
+  );
+  const day = d.getUTCDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  d.setUTCDate(d.getUTCDate() + diffToMonday);
+
+  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const weeks: Array<{ start: string; end: string; label: string; iso: string }> = [];
+  for (let i = 0; i < count; i++) {
+    const start = new Date(d);
+    const end = new Date(d);
+    end.setUTCDate(end.getUTCDate() + 6);
+    const startIso = start.toISOString().slice(0, 10);
+    const endIso = end.toISOString().slice(0, 10);
+    const mLbl = meses[start.getUTCMonth()];
+    const mEnd = meses[end.getUTCMonth()];
+    const label =
+      mLbl === mEnd
+        ? `${start.getUTCDate()}–${end.getUTCDate()} ${mLbl}`
+        : `${start.getUTCDate()} ${mLbl}–${end.getUTCDate()} ${mEnd}`;
+    weeks.push({ start: startIso, end: endIso, label, iso: startIso });
+    d.setUTCDate(d.getUTCDate() + 7);
+  }
+  return weeks;
+}
+
+export function msiOccurrences(
+  cutDay: number,
+  fromIso: string,
+  toIso: string,
+  maxCount: number
+): string[] {
+  if (maxCount <= 0 || cutDay < 1) return [];
+  const from = new Date(`${fromIso}T00:00:00Z`);
+  const to = new Date(`${toIso}T00:00:00Z`);
+  const out: string[] = [];
+  let y = from.getUTCFullYear();
+  let m = from.getUTCMonth();
+  while (out.length < maxCount) {
+    const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const occ = new Date(Date.UTC(y, m, Math.min(cutDay, daysInMonth)));
+    if (occ > to) break;
+    if (occ >= from) out.push(occ.toISOString().slice(0, 10));
+    m += 1;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+export function weeksUntil(from: Date, endIso: string): number {
+  const weeks = nextWeeks(from, 60);
+  const idx = weeks.findIndex((w) => endIso <= w.end);
+  return idx === -1 ? weeks.length : idx + 1;
+}
+
+export function weeksToYearEnd(from: Date): number {
+  return weeksUntil(from, `${from.getUTCFullYear()}-12-31`);
+}
+
+function daysInMonthUtc(y: number, m: number): number {
+  return new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+}
+
+function isoAt(y: number, m: number, day: number): string {
+  return new Date(Date.UTC(y, m, Math.min(day, daysInMonthUtc(y, m))))
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Último corte <= `iso`. */
+export function cutOnOrBefore(cutDay: number, iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  let y = d.getUTCFullYear();
+  let m = d.getUTCMonth();
+  if (d.getUTCDate() < Math.min(cutDay, daysInMonthUtc(y, m))) {
+    m -= 1;
+    if (m < 0) {
+      m = 11;
+      y -= 1;
+    }
+  }
+  return isoAt(y, m, cutDay);
+}
+
+/** Primer corte > `iso`. */
+export function cutAfter(cutDay: number, iso: string): string {
+  const last = cutOnOrBefore(cutDay, iso);
+  const d = new Date(`${last}T00:00:00Z`);
+  let y = d.getUTCFullYear();
+  let m = d.getUTCMonth() + 1;
+  if (m > 11) {
+    m = 0;
+    y += 1;
+  }
+  return isoAt(y, m, cutDay);
+}
+
+/** Fecha límite de pago del estado que corta en `cutIso`. */
+export function dueForCut(cutIso: string, cutDay: number, dueDay: number): string {
+  const d = new Date(`${cutIso}T00:00:00Z`);
+  let y = d.getUTCFullYear();
+  let m = d.getUTCMonth();
+  if (dueDay <= cutDay) {
+    m += 1;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+  }
+  return isoAt(y, m, dueDay);
+}
+
+export function recurringOccurrences(day: number, fromIso: string, toIso: string): string[] {
+  return msiOccurrences(day, fromIso, toIso, 60);
+}
+
+export function mxn(pesos: number): string {
+  return pesos.toLocaleString("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 0,
+  });
+}
+
+export function mxn2(pesos: number): string {
+  return pesos.toLocaleString("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+// Etiquetas legibles de tipo de cuenta (UI Kipu).
+export const KIND_LABEL: Record<string, string> = {
+  debit: "Débito",
+  credit_card: "Tarjeta de crédito",
+  loan: "Crédito / Préstamo",
+  investment: "Inversión",
+};
+
+export const ENTITY_LABEL: Record<string, string> = {
+  personal: "Personal",
+  trese: "Trese",
+  propaily: "Propaily",
+  norlna: "Nórlna",
+  gfc: "GFC",
+};

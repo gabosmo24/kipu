@@ -1,0 +1,83 @@
+"use client";
+
+import { useTransition } from "react";
+import { Archive } from "lucide-react";
+import type { FinancialAccount } from "@/lib/finanzas/types";
+import { mxn, ENTITY_LABEL } from "@/lib/finanzas/dominio";
+import { archiveAccountAction } from "@/app/finanzas/actions";
+
+export default function CuentaCard({ account }: { account: FinancialAccount }) {
+  const [pending, startTransition] = useTransition();
+  const isDebt = account.kind === "credit_card" || account.kind === "loan";
+  const usoPct =
+    account.kind === "credit_card" && account.credit_limit
+      ? Math.min(1, account.balance / account.credit_limit)
+      : null;
+
+  return (
+    <div
+      className={`group rounded-xl border border-line bg-surface p-4 transition-opacity ${
+        pending ? "opacity-50" : ""
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="truncate font-medium">{account.name}</div>
+          <div className="mt-0.5 truncate text-xs text-muted">
+            {[account.institution, ENTITY_LABEL[account.entity]]
+              .filter(Boolean)
+              .join(" · ")}
+            {account.account_mask ? ` ····${account.account_mask}` : ""}
+          </div>
+        </div>
+        <div className="text-right">
+          <div
+            className={`font-mono text-sm font-semibold ${
+              isDebt ? "text-danger" : "text-text"
+            }`}
+          >
+            {isDebt ? "−" : ""}
+            {mxn(Math.abs(account.balance))}
+          </div>
+          {account.currency !== "MXN" && (
+            <div className="text-[11px] text-muted">{account.currency}</div>
+          )}
+        </div>
+      </div>
+
+      {usoPct !== null && (
+        <div className="mt-3">
+          <div className="mb-1 flex justify-between text-[11px] text-muted">
+            <span>Uso de línea</span>
+            <span>{Math.round(usoPct * 100)}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className={`h-full rounded-full ${
+                usoPct > 0.8 ? "bg-danger" : usoPct > 0.5 ? "bg-warning" : "bg-accent"
+              }`}
+              style={{ width: `${usoPct * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-[11px] text-muted">
+          {account.derived ? "Saldo derivado" : "Saldo capturado"}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm(`¿Archivar "${account.name}"?`))
+              startTransition(() => archiveAccountAction(account.id));
+          }}
+          className="text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+          aria-label="Archivar cuenta"
+        >
+          <Archive size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}

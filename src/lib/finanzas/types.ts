@@ -1,0 +1,158 @@
+// Tipos de dominio de Finanzas (portado de hermes-pt). Los montos SIEMPRE llegan
+// en PESOS a los componentes; queries.ts convierte de centavos al final.
+
+export type FinancialAccount = {
+  id: string;
+  entity: "personal" | "trese" | "propaily" | "norlna" | "gfc";
+  kind: "debit" | "credit_card" | "loan" | "investment";
+  name: string;
+  institution: string | null;
+  account_mask: string | null;
+  short_label: string | null;
+  balance: number;
+  balance_as_of: string | null;
+  currency: string;
+  fx_rate: number;
+  opening_balance: number | null;
+  opening_date: string | null;
+  derived: boolean;
+  credit_limit: number | null;
+  interest_rate_cat: number | null;
+  interest_rate_tia: number | null;
+  cut_day: number | null;
+  due_day: number | null;
+  next_due_date: string | null;
+  next_due_amount: number | null;
+  total_principal: number | null;
+  installments_total: number | null;
+  installments_paid: number | null;
+  installment_amount: number | null;
+  notes: string | null;
+  mirror_holder: string | null;
+};
+
+export type Receivable = {
+  id: string;
+  debtor_name: string;
+  concept: string;
+  amount: number;
+  receivable_type: "liquid" | "mirror_debt" | "compensation";
+  status: "open" | "partial" | "collected" | "written_off";
+  due_date: string | null;
+  notes: string | null;
+};
+
+export type InstallmentPlan = {
+  id: string;
+  account_id: string | null;
+  account_name_snapshot: string | null;
+  plan_name: string;
+  merchant: string | null;
+  total_balance: number;
+  installments_total: number;
+  installments_paid: number;
+  monthly_amount: number;
+  coverage: "self" | "company" | "tita" | "other";
+  zero_interest: boolean;
+  notes: string | null;
+};
+
+export type IncomeStream = {
+  id: string;
+  name: string;
+  amount_monthly: number | null;
+  amount_annual: number | null;
+  income_type: "fixed" | "variable" | "reimbursement" | "compensatory" | "eventual";
+  source: string | null;
+  fiscal_status: string | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export type FinancialEvent = {
+  id: string;
+  event_date: string;
+  event_type: "inflow" | "outflow" | "cut" | "note";
+  name: string;
+  amount: number | null;
+  is_recurring: boolean;
+  recurrence: string | null;
+  status: "expected" | "confirmed" | "missed" | "cancelled";
+  category: string | null;
+  contraparte: string | null;
+  forma_pago: string | null;
+  notes: string | null;
+};
+
+export type SpendClass = "fijo" | "variable" | "discrecional" | "deuda" | "ahorro";
+
+export type FinancialKpis = {
+  activos: number;
+  pasivos: number;
+  neto: number;
+  por_cobrar_liquido: number;
+  por_cobrar_espejo: number;
+  deuda_espejo: number;
+  activos_economicos: number;
+  pasivos_economicos: number;
+  neto_economico: number;
+  ldc_total: number;
+  ldc_usada: number;
+  ldc_pct_uso: number;
+  cuentas_count: number;
+  proximos_7d_count: number;
+  proximos_7d_total: number;
+  ingreso_mensual_total: number;
+  ingreso_economico_mensual: number;
+};
+
+export type PaymentDue = {
+  id: string;
+  name: string;
+  institution: string | null;
+  kind: "credit_card" | "loan";
+  next_due_date: string;
+  amount: number;
+  days_until: number;
+  tone: "danger" | "warning" | "muted";
+};
+
+export type Movimiento = {
+  id: string;
+  event_date: string;
+  event_type: "inflow" | "outflow";
+  name: string;
+  amount: number | null;
+  category: string | null;
+  subcategory: string | null;
+  is_recurring: boolean;
+  status: "expected" | "confirmed" | "missed" | "cancelled";
+  account_id: string | null;
+  account_name: string | null;
+  added_by_app: boolean;
+};
+
+export type CardTransaction = {
+  id: string;
+  account_id: string;
+  txn_date: string;
+  kind: "charge" | "payment";
+  amount: number;
+  category: string | null;
+  subcategory: string | null;
+  merchant: string | null;
+  notes: string | null;
+};
+
+export type RecurringItem = {
+  id: string;
+  name: string;
+  category: string;
+  flow: "inflow" | "outflow";
+  amount: number;
+  cadence: "monthly" | "biweekly";
+  day_of_month: number | null;
+  day_of_month_2: number | null;
+  active: boolean;
+  notes: string | null;
+};

@@ -1,4 +1,12 @@
-import { Pool, type QueryResultRow } from "pg";
+import { Pool, types, type QueryResultRow } from "pg";
+
+// --- Parsers de tipo (importante para la lógica de finanzas portada de hermes) ---
+// pg por defecto convierte DATE -> Date JS y BIGINT -> string. La lógica de
+// dominio trata las fechas como strings ISO 'YYYY-MM-DD' y los montos como
+// números. Ajustamos ambos para que el código portado funcione sin cambios.
+types.setTypeParser(1082, (v) => v); // date  -> string 'YYYY-MM-DD' tal cual
+types.setTypeParser(20, (v) => (v === null ? null : Number(v))); // int8 -> number
+// (centavos: un número JS aguanta hasta 2^53 ≈ 9e13 pesos, de sobra)
 
 // Pool único reutilizado entre hot-reloads de dev (Next recarga módulos).
 const globalForPg = globalThis as unknown as { pool?: Pool };
