@@ -15,6 +15,7 @@ import IngresosArchivados from "@/components/finanzas/ingresos-archivados";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import RecurrenteForm from "@/components/finanzas/recurrente-form";
+import TraspasoForm from "@/components/finanzas/traspaso-form";
 import RecurrenteItem from "@/components/finanzas/recurrente-item";
 import PronosticoForm from "@/components/finanzas/pronostico-form";
 import PronosticoItem from "@/components/finanzas/pronostico-item";
@@ -74,6 +75,9 @@ export default async function IngresosPage() {
             receivables={receivables}
             tipoFijo="inflow"
           />
+        </BotonModal>
+        <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
+          <TraspasoForm accounts={accounts} />
         </BotonModal>
       </PageHead>
 
