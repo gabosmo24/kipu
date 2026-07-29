@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/sidebar";
+import { getCurrentUser } from "@/lib/auth";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -18,20 +19,25 @@ export const metadata: Metadata = {
   description: "Control de finanzas, agenda, pendientes y calendario",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getCurrentUser();
   return (
     <html lang="es" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
-        <div className="flex min-h-screen">
-          <Sidebar />
-          <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
-            {children}
-          </main>
-        </div>
+        {user ? (
+          <div className="flex min-h-screen">
+            <Sidebar user={user} />
+            <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
+              {children}
+            </main>
+          </div>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

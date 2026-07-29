@@ -18,6 +18,14 @@ try {
 const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await c.connect();
 
+// Fija el contexto del usuario demo para RLS (las tablas tienen usuario_id + RLS).
+const demo = await c.query(`SELECT id FROM usuarios WHERE usuario = 'gabo2495'`);
+if (demo.rows.length === 0) {
+  console.error("Falta el usuario demo. Corre primero: node scripts/setup-auth.mjs");
+  process.exit(1);
+}
+await c.query(`SELECT set_config('app.usuario_id', $1, false)`, [demo.rows[0].id]);
+
 // Limpieza (respeta pendientes)
 for (const t of [
   "card_transactions",

@@ -1,0 +1,56 @@
+import { redirect } from "next/navigation";
+import { UserRound, LogOut } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth";
+import { logoutAction } from "./actions";
+import CambiarPasswordForm from "@/components/auth/cambiar-password-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function PerfilPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const iniciales = user.nombre
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className="max-w-2xl">
+      <header className="mb-6 anim-in">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold">
+          <UserRound size={24} className="text-accent" /> Perfil
+        </h1>
+        <p className="mt-1 text-sm text-muted">Tu cuenta y seguridad.</p>
+      </header>
+
+      <div className="mb-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-5 anim-in">
+        <span className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent">
+          {iniciales || <UserRound size={22} />}
+        </span>
+        <div>
+          <div className="text-lg font-semibold">{user.nombre}</div>
+          <div className="text-sm text-muted">@{user.usuario}</div>
+        </div>
+        <form action={logoutAction} className="ml-auto">
+          <button
+            type="submit"
+            className="flex items-center gap-2 rounded-app border border-line px-3 py-2 text-sm text-muted transition-colors hover:border-danger hover:text-danger"
+          >
+            <LogOut size={15} /> Cerrar sesión
+          </button>
+        </form>
+      </div>
+
+      <section className="rounded-xl border border-line bg-surface p-5 anim-in">
+        <h2 className="mb-1 text-sm font-semibold">Cambiar contraseña</h2>
+        <p className="mb-4 text-xs text-muted">
+          Ingresa tu contraseña actual para confirmar el cambio.
+        </p>
+        <CambiarPasswordForm />
+      </section>
+    </div>
+  );
+}

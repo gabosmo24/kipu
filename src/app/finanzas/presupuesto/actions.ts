@@ -41,7 +41,7 @@ export async function saveBudgetsAction(
         `INSERT INTO budgets (month, category, subcategory, scenario,
                               monthly_centavos, spend_class, max_pct_income, active)
          VALUES ($1,$2,'',$3,$4,$5,$6,$7)
-         ON CONFLICT (month, category, subcategory, scenario) DO UPDATE SET
+         ON CONFLICT (usuario_id, month, category, subcategory, scenario) DO UPDATE SET
            monthly_centavos = EXCLUDED.monthly_centavos,
            spend_class = EXCLUDED.spend_class,
            max_pct_income = EXCLUDED.max_pct_income,
@@ -148,7 +148,7 @@ export async function saveSubcategoryAction(
   try {
     await query(
       `INSERT INTO subcategories (id, category, label, active) VALUES ($1,$2,$3,true)
-       ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, active = true`,
+       ON CONFLICT (usuario_id, id) DO UPDATE SET label = EXCLUDED.label, active = true`,
       [id, category, label]
     );
   } catch (e) {

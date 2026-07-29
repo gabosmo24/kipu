@@ -19,10 +19,22 @@ Regla del proyecto: **no instalar dependencias hasta que se necesiten.**
 
 ## Cómo se corre
 ```bash
-cp .env.example .env.local     # pon tu password de Postgres
+cp .env.example .env.local     # pon tu password de Postgres y un SESSION_SECRET
 npm run db:setup               # crea la base "kipu" y las tablas (usa pg, no psql)
+npm run db:auth                # crea usuarios + RLS y el usuario demo (gabo2495/12345)
+npm run db:seed                # datos demo (opcional)
 npm run dev                    # http://localhost:3000
 ```
+
+## Autenticación y multiusuario
+- Login en `/login`; sesión en cookie firmada HMAC (`src/lib/session.ts`),
+  contraseñas con scrypt nativo (`src/lib/auth.ts`). Demo: `gabo2495` / `12345`.
+- **Aislamiento por usuario vía Row-Level Security de Postgres**: cada tabla de
+  datos tiene `usuario_id` + policy `aislamiento`. `db.ts` (`query`/`withTx`)
+  fija `app.usuario_id` desde la sesión en cada llamada, así todas las queries
+  quedan acotadas al usuario sin filtros manuales. `middleware.ts` redirige a
+  `/login` sin sesión. Perfil + cambio de contraseña en `/perfil`.
+- Requiere `SESSION_SECRET` en `.env.local` (hex de 64 chars).
 
 ## Base de datos
 - Postgres corre **en Windows**; Kipu corre en **WSL**. La conexión usa la IP

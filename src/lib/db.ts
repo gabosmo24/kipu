@@ -1,4 +1,5 @@
 import { Pool, types, type QueryResultRow } from "pg";
+import { getCurrentUserId } from "@/lib/session";
 
 // --- Parsers de tipo (importante para la lógica de finanzas portada de hermes) ---
 // pg por defecto convierte DATE -> Date JS y BIGINT -> string. La lógica de
@@ -23,13 +24,30 @@ function getPool(): Pool {
   return globalForPg.pool;
 }
 
+// Fija el contexto de usuario para Row-Level Security. Todas las tablas de datos
+// tienen una policy `usuario_id = current_setting('app.usuario_id')`, así que
+// cada query queda acotada al usuario en sesión SIN reescribir los WHERE.
+// Si no hay sesión, se pone '' → no coincide con ninguna fila (aísla por defecto).
+async function setUserContext(
+  q: (text: string, params?: unknown[]) => Promise<unknown>
+): Promise<void> {
+  const uid = await getCurrentUserId();
+  await q("SELECT set_config('app.usuario_id', $1, false)", [uid ?? ""]);
+}
+
 // Helper tipado para queries. Siempre parametrizado (nunca concatenar SQL).
 export async function query<T extends QueryResultRow>(
   text: string,
   params?: unknown[]
 ): Promise<T[]> {
-  const result = await getPool().query<T>(text, params);
-  return result.rows;
+  const client = await getPool().connect();
+  try {
+    await setUserContext((t, p) => client.query(t, p));
+    const result = await client.query<T>(text, params);
+    return result.rows;
+  } finally {
+    client.release();
+  }
 }
 
 // Transacción atómica: corre varias sentencias en un solo cliente (BEGIN/COMMIT).
@@ -40,6 +58,7 @@ export async function withTx<T>(
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
+    await setUserContext((t, p) => client.query(t, p));
     const q = async (text: string, params?: unknown[]) => {
       await client.query(text, params);
     };
@@ -52,4 +71,14 @@ export async function withTx<T>(
   } finally {
     client.release();
   }
+}
+
+// Ejecuta queries SIN contexto de usuario (para setup/scripts internos). No usar
+// en código de request.
+export async function queryUnscoped<T extends QueryResultRow>(
+  text: string,
+  params?: unknown[]
+): Promise<T[]> {
+  const result = await getPool().query<T>(text, params);
+  return result.rows;
 }
