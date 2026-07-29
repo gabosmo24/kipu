@@ -207,12 +207,21 @@ export function addDaysIso(iso: string, days: number): string {
 }
 
 export function mxn(pesos: number): string {
-  return pesos.toLocaleString("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return money(pesos, "MXN");
+}
+
+/** Formatea un monto en cualquier divisa (para carteras multi-divisa). */
+export function money(amount: number, currency: string = "MXN"): string {
+  try {
+    return amount.toLocaleString("es-MX", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  } catch {
+    return `${amount.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  }
 }
 
 export function mxn2(pesos: number): string {

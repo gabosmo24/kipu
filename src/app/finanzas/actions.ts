@@ -19,6 +19,7 @@ export async function createAccountAction(formData: FormData) {
   if (!name) return;
 
   const institution = String(formData.get("institution") ?? "").trim() || null;
+  const currency = String(formData.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
   const saldoCentavos = toCentavos(formData.get("saldo") as string | null);
 
   // Débito/inversión: el saldo capturado fija la apertura (el saldo se deriva
@@ -39,15 +40,16 @@ export async function createAccountAction(formData: FormData) {
 
   await query(
     `INSERT INTO financial_accounts
-       (entity, kind, name, institution, balance_centavos,
+       (entity, kind, name, institution, currency, balance_centavos,
         opening_balance_centavos, opening_date, credit_limit_centavos,
         cut_day, due_day)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
     [
       entity,
       kind,
       name,
       institution,
+      currency,
       saldoCentavos,
       openingBalance,
       isAsset ? openingDate : null,

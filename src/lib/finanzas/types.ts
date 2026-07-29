@@ -13,6 +13,8 @@ export type FinancialAccount = {
   balance_as_of: string | null;
   currency: string;
   fx_rate: number;
+  balance_base: number; // saldo convertido a la moneda base del usuario
+  rate_base: number; // unidades de moneda base por 1 de la divisa nativa
   opening_balance: number | null;
   opening_date: string | null;
   derived: boolean;

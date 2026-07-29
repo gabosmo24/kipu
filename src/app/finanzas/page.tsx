@@ -2,8 +2,9 @@ import {
   getFinancialAccounts,
   accountsOverview,
   getFinancialKpis,
+  getMonedaBase,
 } from "@/lib/finanzas/queries";
-import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
+import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
@@ -41,17 +42,31 @@ function Kpi({
 }
 
 export default async function FinanzasPage() {
-  const [accounts, kpis] = await Promise.all([
+  const [accounts, kpis, base] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
+    getMonedaBase(),
   ]);
   const ov = accountsOverview(accounts);
   const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
+  const fmt = (v: number) => money(v, base);
 
   const grouped = KIND_ORDER.map((kind) => ({
     kind,
     items: accounts.filter((a) => a.kind === kind),
   })).filter((g) => g.items.length > 0);
+
+  // Desglose por divisa (carteras): total nativo por divisa + convertido a base.
+  const porDivisa = new Map<string, { nativo: number; base: number }>();
+  for (const a of accounts) {
+    const signo = a.kind === "credit_card" || a.kind === "loan" ? -1 : 1;
+    const e = porDivisa.get(a.currency) ?? { nativo: 0, base: 0 };
+    e.nativo += signo * a.balance;
+    e.base += signo * a.balance_base;
+    porDivisa.set(a.currency, e);
+  }
+  const divisas = [...porDivisa.entries()];
+  const multiDivisa = divisas.length > 1;
 
   return (
     <div>
@@ -67,23 +82,44 @@ export default async function FinanzasPage() {
       {ov.cuentas_count > 0 && (
         <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
           <Kpi
-            label="Patrimonio económico"
-            value={mxn(kpis.neto_economico)}
+            label={`Patrimonio económico (${base})`}
+            value={fmt(kpis.neto_economico)}
             tone={kpis.neto_economico >= 0 ? "success" : "danger"}
-            sub={`Jurídico ${mxn(kpis.neto)}`}
+            sub={`Jurídico ${fmt(kpis.neto)}`}
           />
           <Kpi
             label="Activos"
-            value={mxn(kpis.activos)}
+            value={fmt(kpis.activos)}
             tone="success"
-            sub={porCobrar > 0 ? `+ ${mxn(porCobrar)} por cobrar` : undefined}
+            sub={porCobrar > 0 ? `+ ${fmt(porCobrar)} por cobrar` : undefined}
           />
-          <Kpi label="Pasivos" value={mxn(kpis.pasivos)} tone="danger" sub={kpis.deuda_espejo > 0 ? `${mxn(kpis.deuda_espejo)} espejo` : undefined} />
+          <Kpi label="Pasivos" value={fmt(kpis.pasivos)} tone="danger" sub={kpis.deuda_espejo > 0 ? `${fmt(kpis.deuda_espejo)} espejo` : undefined} />
           <Kpi
             label="Uso de crédito"
             value={`${Math.round(kpis.ldc_pct_uso)}%`}
-            sub={`${mxn(kpis.ldc_usada)} de ${mxn(kpis.ldc_total)}`}
+            sub={`${fmt(kpis.ldc_usada)} de ${fmt(kpis.ldc_total)}`}
           />
+        </section>
+      )}
+
+      {multiDivisa && (
+        <section className="mb-8">
+          <h2 className="mb-2 text-sm font-semibold text-muted">Por divisa</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {divisas.map(([cur, v]) => (
+              <div key={cur} className="rounded-xl border border-line bg-surface p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted">{cur}</span>
+                  {cur !== base && (
+                    <span className="text-[11px] text-muted">≈ {fmt(v.base)}</span>
+                  )}
+                </div>
+                <div className={`mt-1 font-mono text-lg font-semibold ${v.nativo >= 0 ? "text-text" : "text-danger"}`}>
+                  {money(v.nativo, cur)}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
@@ -100,7 +136,7 @@ export default async function FinanzasPage() {
               </h2>
               <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
-                  <CuentaCard key={a.id} account={a} />
+                  <CuentaCard key={a.id} account={a} base={base} />
                 ))}
               </div>
             </section>

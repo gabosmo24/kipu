@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { createAccountAction } from "@/app/finanzas/actions";
-import { ENTITY_LABEL, KIND_LABEL } from "@/lib/finanzas/dominio";
+import { ENTITY_LABEL, KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
 
 const KINDS = ["debit", "credit_card", "loan", "investment"] as const;
 const ENTITIES = ["personal", "trese", "propaily", "norlna", "gfc"] as const;
@@ -85,9 +85,19 @@ export default function NuevaCuentaForm() {
           <label className={labelCls}>Nombre</label>
           <input name="name" required placeholder="Ej. BBVA Nómina" className={inputCls} autoComplete="off" />
         </div>
-        <div className="col-span-2">
+        <div>
           <label className={labelCls}>Institución (opcional)</label>
           <input name="institution" placeholder="Ej. BBVA" className={inputCls} autoComplete="off" />
+        </div>
+        <div>
+          <label className={labelCls}>Divisa</label>
+          <select name="currency" defaultValue="MXN" className={inputCls}>
+            {MONEDAS.map((m) => (
+              <option key={m.code} value={m.code}>
+                {m.code}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className={isCard || isLoan ? "col-span-2" : "col-span-2"}>

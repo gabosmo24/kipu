@@ -47,6 +47,7 @@ import {
   CATEGORIA_MAP,
   CATEGORIAS,
 } from "./dominio";
+import { getToBaseRates } from "./fx";
 
 /* ---- helpers de presupuesto ---- */
 function monthEndIso(m: string): string {
@@ -129,7 +130,17 @@ function mapAccount(r: AccountRow): FinancialAccount {
     installment_amount: c2pn(r.installment_amount_centavos),
     notes: r.notes,
     mirror_holder: r.mirror_holder,
+    balance_base: c2p(r.balance_centavos), // se recalcula abajo con FX
+    rate_base: 1,
   };
+}
+
+/** Moneda base del usuario en sesión (default MXN). */
+export async function getMonedaBase(): Promise<string> {
+  const rows = await query<{ moneda_base: string }>(
+    `SELECT moneda_base FROM usuarios WHERE id = NULLIF(current_setting('app.usuario_id', true), '')::uuid`
+  );
+  return rows[0]?.moneda_base ?? "MXN";
 }
 
 export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
@@ -182,6 +193,17 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
       a.balance = opening + c2p(cardDeltaMap.get(a.id) ?? 0);
       a.derived = true;
     }
+  }
+
+  // Conversión a la moneda base del usuario (carteras multi-divisa). Con FX en
+  // vivo (Frankfurter) cuando aplica; si la divisa no está cubierta o no hay red,
+  // se usa el fx_rate manual de la cuenta.
+  const base = await getMonedaBase();
+  const toBase = await getToBaseRates(base);
+  for (const a of accounts) {
+    const rate = a.currency === base ? 1 : toBase[a.currency] ?? a.fx_rate ?? 1;
+    a.rate_base = rate;
+    a.balance_base = a.balance * rate;
   }
   return accounts;
 }
@@ -1722,14 +1744,14 @@ export async function getFinancialKpis(): Promise<FinancialKpis> {
   let ldc_total = 0;
   let ldc_usada = 0;
   for (const a of accounts) {
-    const amount = (Number(a.balance) || 0) * (a.fx_rate ?? 1);
+    const amount = a.balance_base;
     if (a.kind === "debit" || a.kind === "investment") {
       activos += amount;
     } else {
       pasivos += amount;
       if (a.mirror_holder) deuda_espejo += amount;
       if (a.kind === "credit_card" && a.credit_limit) {
-        ldc_total += Number(a.credit_limit);
+        ldc_total += Number(a.credit_limit) * a.rate_base;
         ldc_usada += amount;
       }
     }
@@ -1813,14 +1835,14 @@ export function accountsOverview(accounts: FinancialAccount[]): AccountsOverview
   let ldc_total = 0;
   let ldc_usada = 0;
   for (const a of accounts) {
-    const mxnBal = a.balance * (a.fx_rate ?? 1);
+    const bal = a.balance_base;
     if (a.kind === "debit" || a.kind === "investment") {
-      activos += mxnBal;
+      activos += bal;
     } else {
-      pasivos += mxnBal; // deuda (saldo positivo = lo que se debe)
+      pasivos += bal; // deuda (saldo positivo = lo que se debe)
       if (a.kind === "credit_card") {
-        ldc_total += (a.credit_limit ?? 0) * (a.fx_rate ?? 1);
-        ldc_usada += mxnBal;
+        ldc_total += (a.credit_limit ?? 0) * a.rate_base;
+        ldc_usada += bal;
       }
     }
   }

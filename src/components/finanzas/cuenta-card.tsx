@@ -4,14 +4,15 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { Archive } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { mxn, ENTITY_LABEL } from "@/lib/finanzas/dominio";
+import { money, ENTITY_LABEL } from "@/lib/finanzas/dominio";
 import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 
-export default function CuentaCard({ account }: { account: FinancialAccount }) {
+export default function CuentaCard({ account, base = "MXN" }: { account: FinancialAccount; base?: string }) {
   const [pending, startTransition] = useTransition();
   const confirmar = useConfirm();
   const isDebt = account.kind === "credit_card" || account.kind === "loan";
+  const foranea = account.currency !== base;
   const usoPct =
     account.kind === "credit_card" && account.credit_limit
       ? Math.min(1, account.balance / account.credit_limit)
@@ -40,10 +41,12 @@ export default function CuentaCard({ account }: { account: FinancialAccount }) {
             }`}
           >
             {isDebt ? "−" : ""}
-            {mxn(Math.abs(account.balance))}
+            {money(Math.abs(account.balance), account.currency)}
           </div>
-          {account.currency !== "MXN" && (
-            <div className="text-[11px] text-muted">{account.currency}</div>
+          {foranea && (
+            <div className="text-[11px] text-muted">
+              ≈ {money(Math.abs(account.balance_base), base)}
+            </div>
           )}
         </div>
       </div>

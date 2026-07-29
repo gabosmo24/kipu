@@ -65,6 +65,11 @@ const sant = await acc({
   balance_centavos: p(8000), opening_balance_centavos: p(8000), opening_date: "2026-07-01",
 });
 await acc({
+  entity: "personal", kind: "debit", name: "Chase USD", institution: "Chase",
+  currency: "USD", fx_rate: 17, balance_centavos: p(1500),
+  opening_balance_centavos: p(1500), opening_date: "2026-07-01",
+});
+await acc({
   entity: "personal", kind: "investment", name: "GBM Inversión", institution: "GBM",
   balance_centavos: p(50000), opening_balance_centavos: p(50000), opening_date: "2026-07-01",
 });
