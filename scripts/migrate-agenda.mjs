@@ -1,5 +1,5 @@
 // Migración: la agenda pasa de "cita simple" a eventos y recordatorios con
-// color, rango de horas o todo el día, alerta, repetición y huso horario.
+// color, rango de horas o todo el día, alerta y repetición.
 // Idempotente.
 //   node scripts/migrate-agenda.mjs
 import { readFileSync } from "node:fs";
