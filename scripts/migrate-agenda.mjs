@@ -31,13 +31,14 @@ const COLUMNAS = [
   `repetir_cada INTEGER NOT NULL DEFAULT 1 CHECK (repetir_cada BETWEEN 1 AND 99)`,
   // días de la semana (0=domingo) cuando repetir_tipo='semanal'
   `repetir_dias INTEGER[]`,
-  `huso_horario TEXT`,
 ];
 
 for (const def of COLUMNAS) {
   await c.query(`ALTER TABLE agenda_eventos ADD COLUMN IF NOT EXISTS ${def}`);
 }
 await c.query(`CREATE INDEX IF NOT EXISTS agenda_eventos_tipo_idx ON agenda_eventos (tipo, fecha)`);
+// El huso horario se probó y se quitó: la app trabaja con la zona del sistema.
+await c.query(`ALTER TABLE agenda_eventos DROP COLUMN IF EXISTS huso_horario`);
 
 console.log("agenda_eventos: eventos y recordatorios listos ✅");
 await c.end();

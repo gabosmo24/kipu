@@ -43,7 +43,6 @@ CREATE TABLE IF NOT EXISTS agenda_eventos (
   repetir_tipo TEXT        NOT NULL DEFAULT 'no' CHECK (repetir_tipo IN ('no','diario','semanal','mensual','anual')),
   repetir_cada INTEGER     NOT NULL DEFAULT 1 CHECK (repetir_cada BETWEEN 1 AND 99),
   repetir_dias INTEGER[],   -- días de la semana (0=domingo) si repetir_tipo='semanal'
-  huso_horario TEXT,
   notas        TEXT,
   creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
 );

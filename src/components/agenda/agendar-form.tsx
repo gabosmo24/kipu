@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Bell, CalendarDays, Plus } from "lucide-react";
 import { guardarAgendaAction, type EventoState } from "@/app/agenda/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
@@ -12,7 +12,6 @@ import {
   REPETIR,
   estiloPunto,
   hexAgenda,
-  husosHorarios,
   type RepetirTipo,
 } from "@/lib/agenda-ui";
 import type { AgendaEvento } from "@/lib/agenda";
@@ -70,13 +69,6 @@ export default function AgendarForm({
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Huso del sistema; se manda al servidor y se puede cambiar a mano.
-  const [huso, setHuso] = useState("");
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHuso(evento?.huso_horario ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
-  }, [evento]);
-
   useEffect(() => {
     if (state.ok) {
       if (!editar) formRef.current?.reset();
@@ -86,7 +78,6 @@ export default function AgendarForm({
   }, [state, editar, onDone, cerrarModal]);
 
   const esEvento = tipo === "evento";
-  const zonas = useMemo(() => husosHorarios(), []);
   const unidad = REPETIR.find((r) => r.key === repetir)?.unidad ?? "";
 
   function toggleDia(n: number) {
@@ -101,7 +92,6 @@ export default function AgendarForm({
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="repetir_tipo" value={repetir} />
       <input type="hidden" name="alerta_minutos" value={alertaMinutos} />
-      <input type="hidden" name="huso_horario" value={huso} />
 
       {/* Doble opción, como en el calendario del teléfono */}
       <div className="mb-4 flex gap-1 rounded-app bg-surface-2 p-1">
@@ -346,20 +336,6 @@ export default function AgendarForm({
                 placeholder="Lo que quieras recordar del evento"
                 className={`${inputCls} resize-y`}
               />
-            </div>
-            <div className="col-span-2">
-              <label className={labelCls}>Huso horario</label>
-              <select value={huso} onChange={(e) => setHuso(e.target.value)} className={inputCls}>
-                {!zonas.includes(huso) && huso && <option value={huso}>{huso}</option>}
-                {zonas.map((z) => (
-                  <option key={z} value={z}>
-                    {z.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-[11px] text-muted">
-                Por defecto el de tu sistema. Cámbialo si el evento es en otra zona.
-              </p>
             </div>
           </>
         )}

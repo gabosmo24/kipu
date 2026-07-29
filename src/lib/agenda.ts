@@ -15,7 +15,6 @@ export type AgendaEvento = {
   repetir_tipo: "no" | "diario" | "semanal" | "mensual" | "anual";
   repetir_cada: number;
   repetir_dias: number[] | null;
-  huso_horario: string | null;
   notas: string | null;
 };
 
@@ -24,7 +23,7 @@ const CAMPOS = `id, titulo, tipo, color, fecha,
             to_char(hora,'HH24:MI') AS hora,
             to_char(hora_fin,'HH24:MI') AS hora_fin,
             todo_el_dia, lugar, alerta_minutos,
-            repetir_tipo, repetir_cada, repetir_dias, huso_horario, notas`;
+            repetir_tipo, repetir_cada, repetir_dias, notas`;
 
 export async function getProximosEventos(): Promise<AgendaEvento[]> {
   return query<AgendaEvento>(

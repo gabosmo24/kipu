@@ -74,29 +74,6 @@ export const REPETIR: Array<{ key: RepetirTipo; label: string; unidad: string }>
   { key: "anual", label: "Anual", unidad: "año(s)" },
 ];
 
-/** Zonas horarias del sistema para el selector; si el runtime no las expone,
- *  queda una lista corta con las de uso más común en México y alrededores. */
-export function husosHorarios(): string[] {
-  try {
-    const zonas = Intl.supportedValuesOf?.("timeZone");
-    if (zonas && zonas.length > 0) return [...zonas];
-  } catch {
-    /* runtime sin soporte */
-  }
-  return [
-    "America/Mexico_City",
-    "America/Tijuana",
-    "America/Monterrey",
-    "America/Cancun",
-    "America/Bogota",
-    "America/Lima",
-    "America/New_York",
-    "America/Los_Angeles",
-    "Europe/Madrid",
-    "UTC",
-  ];
-}
-
 export const DIAS_SEMANA = [
   { n: 1, corto: "L" },
   { n: 2, corto: "M" },

@@ -55,8 +55,6 @@ export async function guardarAgendaAction(
     .filter((d) => d >= 0 && d <= 6);
   const repetirDias = repetirTipo === "semanal" && dias.length > 0 ? dias : null;
 
-  const huso = String(fd.get("huso_horario") ?? "").trim() || null;
-
   const errors: string[] = [];
   if (!titulo) errors.push("Título requerido");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) errors.push("Fecha requerida");
@@ -80,7 +78,6 @@ export async function guardarAgendaAction(
     repetirTipo,
     repetirCada,
     repetirDias,
-    huso,
     notas,
   ];
 
@@ -90,16 +87,16 @@ export async function guardarAgendaAction(
         `UPDATE agenda_eventos
             SET titulo=$1, tipo=$2, color=$3, fecha=$4, hora=$5, hora_fin=$6,
                 todo_el_dia=$7, lugar=$8, alerta_minutos=$9, repetir_tipo=$10,
-                repetir_cada=$11, repetir_dias=$12, huso_horario=$13, notas=$14
-          WHERE id=$15`,
+                repetir_cada=$11, repetir_dias=$12, notas=$13
+          WHERE id=$14`,
         [...valores, Number(editId)]
       );
     } else {
       await query(
         `INSERT INTO agenda_eventos
            (titulo, tipo, color, fecha, hora, hora_fin, todo_el_dia, lugar,
-            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, huso_horario, notas)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, notas)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         valores
       );
     }
