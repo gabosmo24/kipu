@@ -6,14 +6,15 @@ import { Plus, X } from "lucide-react";
 import MovimientoForm from "./movimiento-form";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
-// Rutas con su propio botón de alta arriba: ahí el flotante estorba.
-const SIN_FAB = ["/finanzas/ingresos", "/finanzas/movimientos"];
+// El flotante solo vive en Cuentas; el resto de las pantallas ya tiene su
+// propio botón de alta arriba y ahí estorba.
+const CON_FAB = "/finanzas";
 
-// Botón flotante de captura rápida, presente en el resto de Finanzas.
+// Botón flotante de captura rápida.
 export default function CaptureFab({ accounts }: { accounts: FinancialAccount[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  if (SIN_FAB.includes(pathname)) return null;
+  if (pathname !== CON_FAB) return null;
 
   return (
     <>
