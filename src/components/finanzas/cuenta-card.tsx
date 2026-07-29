@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import { Archive } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { mxn, ENTITY_LABEL } from "@/lib/finanzas/dominio";
@@ -21,7 +22,7 @@ export default function CuentaCard({ account }: { account: FinancialAccount }) {
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <Link href={`/finanzas/cuenta/${account.id}`} className="min-w-0 hover:opacity-80">
           <div className="truncate font-medium">{account.name}</div>
           <div className="mt-0.5 truncate text-xs text-muted">
             {[account.institution, ENTITY_LABEL[account.entity]]
@@ -29,7 +30,7 @@ export default function CuentaCard({ account }: { account: FinancialAccount }) {
               .join(" · ")}
             {account.account_mask ? ` ····${account.account_mask}` : ""}
           </div>
-        </div>
+        </Link>
         <div className="text-right">
           <div
             className={`font-mono text-sm font-semibold ${

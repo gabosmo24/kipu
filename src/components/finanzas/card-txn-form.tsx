@@ -1,0 +1,56 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { saveCardTxnAction, type CardTxnState } from "@/app/finanzas/cuenta/actions";
+import { todayMx } from "@/lib/finanzas/dominio";
+
+const initial: CardTxnState = { ok: false, errors: [] };
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+
+export default function CardTxnForm({ accountId }: { accountId: string }) {
+  const [kind, setKind] = useState<"charge" | "payment">("charge");
+  const [state, formAction, pending] = useActionState(saveCardTxnAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+      <input type="hidden" name="account_id" value={accountId} />
+      <input type="hidden" name="kind" value={kind} />
+      <div className="mb-3 flex gap-1 rounded-app bg-surface-2 p-1">
+        {(["charge", "payment"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setKind(k)}
+            className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium transition-colors ${
+              kind === k ? "bg-surface text-text shadow-sm" : "text-muted"
+            }`}
+          >
+            {k === "charge" ? "Cargo" : "Pago"}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <input name="merchant" placeholder="Comercio / concepto" autoComplete="off" className={inputCls} />
+        </div>
+        <input name="amount" type="number" step="0.01" placeholder="Monto (MXN)" className={inputCls} />
+        <input name="txn_date" type="date" defaultValue={todayMx()} className={inputCls} />
+      </div>
+      {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <div className="mt-3 flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+        >
+          {pending ? "Guardando…" : "Registrar"}
+        </button>
+      </div>
+    </form>
+  );
+}

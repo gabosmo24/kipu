@@ -1,0 +1,181 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import {
+  getAccount,
+  getFinancialAccounts,
+  getMovements,
+  getCardTransactions,
+  getInstallmentPlans,
+} from "@/lib/finanzas/queries";
+import { mxn, KIND_LABEL, ENTITY_LABEL } from "@/lib/finanzas/dominio";
+import MovimientoItem from "@/components/finanzas/movimiento-item";
+import CardTxnForm from "@/components/finanzas/card-txn-form";
+import CardTxnItem from "@/components/finanzas/card-txn-item";
+import MsiForm from "@/components/finanzas/msi-form";
+import PagoButton from "@/components/finanzas/pago-button";
+
+export const dynamic = "force-dynamic";
+
+export default async function CuentaPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const account = await getAccount(id);
+
+  if (!account) {
+    return (
+      <div className="max-w-2xl">
+        <Link href="/finanzas" className="text-sm text-accent">
+          ← Volver a Finanzas
+        </Link>
+        <p className="mt-6 rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+          Cuenta no encontrada.
+        </p>
+      </div>
+    );
+  }
+
+  const isCard = account.kind === "credit_card";
+  const isDebt = isCard || account.kind === "loan";
+  const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
+
+  return (
+    <div className="max-w-2xl">
+      <Link href="/finanzas" className="inline-flex items-center gap-1 text-sm text-accent">
+        <ArrowLeft size={15} /> Cuentas
+      </Link>
+
+      <div className="mt-3 rounded-xl border border-line bg-surface p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-lg font-semibold">{account.name}</div>
+            <div className="mt-0.5 text-xs text-muted">
+              {KIND_LABEL[account.kind]}
+              {account.institution ? ` · ${account.institution}` : ""} · {ENTITY_LABEL[account.entity]}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className={`font-mono text-xl font-semibold ${isDebt ? "text-danger" : "text-text"}`}>
+              {isDebt ? "−" : ""}
+              {mxn(Math.abs(account.balance))}
+            </div>
+            <div className="text-[11px] text-muted">{account.derived ? "Saldo derivado" : "Saldo capturado"}</div>
+          </div>
+        </div>
+
+        {usoPct !== null && (
+          <div className="mt-4">
+            <div className="mb-1 flex justify-between text-[11px] text-muted">
+              <span>Uso de línea · {mxn(account.balance)} de {mxn(account.credit_limit ?? 0)}</span>
+              <span>{Math.round(usoPct * 100)}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div className={`h-full rounded-full ${usoPct > 0.8 ? "bg-danger" : usoPct > 0.5 ? "bg-warning" : "bg-accent"}`} style={{ width: `${usoPct * 100}%` }} />
+            </div>
+          </div>
+        )}
+
+        {account.next_due_date && (
+          <div className="mt-3 text-xs text-muted">
+            Próximo pago: <span className="text-text">{account.next_due_date}</span>
+            {account.next_due_amount ? ` · ${mxn(account.next_due_amount)}` : ""}
+          </div>
+        )}
+
+        {isDebt && (
+          <div className="mt-4">
+            <PayForAccount targetId={account.id} amount={account.next_due_amount ?? account.balance} />
+          </div>
+        )}
+      </div>
+
+      {isCard ? (
+        <CardBody accountId={account.id} />
+      ) : (
+        <MovementsBody accountId={account.id} />
+      )}
+    </div>
+  );
+}
+
+async function PayForAccount({ targetId, amount }: { targetId: string; amount: number }) {
+  const accounts = await getFinancialAccounts();
+  const sources = accounts
+    .filter((a) => a.kind === "debit")
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
+  return <PagoButton targetId={targetId} defaultAmount={amount} sources={sources} />;
+}
+
+async function CardBody({ accountId }: { accountId: string }) {
+  const [txns, plans] = await Promise.all([
+    getCardTransactions(accountId),
+    getInstallmentPlans(),
+  ]);
+  const myPlans = plans.filter((p) => p.account_id === accountId);
+
+  return (
+    <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+      <div className="md:order-1 space-y-6">
+        {myPlans.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-sm font-semibold text-muted">Compras a meses (MSI)</h2>
+            <ul className="space-y-2">
+              {myPlans.map((p) => (
+                <li key={p.id} className="flex items-center justify-between rounded-app border border-line bg-surface px-3 py-2.5 text-sm">
+                  <div>
+                    <div className="font-medium">{p.plan_name}</div>
+                    <div className="text-xs text-muted">
+                      {p.installments_paid}/{p.installments_total} · {mxn(p.monthly_amount)}/mes
+                    </div>
+                  </div>
+                  <span className="font-mono text-sm">{mxn(p.total_balance)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-muted">Movimientos de la tarjeta</h2>
+          {txns.length === 0 ? (
+            <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+              Sin cargos ni pagos registrados.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {txns.map((t) => (
+                <CardTxnItem key={t.id} txn={t} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <div className="md:order-2 space-y-3 md:sticky md:top-6">
+        <CardTxnForm accountId={accountId} />
+        <MsiForm accountId={accountId} />
+      </div>
+    </div>
+  );
+}
+
+async function MovementsBody({ accountId }: { accountId: string }) {
+  const movs = await getMovements({ accountId });
+  return (
+    <section className="mt-6">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-muted">Movimientos</h2>
+        <Link href="/finanzas/movimientos" className="text-xs text-accent">
+          + Registrar
+        </Link>
+      </div>
+      {movs.length === 0 ? (
+        <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+          Sin movimientos en esta cuenta.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {movs.map((m) => (
+            <MovimientoItem key={m.id} mov={m} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,37 @@
+"use client";
+
+import { useTransition } from "react";
+import { Trash2 } from "lucide-react";
+import type { CardTransaction } from "@/lib/finanzas/types";
+import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { deleteCardTxnAction } from "@/app/finanzas/cuenta/actions";
+
+export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
+  const [pending, startTransition] = useTransition();
+  const isCharge = txn.kind === "charge";
+  const cat = txn.category ? CATEGORIA_MAP.get(txn.category) : null;
+
+  return (
+    <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium">{txn.merchant ?? (isCharge ? "Cargo" : "Pago")}</div>
+        <div className="truncate text-xs text-muted">
+          {txn.txn_date}
+          {cat ? ` · ${cat.label}` : ""}
+        </div>
+      </div>
+      <div className={`shrink-0 font-mono text-sm font-semibold ${isCharge ? "text-danger" : "text-success"}`}>
+        {isCharge ? "+" : "−"}
+        {mxn(txn.amount)}
+      </div>
+      <button
+        type="button"
+        onClick={() => startTransition(() => deleteCardTxnAction(txn.id, txn.account_id))}
+        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        aria-label="Borrar"
+      >
+        <Trash2 size={15} />
+      </button>
+    </li>
+  );
+}
