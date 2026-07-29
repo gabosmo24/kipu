@@ -63,7 +63,11 @@ export default function PronosticoItem({
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{forecast.name}</div>
           <div className="truncate text-xs text-muted">
-            {forecast.event_date} · estimado {mxn(forecast.forecast_amount)}
+            {forecast.event_date} · estimado{" "}
+            <span className={esIngreso ? "text-success" : "text-danger"}>
+              {esIngreso ? "+" : "−"}
+              {mxn(Math.abs(forecast.forecast_amount))}
+            </span>
           </div>
         </div>
         {linked ? (
