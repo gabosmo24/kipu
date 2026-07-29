@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Link2Off, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Link2Off, Pencil, Trash2 } from "lucide-react";
 import type { Forecast, Movimiento } from "@/lib/finanzas/types";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import {
@@ -32,6 +32,9 @@ export default function PronosticoItem({
   accounts?: FinancialAccount[];
 }) {
   const esIngreso = forecast.event_type === "inflow";
+  // Diferencia en clave de "te fue bien / te fue mal": en ingresos, recibir más
+  // es positivo; en egresos, gastar menos es positivo.
+  const favor = forecast.diff == null ? null : esIngreso ? forecast.diff : -forecast.diff;
   const marcarLabel = esIngreso ? "Marcar como ingreso" : "Marcar como egreso";
   const [mode, setMode] = useState<"none" | "real" | "link">("none");
   const [desvincular, setDesvincular] = useState(false);
@@ -50,6 +53,13 @@ export default function PronosticoItem({
   return (
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
       <div className="flex items-center gap-3">
+        <span
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
+            esIngreso ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+          }`}
+        >
+          {esIngreso ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
+        </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{forecast.name}</div>
           <div className="truncate text-xs text-muted">
@@ -59,11 +69,22 @@ export default function PronosticoItem({
         {linked ? (
           <div className="flex shrink-0 items-center gap-2">
             <div className="text-right">
-              <div className="font-mono text-sm font-semibold">{mxn(forecast.actual_amount ?? 0)}</div>
-              {forecast.diff != null && (
-                <div className={`text-[11px] font-medium ${forecast.diff > 0 ? "text-danger" : "text-success"}`}>
-                  {forecast.diff >= 0 ? "+" : "−"}
-                  {mxn(Math.abs(forecast.diff))} vs estimado
+              <div
+                className={`font-mono text-sm font-semibold ${
+                  esIngreso ? "text-success" : "text-danger"
+                }`}
+              >
+                {esIngreso ? "+" : "−"}
+                {mxn(Math.abs(forecast.actual_amount ?? 0))}
+              </div>
+              {favor != null && (
+                <div
+                  className={`text-[11px] font-medium ${
+                    favor >= 0 ? "text-success" : "text-danger"
+                  }`}
+                >
+                  {favor >= 0 ? "+" : "−"}
+                  {mxn(Math.abs(favor))} vs estimado
                 </div>
               )}
             </div>
