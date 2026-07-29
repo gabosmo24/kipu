@@ -114,7 +114,7 @@ export default async function MovimientosPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {pronosticosOut.map((f) => (
-              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} />
+              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} accounts={accounts} />
             ))}
           </ul>
         )}

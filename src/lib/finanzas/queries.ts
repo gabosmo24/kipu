@@ -624,11 +624,22 @@ type FlowEventRow = {
   name: string;
   amount_centavos: number;
   category: string | null;
+  is_forecast?: boolean;
 };
 
+// Categorías sintéticas del flujo: lo pronosticado se muestra aparte, para no
+// confundirlo con lo ya comprometido. No entran al catálogo del usuario.
+const PRONOSTICO_IN = "pronostico_in";
+const PRONOSTICO_OUT = "pronostico_out";
+const CATS_PRONOSTICO: Categoria[] = [
+  { key: PRONOSTICO_IN, label: "Pronóstico ingresos", grupo: "ingresos", tone: "in" },
+  { key: PRONOSTICO_OUT, label: "Pronóstico egresos", grupo: "otros", tone: "out" },
+];
+
 export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMatrix> {
-  const catalogo = await getCategorias();
+  const catalogo = [...(await getCategorias()), ...CATS_PRONOSTICO];
   const catMap = await getCategoriaMap();
+  for (const c of CATS_PRONOSTICO) catMap.set(c.key, c);
   const accounts = await getFinancialAccounts();
   const balanceHoy = accounts
     .filter((a) => a.kind === "debit" || a.kind === "investment")
@@ -663,7 +674,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
   // Eventos de una-vez (expected) dentro de la ventana; se excluyen pronósticos
   // ya realizados.
   const onceRows = await query<FlowEventRow>(
-    `SELECT event_date, event_type, name, amount_centavos, category
+    `SELECT event_date, event_type, name, amount_centavos, category, is_forecast
      FROM financial_events
      WHERE is_recurring = false
            AND event_date >= $1 AND event_date <= $2
@@ -750,17 +761,18 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
     }
   }
 
-  // 2) Eventos de una-vez (omite los que chocan con una plantilla).
+  // 2) Eventos de una-vez (omite los que chocan con una plantilla). Lo
+  //    pronosticado va a su propia fila, hasta que se registre el real.
   for (const e of onceRows) {
     const day = Number(e.event_date.slice(8, 10));
     if (templateKeys.has(recKey(e.event_type, e.name, day))) continue;
-    bucket(
-      e.event_date,
-      e.event_type as "inflow" | "outflow",
-      e.category || "otros",
-      c2p(e.amount_centavos),
-      e.name
-    );
+    const tipo = e.event_type as "inflow" | "outflow";
+    const cat = e.is_forecast
+      ? tipo === "inflow"
+        ? PRONOSTICO_IN
+        : PRONOSTICO_OUT
+      : e.category || "otros";
+    bucket(e.event_date, tipo, cat, c2p(e.amount_centavos), e.name);
   }
 
   // MSI derivados de installment_plans (factura al corte, sale en fecha límite).

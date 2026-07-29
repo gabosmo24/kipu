@@ -12,16 +12,26 @@ import {
   type ForecastState,
 } from "@/app/finanzas/pronosticos/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import Modal from "@/components/ui/modal";
+import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: ForecastState = { ok: false, errors: [] };
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function PronosticoItem({
   forecast,
   candidates,
+  accounts = [],
 }: {
   forecast: Forecast;
   candidates: Movimiento[];
+  /** Para elegir a qué cuenta entra/sale el real. */
+  accounts?: FinancialAccount[];
 }) {
+  const esIngreso = forecast.event_type === "inflow";
+  const marcarLabel = esIngreso ? "Marcar como ingreso" : "Marcar como egreso";
   const [mode, setMode] = useState<"none" | "real" | "link">("none");
   const [pending, startTransition] = useTransition();
   const [state, formAction, registering] = useActionState(registerActualAction, initial);
@@ -68,10 +78,10 @@ export default function PronosticoItem({
           <div className="flex shrink-0 gap-1">
             <button
               type="button"
-              onClick={() => setMode((m) => (m === "real" ? "none" : "real"))}
-              className="rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+              onClick={() => setMode("real")}
+              className="rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
             >
-              Registrar
+              {marcarLabel}
             </button>
             {candidates.length > 0 && (
               <button
@@ -101,37 +111,64 @@ export default function PronosticoItem({
         </button>
       </div>
 
-      {mode === "real" && !linked && (
-        <form action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
+      <Modal
+        open={mode === "real" && !linked}
+        onClose={() => setMode("none")}
+        title={marcarLabel}
+      >
+        <form action={formAction}>
           <input type="hidden" name="forecast_id" value={forecast.id} />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              name="amount"
-              type="number"
-              step="0.01"
-              defaultValue={forecast.forecast_amount.toFixed(2)}
-              placeholder="Monto real"
-              className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-            />
-            <input
-              name="event_date"
-              type="date"
-              defaultValue={todayMx()}
-              className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-            />
+          <div className="mb-3 rounded-app border border-line bg-surface-2 px-3 py-2">
+            <div className="text-sm font-medium">{forecast.name}</div>
+            <div className="text-xs text-muted">
+              Pronosticado: {mxn(forecast.forecast_amount)} el {forecast.event_date}
+            </div>
           </div>
-          {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
-          <div className="mt-2 flex justify-end">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Monto real</label>
+              <input
+                name="amount"
+                type="number"
+                step="0.01"
+                defaultValue={forecast.forecast_amount.toFixed(2)}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Fecha del movimiento</label>
+              <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+            </div>
+            {accounts.length > 0 && (
+              <div className="col-span-2">
+                <label className={labelCls}>
+                  {esIngreso ? "¿A qué cuenta entró?" : "¿De qué cuenta salió?"}
+                </label>
+                <select name="account_id" defaultValue="" className={inputCls}>
+                  <option value="">Sin cuenta</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          {state.errors.length > 0 && (
+            <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
+          )}
+          <div className="mt-4 flex justify-end">
             <button
               type="submit"
               disabled={registering}
-              className="rounded-app bg-accent px-3 py-1 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+              className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
             >
-              {registering ? "Guardando…" : "Guardar real"}
+              {registering ? "Guardando…" : marcarLabel}
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {mode === "link" && !linked && (
         <div className="mt-2 rounded-app border border-line bg-surface-2 p-3">

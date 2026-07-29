@@ -164,7 +164,7 @@ export default async function IngresosPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {pronosticosIn.map((f) => (
-              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} />
+              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} accounts={accounts} />
             ))}
           </ul>
         )}

@@ -1,4 +1,4 @@
-import { getForecasts, getUnlinkedMovements } from "@/lib/finanzas/queries";
+import { getForecasts, getUnlinkedMovements, getFinancialAccounts } from "@/lib/finanzas/queries";
 import PronosticoForm from "@/components/finanzas/pronostico-form";
 import PronosticoItem from "@/components/finanzas/pronostico-item";
 import BotonModal from "@/components/ui/boton-modal";
@@ -8,10 +8,11 @@ import { LineChart } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function PronosticosPage() {
-  const [forecasts, inflows, outflows] = await Promise.all([
+  const [forecasts, inflows, outflows, accounts] = await Promise.all([
     getForecasts(),
     getUnlinkedMovements("inflow"),
     getUnlinkedMovements("outflow"),
+    getFinancialAccounts(),
   ]);
 
   return (
@@ -31,6 +32,7 @@ export default async function PronosticosPage() {
               key={f.id}
               forecast={f}
               candidates={f.event_type === "inflow" ? inflows : outflows}
+              accounts={accounts}
             />
           ))}
         </ul>

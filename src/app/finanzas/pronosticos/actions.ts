@@ -10,6 +10,8 @@ function revalidate() {
   revalidatePath("/finanzas/pronosticos");
   revalidatePath("/finanzas/flujo");
   revalidatePath("/finanzas");
+  revalidatePath("/finanzas/ingresos");
+  revalidatePath("/finanzas/movimientos");
 }
 
 // Crea un pronóstico (estimado). is_forecast=true, status='expected'.
