@@ -4,7 +4,12 @@ import { useState, useTransition } from "react";
 import { Bell, Clock, MapPin, Pencil, Repeat, Trash2 } from "lucide-react";
 import type { AgendaEvento } from "@/lib/agenda";
 import { borrarEventoAction } from "@/app/agenda/actions";
-import { colorAgenda, etiquetaAlerta, etiquetaRepeticion } from "@/lib/agenda-ui";
+import {
+  estiloPunto,
+  etiquetaAlerta,
+  etiquetaColor,
+  etiquetaRepeticion,
+} from "@/lib/agenda-ui";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import AgendarForm from "./agendar-form";
@@ -13,7 +18,6 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
-  const color = colorAgenda(evento.color);
   const esRecordatorio = evento.tipo === "recordatorio";
 
   const horario = evento.todo_el_dia
@@ -36,8 +40,9 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       }`}
     >
       <span
-        className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${color.punto}`}
-        title={esRecordatorio ? "Recordatorio" : color.label}
+        className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
+        style={estiloPunto(evento.color)}
+        title={etiquetaColor(evento.color)}
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">

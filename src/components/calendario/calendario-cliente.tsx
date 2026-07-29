@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { CalendarItem } from "@/lib/agenda";
 import { mxn } from "@/lib/finanzas/dominio";
-import { colorAgenda } from "@/lib/agenda-ui";
+import { estiloChip } from "@/lib/agenda-ui";
 import AgendarForm from "@/components/agenda/agendar-form";
 import Modal from "@/components/ui/modal";
 
@@ -25,12 +25,17 @@ const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "
 type Vista = "mes" | "dia" | "lista" | "anio";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-function chipCls(it: CalendarItem): string {
-  if (it.kind === "inflow") return "bg-success/10 text-success";
-  if (it.kind === "outflow") return "bg-danger/10 text-danger";
-  if (it.kind === "recordatorio") return colorAgenda("ambar").chip;
-  return colorAgenda(it.color).chip;
-}
+// Movimientos: verde/rojo por clase. Agenda: el color que eligió el usuario,
+// en línea (puede ser un hex arbitrario).
+const chipCls = (it: CalendarItem) =>
+  it.kind === "inflow"
+    ? "bg-success/10 text-success"
+    : it.kind === "outflow"
+      ? "bg-danger/10 text-danger"
+      : "";
+
+const chipStyle = (it: CalendarItem) =>
+  it.kind === "inflow" || it.kind === "outflow" ? undefined : estiloChip(it.color);
 
 export default function CalendarioCliente({
   items,
@@ -204,7 +209,10 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
         <ul className="flex flex-col gap-1.5">
           {list.map((it, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it)}`}>
+              <span
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it)}`}
+                style={chipStyle(it)}
+              >
                 {it.kind === "recordatorio" ? (
                   <Bell size={13} />
                 ) : it.kind === "evento" ? (

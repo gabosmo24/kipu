@@ -1,23 +1,49 @@
 // Catálogos de la agenda que usan tanto el servidor como los componentes de
 // cliente. Sin dependencias de BD para poder importarse desde ambos lados.
 
+// El color se guarda como clave de la paleta ("verde") o como hex propio
+// ("#ff8800"), así que todo se pinta con estilos en línea a partir del hex.
 export const COLORES_AGENDA = [
-  { key: "indigo", label: "Índigo", punto: "bg-indigo-500", chip: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300" },
-  { key: "azul", label: "Azul", punto: "bg-sky-500", chip: "bg-sky-500/12 text-sky-600 dark:text-sky-300" },
-  { key: "verde", label: "Verde", punto: "bg-emerald-500", chip: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-300" },
-  { key: "ambar", label: "Ámbar", punto: "bg-amber-500", chip: "bg-amber-500/12 text-amber-600 dark:text-amber-300" },
-  { key: "rojo", label: "Rojo", punto: "bg-rose-500", chip: "bg-rose-500/12 text-rose-600 dark:text-rose-300" },
-  { key: "morado", label: "Morado", punto: "bg-violet-500", chip: "bg-violet-500/12 text-violet-600 dark:text-violet-300" },
-  { key: "rosa", label: "Rosa", punto: "bg-pink-500", chip: "bg-pink-500/12 text-pink-600 dark:text-pink-300" },
-  { key: "gris", label: "Gris", punto: "bg-slate-400", chip: "bg-slate-400/12 text-slate-600 dark:text-slate-300" },
+  { key: "indigo", label: "Índigo", hex: "#6366f1" },
+  { key: "azul", label: "Azul", hex: "#0ea5e9" },
+  { key: "verde", label: "Verde", hex: "#10b981" },
+  { key: "ambar", label: "Ámbar", hex: "#f59e0b" },
+  { key: "rojo", label: "Rojo", hex: "#f43f5e" },
+  { key: "morado", label: "Morado", hex: "#8b5cf6" },
+  { key: "rosa", label: "Rosa", hex: "#ec4899" },
+  { key: "gris", label: "Gris", hex: "#94a3b8" },
 ] as const;
 
 export type ColorAgenda = (typeof COLORES_AGENDA)[number]["key"];
 
-export const COLOR_AGENDA_MAP = new Map(COLORES_AGENDA.map((c) => [c.key as string, c]));
+const COLOR_MAP = new Map(COLORES_AGENDA.map((c) => [c.key as string, c]));
 
-export function colorAgenda(key: string | null | undefined) {
-  return COLOR_AGENDA_MAP.get(key ?? "") ?? COLORES_AGENDA[0];
+export const ES_HEX = /^#[0-9a-fA-F]{6}$/;
+
+/** true si el color es válido: clave de la paleta o hex propio. */
+export function colorValido(key: string): boolean {
+  return COLOR_MAP.has(key) || ES_HEX.test(key);
+}
+
+/** Hex del color, venga de la paleta o sea personalizado. */
+export function hexAgenda(key: string | null | undefined): string {
+  if (key && ES_HEX.test(key)) return key;
+  return COLOR_MAP.get(key ?? "")?.hex ?? COLORES_AGENDA[0].hex;
+}
+
+export function etiquetaColor(key: string | null | undefined): string {
+  if (key && ES_HEX.test(key)) return key.toUpperCase();
+  return COLOR_MAP.get(key ?? "")?.label ?? COLORES_AGENDA[0].label;
+}
+
+/** Estilos del punto y del chip para un color de agenda. */
+export function estiloPunto(key: string | null | undefined) {
+  return { backgroundColor: hexAgenda(key) };
+}
+
+export function estiloChip(key: string | null | undefined) {
+  const hex = hexAgenda(key);
+  return { backgroundColor: `${hex}1f`, color: hex };
 }
 
 /** Antelación del aviso, en minutos. null = sin alerta. */

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
-import { COLOR_AGENDA_MAP, type RepetirTipo } from "@/lib/agenda-ui";
+import { colorValido, type RepetirTipo } from "@/lib/agenda-ui";
 
 export type EventoState = { ok: boolean; errors: string[] };
 
@@ -34,9 +34,10 @@ export async function guardarAgendaAction(
   const hora = !todoElDia && HORA.test(horaRaw) ? horaRaw : null;
   const horaFin = !todoElDia && HORA.test(horaFinRaw) ? horaFinRaw : null;
 
-  // Color, ubicación y notas son de evento; el recordatorio va sobrio.
-  const colorRaw = String(fd.get("color") ?? "indigo");
-  const color = esRecordatorio ? "ambar" : COLOR_AGENDA_MAP.has(colorRaw) ? colorRaw : "indigo";
+  // El color aplica a eventos y recordatorios; puede ser de la paleta o un hex.
+  const colorRaw = String(fd.get("color") ?? "indigo").trim();
+  const color = colorValido(colorRaw) ? colorRaw : esRecordatorio ? "ambar" : "indigo";
+  // Ubicación y notas son solo de evento.
   const lugar = esRecordatorio ? null : String(fd.get("lugar") ?? "").trim() || null;
   const notas = esRecordatorio ? null : String(fd.get("notas") ?? "").trim() || null;
 

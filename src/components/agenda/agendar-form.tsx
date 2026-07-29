@@ -1,14 +1,17 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Bell, CalendarDays } from "lucide-react";
+import { Bell, CalendarDays, Plus } from "lucide-react";
 import { guardarAgendaAction, type EventoState } from "@/app/agenda/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
 import {
   ALERTAS,
   COLORES_AGENDA,
   DIAS_SEMANA,
+  ES_HEX,
   REPETIR,
+  estiloPunto,
+  hexAgenda,
   type RepetirTipo,
 } from "@/lib/agenda-ui";
 import type { AgendaEvento } from "@/lib/agenda";
@@ -38,7 +41,12 @@ export default function AgendarForm({
   const editar = !!evento;
   const [tipo, setTipo] = useState<"evento" | "recordatorio">(evento?.tipo ?? tipoInicial);
   const [todoElDia, setTodoElDia] = useState(evento?.todo_el_dia ?? false);
-  const [color, setColor] = useState(evento?.color ?? "indigo");
+  const [color, setColor] = useState(
+    evento?.color ?? (tipoInicial === "recordatorio" ? "ambar" : "indigo")
+  );
+  // El color propio se elige con el selector nativo del sistema.
+  const colorRef = useRef<HTMLInputElement>(null);
+  const esPropio = ES_HEX.test(color);
   const [repetir, setRepetir] = useState<RepetirTipo>(evento?.repetir_tipo ?? "no");
   const [dias, setDias] = useState<number[]>(evento?.repetir_dias ?? []);
   const alertaInicial = evento?.alerta_minutos ?? null;
@@ -124,28 +132,56 @@ export default function AgendarForm({
           />
         </div>
 
-        {esEvento && (
-          <div className="col-span-2">
-            <label className={labelCls}>Color</label>
-            <div className="flex flex-wrap gap-1.5">
-              {COLORES_AGENDA.map((c) => (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setColor(c.key)}
-                  title={c.label}
-                  aria-label={c.label}
-                  aria-pressed={color === c.key}
-                  className={`h-6 w-6 rounded-full ${c.punto} transition-transform ${
-                    color === c.key
-                      ? "ring-2 ring-accent ring-offset-2 ring-offset-[var(--surface)]"
-                      : "opacity-70 hover:opacity-100"
-                  }`}
-                />
-              ))}
-            </div>
+        <div className="col-span-2">
+          <label className={labelCls}>Color</label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {COLORES_AGENDA.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setColor(c.key)}
+                title={c.label}
+                aria-label={c.label}
+                aria-pressed={color === c.key}
+                style={estiloPunto(c.key)}
+                className={`h-6 w-6 rounded-full transition-transform ${
+                  color === c.key
+                    ? "ring-2 ring-accent ring-offset-2 ring-offset-[var(--surface)]"
+                    : "opacity-70 hover:opacity-100"
+                }`}
+              />
+            ))}
+
+            {/* Color personalizado: el + abre el selector del sistema */}
+            <button
+              type="button"
+              onClick={() => colorRef.current?.click()}
+              title="Color personalizado"
+              aria-label="Color personalizado"
+              aria-pressed={esPropio}
+              style={esPropio ? estiloPunto(color) : undefined}
+              className={`grid h-6 w-6 place-items-center rounded-full transition-colors ${
+                esPropio
+                  ? "ring-2 ring-accent ring-offset-2 ring-offset-[var(--surface)]"
+                  : "border border-dashed border-line text-muted hover:border-accent hover:text-accent"
+              }`}
+            >
+              {!esPropio && <Plus size={13} />}
+            </button>
+            <input
+              ref={colorRef}
+              type="color"
+              value={hexAgenda(color)}
+              onChange={(e) => setColor(e.target.value)}
+              className="sr-only"
+              aria-hidden
+              tabIndex={-1}
+            />
+            {esPropio && (
+              <span className="font-mono text-[11px] text-muted">{color.toUpperCase()}</span>
+            )}
           </div>
-        )}
+        </div>
 
         <div className={todoElDia ? "col-span-2" : ""}>
           <label className={labelCls}>Fecha</label>
