@@ -1,9 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
-import { saveBudgetsAction, type BudgetState } from "@/app/finanzas/presupuesto/actions";
-import { CATEGORIAS, GRUPOS, type Grupo } from "@/lib/finanzas/dominio";
+import { useActionState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
+import {
+  eliminarCategoriaAction,
+  saveBudgetsAction,
+  type BudgetState,
+} from "@/app/finanzas/presupuesto/actions";
+import { GRUPOS, type Grupo } from "@/lib/finanzas/dominio";
 import type { SpendClass } from "@/lib/finanzas/types";
+import { useCategorias } from "./categorias-context";
+import { useConfirm } from "@/components/ui/confirm";
+import AgregarCategoria from "./agregar-categoria";
 
 const initial: BudgetState = { ok: false, updated: 0, errors: [] };
 const CLASSES: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
@@ -15,6 +23,9 @@ const CLASS_LABEL: Record<SpendClass, string> = {
   ahorro: "Ahorro",
 };
 
+// No se pueden quitar: son el destino por defecto de lo no categorizado.
+const FIJAS = new Set(["otros", "traspaso"]);
+
 export type BudgetPrefill = Record<string, { monthly: number; cls: SpendClass }>;
 
 export default function PresupuestoForm({
@@ -25,9 +36,14 @@ export default function PresupuestoForm({
   prefill: BudgetPrefill;
 }) {
   const [state, formAction, pending] = useActionState(saveBudgetsAction, initial);
+  const [borrando, startTransition] = useTransition();
+  const confirmar = useConfirm();
+  const catalogo = useCategorias();
 
-  const outCats = CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso");
-  const grupos = [...new Set(outCats.map((c) => c.grupo))];
+  const outCats = catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso");
+  // Se muestran todos los grupos de egreso, aunque estén vacíos: así siempre
+  // hay dónde agregar una fila.
+  const grupos = (Object.keys(GRUPOS) as Grupo[]).filter((g) => g !== "ingresos");
 
   return (
     <form action={formAction}>
@@ -35,7 +51,7 @@ export default function PresupuestoForm({
       <div className="space-y-6">
         {grupos.map((g) => (
           <section key={g}>
-            <h2 className="mb-2 text-sm font-semibold text-muted">{GRUPOS[g as Grupo]}</h2>
+            <h2 className="mb-2 text-sm font-semibold text-muted">{GRUPOS[g]}</h2>
             <div className="space-y-2">
               {outCats
                 .filter((c) => c.grupo === g)
@@ -44,7 +60,9 @@ export default function PresupuestoForm({
                   return (
                     <div
                       key={c.key}
-                      className="flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2"
+                      className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2 transition-opacity ${
+                        borrando ? "opacity-60" : ""
+                      }`}
                     >
                       <span className="min-w-0 flex-1 truncate text-sm">{c.label}</span>
                       <select
@@ -69,9 +87,30 @@ export default function PresupuestoForm({
                           className="w-28 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"
                         />
                       </div>
+                      {FIJAS.has(c.key) ? (
+                        <span className="w-[14px] shrink-0" />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            confirmar({
+                              mensaje: `¿Quitar la fila "${c.label}"? Los movimientos ya registrados con ella se conservan.`,
+                              peligro: true,
+                              confirmLabel: "Quitar",
+                              onConfirm: () =>
+                                startTransition(() => eliminarCategoriaAction(c.key)),
+                            })
+                          }
+                          className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+                          aria-label={`Quitar ${c.label}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   );
                 })}
+              <AgregarCategoria grupo={g} />
             </div>
           </section>
         ))}
@@ -81,7 +120,7 @@ export default function PresupuestoForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
         >
           {pending ? "Guardando…" : "Guardar presupuesto"}
         </button>

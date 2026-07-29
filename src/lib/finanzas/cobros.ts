@@ -2,11 +2,26 @@
 // (botón Cobrar) como "Ingresos" (registrar un ingreso marcado como cobro),
 // para que las reglas sean idénticas en ambos lados.
 
-import { query, withTx } from "@/lib/db";
+import { query, withTx, type TxQuery } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 
 export type CobroResult = { ok: boolean; errors: string[] };
+
+/** Guarda (o refresca) al deudor en el catálogo que alimenta el autocompletado. */
+export async function registrarDeudor(nombre: string, q?: TxQuery): Promise<void> {
+  const n = nombre.trim();
+  if (!n) return;
+  const sql = `INSERT INTO deudores (nombre) VALUES ($1)
+     ON CONFLICT (usuario_id, nombre)
+     DO UPDATE SET usos = deudores.usos + 1, ultimo_uso = now()`;
+  try {
+    if (q) await q(sql, [n]);
+    else await query(sql, [n]);
+  } catch {
+    // Sin la tabla (migración pendiente) el flujo principal no debe romperse.
+  }
+}
 
 export async function aplicarCobro(input: {
   receivableId: string;

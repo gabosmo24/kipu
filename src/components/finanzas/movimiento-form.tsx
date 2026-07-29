@@ -8,9 +8,11 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { CATEGORIAS, mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { useCategorias } from "./categorias-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
+import DeudorInput from "./deudor-input";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 const inputCls =
@@ -20,6 +22,7 @@ export default function MovimientoForm({
   accounts,
   subcats = [],
   receivables = [],
+  deudores = [],
   tipoFijo,
   onDone,
 }: {
@@ -27,6 +30,8 @@ export default function MovimientoForm({
   subcats?: Subcategory[];
   /** Por-cobrar abiertos, para marcar el ingreso como cobro. */
   receivables?: Receivable[];
+  /** Catálogo de deudores para autocompletar el espejo. */
+  deudores?: string[];
   /** Fija el tipo y oculta el selector (Egresos / Ingresos). */
   tipoFijo?: "outflow" | "inflow";
   onDone?: () => void;
@@ -57,7 +62,8 @@ export default function MovimientoForm({
     }
   }, [state, onDone, cerrarModal]);
 
-  const cats = CATEGORIAS.filter(
+  const catalogo = useCategorias();
+  const cats = catalogo.filter(
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
   const subOptions = subcats.filter((s) => s.category === categoria);
@@ -167,11 +173,10 @@ export default function MovimientoForm({
               <Users size={13} className="text-accent" /> Se creará un por-cobrar
             </div>
             <div className="col-span-2">
-              <input
+              <DeudorInput
                 name="espejo_deudor"
                 required
-                placeholder="¿Quién te debe?"
-                autoComplete="off"
+                deudores={deudores}
                 className={inputCls}
               />
             </div>

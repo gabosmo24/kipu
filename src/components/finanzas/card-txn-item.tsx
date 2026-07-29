@@ -3,7 +3,8 @@
 import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import type { CardTransaction } from "@/lib/finanzas/types";
-import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { mxn } from "@/lib/finanzas/dominio";
+import { useCategoriaMap } from "./categorias-context";
 import { deleteCardTxnAction } from "@/app/finanzas/cuenta/actions";
 import { useConfirm } from "@/components/ui/confirm";
 
@@ -11,7 +12,8 @@ export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
   const [pending, startTransition] = useTransition();
   const confirmar = useConfirm();
   const isCharge = txn.kind === "charge";
-  const cat = txn.category ? CATEGORIA_MAP.get(txn.category) : null;
+  const catMap = useCategoriaMap();
+  const cat = txn.category ? catMap.get(txn.category) : null;
 
   return (
     <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>

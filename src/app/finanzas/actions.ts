@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { query, withTx } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
-import { aplicarCobro } from "@/lib/finanzas/cobros";
+import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
 
 /** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
 function addMonths(iso: string, n: number): string {
@@ -172,6 +172,7 @@ export async function createMovimientoAction(
                    '{"source":"claudio","espejo":true}'::jsonb)`,
           [date, name, centavos, accountId, rec[0].id, subcategory]
         );
+        await registrarDeudor(espejoDeudor, q);
       });
     } catch (e) {
       return { ok: false, errors: [e instanceof Error ? e.message : "error"] };

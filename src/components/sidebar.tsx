@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ChevronRight, LogOut, UserRound } from "lucide-react";
+import { Bell, ChevronRight, LogOut, UserRound } from "lucide-react";
 import { NAV_LINKS, NAV_GROUPS, type NavLink } from "@/lib/nav";
 import { logoutAction } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
@@ -17,6 +17,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [cerrados, setCerrados] = useState<Set<string>>(new Set());
+  const [menuPerfil, setMenuPerfil] = useState(false);
 
   // Estado de los grupos colapsados (persistido, como en hermes).
   useEffect(() => {
@@ -139,12 +140,49 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           })}
       </nav>
 
-      {/* Perfil + cerrar sesión */}
-      <div className="border-t border-line p-3">
-        <Link
-          href="/perfil"
-          className={`flex items-center gap-3 rounded-app px-3 py-2 text-sm transition-colors ${
-            pathname.startsWith("/perfil")
+      {/* Perfil: al hacer clic se abren las opciones */}
+      <div className="relative border-t border-line p-3">
+        {menuPerfil && (
+          <>
+            {/* Capa para cerrar al hacer clic fuera */}
+            <button
+              type="button"
+              aria-label="Cerrar menú"
+              onClick={() => setMenuPerfil(false)}
+              className="fixed inset-0 z-10 cursor-default"
+            />
+            <div className="anim-in absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-lg">
+              <Link
+                href="/perfil"
+                onClick={() => setMenuPerfil(false)}
+                className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <UserRound size={15} /> Mi perfil
+              </Link>
+              <Link
+                href="/perfil#notificaciones"
+                onClick={() => setMenuPerfil(false)}
+                className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <Bell size={15} /> Notificaciones
+              </Link>
+              <button
+                type="button"
+                onClick={() => startTransition(() => logoutAction())}
+                disabled={pending}
+                className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
+              >
+                <LogOut size={15} /> {pending ? "Saliendo…" : "Cerrar sesión"}
+              </button>
+            </div>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => setMenuPerfil((v) => !v)}
+          aria-expanded={menuPerfil}
+          className={`flex w-full items-center gap-3 rounded-app px-3 py-2 text-left text-sm transition-colors ${
+            pathname.startsWith("/perfil") || menuPerfil
               ? "bg-accent-soft font-medium text-accent"
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
@@ -159,15 +197,6 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium uppercase text-accent">
             {user.plan}
           </span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => startTransition(() => logoutAction())}
-          disabled={pending}
-          className="mt-1 flex w-full items-center gap-3 rounded-app px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
-        >
-          <LogOut size={18} />
-          {pending ? "Saliendo…" : "Cerrar sesión"}
         </button>
       </div>
     </aside>

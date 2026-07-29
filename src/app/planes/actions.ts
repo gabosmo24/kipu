@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { getCurrentUserId } from "@/lib/session";
 
-const PLANES = ["free", "pro"];
+const PLANES = ["free", "pro", "elite"];
 
 // Cambia el plan del usuario. Por ahora sin cobro real (se integrará una pasarela
 // de pago después); deja el plan listo para gatear funciones premium.

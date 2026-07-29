@@ -17,6 +17,8 @@ import PresupuestoForm, {
 import ObjetivoForm from "@/components/finanzas/objetivo-form";
 import ObjetivoItem from "@/components/finanzas/objetivo-item";
 import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
+import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
+import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
 
 export const dynamic = "force-dynamic";
 
@@ -119,9 +121,10 @@ async function ObjetivosView({ month }: { month: string }) {
 }
 
 async function ConfigurarView({ month }: { month: string }) {
-  const [{ budgets }, subcats] = await Promise.all([
+  const [{ budgets }, subcats, ocultas] = await Promise.all([
     getEffectiveBudgets(month),
     getSubcategories(),
+    getCategoriasOcultas(),
   ]);
   const prefill: BudgetPrefill = {};
   for (const b of budgets) {
@@ -135,6 +138,7 @@ async function ConfigurarView({ month }: { month: string }) {
         se prorratea al flujo semanal.
       </p>
       <PresupuestoForm month={month} prefill={prefill} />
+      <CategoriasOcultas ocultas={ocultas} />
       <SubcategoriaManager subcats={subcats} />
     </>
   );

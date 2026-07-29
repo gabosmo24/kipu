@@ -5,7 +5,9 @@ import Sidebar from "@/components/sidebar";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { todayMx } from "@/lib/finanzas/dominio";
+import { CATEGORIAS, todayMx } from "@/lib/finanzas/dominio";
+import { getCategorias } from "@/lib/finanzas/categorias";
+import { CategoriasProvider } from "@/components/finanzas/categorias-context";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -31,7 +33,9 @@ export default async function RootLayout({
 
   // Micro-información contextual para la barra lateral (consultas ligeras).
   let badges = { pendientes: 0, agendaHoy: 0 };
+  let categorias = CATEGORIAS;
   if (user) {
+    categorias = await getCategorias();
     try {
       const [t, a] = await Promise.all([
         query<{ n: number }>(
@@ -52,12 +56,14 @@ export default async function RootLayout({
       <body className="font-sans">
         {user ? (
           <ConfirmProvider>
-            <div className="flex min-h-screen">
-              <Sidebar user={user} badges={badges} />
-              <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
-                {children}
-              </main>
-            </div>
+            <CategoriasProvider categorias={categorias}>
+              <div className="flex min-h-screen">
+                <Sidebar user={user} badges={badges} />
+                <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
+                  {children}
+                </main>
+              </div>
+            </CategoriasProvider>
           </ConfirmProvider>
         ) : (
           children

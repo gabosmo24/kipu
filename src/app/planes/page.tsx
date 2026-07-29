@@ -32,6 +32,19 @@ const PLANES = [
       "Objetivos y análisis histórico",
     ],
   },
+  {
+    id: "elite",
+    nombre: "Elite",
+    precio: "$149",
+    periodo: "al mes",
+    features: [
+      "Todo lo de Pro",
+      "Perfiles compartidos (pareja / familia)",
+      "Automatizaciones y reglas de categorización",
+      "Respaldos y exportación a Excel",
+      "Soporte prioritario",
+    ],
+  },
 ];
 
 export default async function PlanesPage() {
@@ -45,17 +58,18 @@ export default async function PlanesPage() {
           <Sparkles size={24} className="text-accent" /> Planes
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Elige el plan que se ajuste a ti. El cobro se activará pronto — por ahora puedes probar Pro.
+          Elige el plan que se ajuste a ti. El cobro se activará pronto — por ahora puedes
+          probar Pro y Elite.
         </p>
       </header>
 
-      <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PLANES.map((p) => {
           const actual = user.plan === p.id;
           return (
             <div
               key={p.id}
-              className={`rounded-2xl border bg-surface p-6 ${
+              className={`flex h-full flex-col rounded-2xl border bg-surface p-6 ${
                 p.destacado ? "border-accent shadow-sm" : "border-line"
               }`}
             >
@@ -81,7 +95,7 @@ export default async function PlanesPage() {
                 ))}
               </ul>
 
-              <div className="mt-5">
+              <div className="mt-auto pt-5">
                 {actual ? (
                   <div className="rounded-app border border-line px-4 py-2 text-center text-sm font-medium text-muted">
                     Tu plan actual
@@ -91,13 +105,13 @@ export default async function PlanesPage() {
                     <input type="hidden" name="plan" value={p.id} />
                     <button
                       type="submit"
-                      className={`w-full rounded-app px-4 py-2 text-sm font-medium transition-colors ${
+                      className={`w-full rounded-app px-4 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${
                         p.destacado
                           ? "bg-accent text-accent-fg hover:bg-accent-hover"
                           : "border border-line text-text hover:bg-surface-2"
                       }`}
                     >
-                      {p.id === "pro" ? "Cambiar a Pro" : "Volver a Free"}
+                      {p.id === "free" ? "Volver a Free" : `Cambiar a ${p.nombre}`}
                     </button>
                   </form>
                 )}

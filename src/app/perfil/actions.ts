@@ -38,6 +38,27 @@ export async function guardarPreferenciasAction(
   return { ok: true, error: null };
 }
 
+const NOTIF_VALIDAS = ["pagos", "pendientes", "resumen", "cobros"];
+
+/** Qué avisos quiere ver el usuario en el dashboard y (a futuro) por correo. */
+export async function guardarNotificacionesAction(
+  _prev: PrefState,
+  fd: FormData
+): Promise<PrefState> {
+  const notif = fd
+    .getAll("notificaciones")
+    .map(String)
+    .filter((n) => NOTIF_VALIDAS.includes(n));
+  const uid = await getCurrentUserId();
+  if (!uid) return { ok: false, error: "Sesión no válida" };
+  await query(`UPDATE usuarios SET notificaciones = $1::jsonb WHERE id = $2`, [
+    JSON.stringify(notif),
+    uid,
+  ]);
+  revalidatePath("/perfil");
+  return { ok: true, error: null };
+}
+
 export type PasswordState = { ok: boolean; error: string | null };
 
 export async function cambiarPasswordAction(

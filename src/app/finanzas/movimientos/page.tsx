@@ -1,4 +1,5 @@
 import {
+  getDeudores,
   getFinancialAccounts,
   getMovements,
   getSubcategories,
@@ -14,17 +15,18 @@ export const dynamic = "force-dynamic";
 
 export default async function MovimientosPage() {
   // Solo egresos: los ingresos viven en su propia sección.
-  const [accounts, movimientos, subcats] = await Promise.all([
+  const [accounts, movimientos, subcats, deudores] = await Promise.all([
     getFinancialAccounts(),
     getMovements({ type: "outflow" }),
     getSubcategories(),
+    getDeudores(),
   ]);
 
   return (
     <div className="w-full">
       <PageHead icon={ArrowUpRight} title="Egresos" sub="Gastos registrados.">
         <BotonModal label="Nuevo egreso" title="Nuevo egreso" wide>
-          <MovimientoForm accounts={accounts} subcats={subcats} tipoFijo="outflow" />
+          <MovimientoForm accounts={accounts} subcats={subcats} deudores={deudores} tipoFijo="outflow" />
         </BotonModal>
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
           <TraspasoForm accounts={accounts}/>

@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveGoalAction, type GoalState } from "@/app/finanzas/presupuesto/actions";
-import { GOAL_TYPE_LABEL, CATEGORIAS } from "@/lib/finanzas/dominio";
+import { GOAL_TYPE_LABEL } from "@/lib/finanzas/dominio";
+import { useCategorias } from "./categorias-context";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: GoalState = { ok: false, errors: [] };
@@ -20,7 +21,7 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
 
   const isDebt = type === "pagar_deuda";
   const isReduce = type === "reducir_gasto";
-  const outCats = CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso");
+  const outCats = useCategorias().filter((c) => c.tone === "out" && c.key !== "traspaso");
 
   return (
     <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">

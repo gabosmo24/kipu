@@ -7,7 +7,7 @@ import {
   deleteSubcategoryAction,
   type SubcatState,
 } from "@/app/finanzas/presupuesto/actions";
-import { CATEGORIAS, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { useCategorias, useCategoriaMap } from "./categorias-context";
 import type { Subcategory } from "@/lib/finanzas/types";
 
 const initial: SubcatState = { ok: false, errors: [] };
@@ -22,7 +22,8 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
     if (state.ok) formRef.current?.reset();
   }, [state]);
 
-  const outCats = CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso");
+  const catMap = useCategoriaMap();
+  const outCats = useCategorias().filter((c) => c.tone === "out" && c.key !== "traspaso");
 
   return (
     <div className="mt-8 rounded-xl border border-line bg-surface p-4">
@@ -54,7 +55,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
         <div className="mt-4 flex flex-wrap gap-1.5">
           {subcats.map((s) => (
             <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-1 text-xs">
-              <span className="text-muted">{CATEGORIA_MAP.get(s.category)?.label ?? s.category}:</span>
+              <span className="text-muted">{catMap.get(s.category)?.label ?? s.category}:</span>
               {s.label}
               <button
                 type="button"

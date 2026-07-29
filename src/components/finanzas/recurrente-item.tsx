@@ -1,17 +1,21 @@
 "use client";
 
-import { useTransition } from "react";
-import { Repeat, Trash2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Pencil, Repeat, Trash2 } from "lucide-react";
 import type { RecurringItem } from "@/lib/finanzas/types";
-import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { mxn } from "@/lib/finanzas/dominio";
+import { useCategoriaMap } from "./categorias-context";
 import { deleteRecurringAction } from "@/app/finanzas/recurrentes/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import Modal from "@/components/ui/modal";
+import RecurrenteForm from "./recurrente-form";
 
 export default function RecurrenteItem({ item }: { item: RecurringItem }) {
   const [pending, startTransition] = useTransition();
+  const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
   const inflow = item.flow === "inflow";
-  const cat = CATEGORIA_MAP.get(item.category);
+  const cat = useCategoriaMap().get(item.category);
   const dias =
     item.cadence === "biweekly"
       ? `días ${item.day_of_month} y ${item.day_of_month_2}`
@@ -33,10 +37,18 @@ export default function RecurrenteItem({ item }: { item: RecurringItem }) {
           {item.cadence === "biweekly" ? "Quincenal" : "Mensual"} · {dias}
         </div>
       </div>
-      <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-text"}`}>
+      <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-danger"}`}>
         {inflow ? "+" : "−"}
         {mxn(item.amount)}
       </div>
+      <button
+        type="button"
+        onClick={() => setEditar(true)}
+        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+        aria-label="Editar recurrente"
+      >
+        <Pencil size={15} />
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -52,6 +64,9 @@ export default function RecurrenteItem({ item }: { item: RecurringItem }) {
       >
         <Trash2 size={15} />
       </button>
+      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${item.name}`}>
+        <RecurrenteForm item={item} onDone={() => setEditar(false)} />
+      </Modal>
     </li>
   );
 }

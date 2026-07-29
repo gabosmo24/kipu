@@ -9,6 +9,7 @@ export type Usuario = {
   moneda_base: string;
   modulos: string[];
   plan: string;
+  notificaciones: string[];
 };
 
 // Hash de contraseña con scrypt nativo (formato "salt:hash" en hex).
@@ -32,7 +33,7 @@ export async function getCurrentUser(): Promise<Usuario | null> {
   const uid = await getCurrentUserId();
   if (!uid) return null;
   const rows = await query<Usuario>(
-    `SELECT id, nombre, usuario, moneda_base, modulos, plan FROM usuarios WHERE id = $1`,
+    `SELECT id, nombre, usuario, moneda_base, modulos, plan, notificaciones FROM usuarios WHERE id = $1`,
     [uid]
   );
   return rows[0] ?? null;

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { getFinancialAccounts, accountsOverview } from "@/lib/finanzas/queries";
+import { CATEGORIA_MAP, GRUPOS, slugCategoria } from "@/lib/finanzas/dominio";
+import { CATEGORIAS_FIJAS } from "@/lib/finanzas/categorias";
 
 export type BudgetState = { ok: boolean; updated: number; errors: string[] };
 
@@ -57,6 +59,76 @@ export async function saveBudgetsAction(
   revalidatePath("/finanzas/flujo");
   revalidatePath("/finanzas/presupuesto");
   return { ok: errors.length === 0, updated, errors };
+}
+
+/* ---- Categorías propias (filas extra por sección) ---- */
+
+export type CategoriaState = { ok: boolean; errors: string[] };
+
+/** Agrega una fila de categoría a un grupo. Al existir, aparece en el
+ *  presupuesto, en el flujo, en el comparativo y en los selectores. */
+export async function agregarCategoriaAction(
+  _prev: CategoriaState,
+  fd: FormData
+): Promise<CategoriaState> {
+  const label = String(fd.get("label") ?? "").trim();
+  const grupo = String(fd.get("grupo") ?? "").trim();
+  const tone = String(fd.get("tone") ?? "out") === "in" ? "in" : "out";
+  if (!label) return { ok: false, errors: ["Escribe el nombre de la categoría"] };
+  if (!(grupo in GRUPOS)) return { ok: false, errors: ["Grupo inválido"] };
+
+  const key = slugCategoria(label);
+  if (!key) return { ok: false, errors: ["Nombre inválido"] };
+  if (CATEGORIA_MAP.has(key))
+    return { ok: false, errors: [`Ya existe la categoría "${CATEGORIA_MAP.get(key)!.label}"`] };
+
+  try {
+    await query(
+      `INSERT INTO categorias_usuario (key, label, grupo, tone)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (usuario_id, key) DO UPDATE
+         SET label = EXCLUDED.label, grupo = EXCLUDED.grupo,
+             archived_at = NULL, oculta = false`,
+      [key, label, grupo, tone]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  revalidarPresupuesto();
+  return { ok: true, errors: [] };
+}
+
+/** Quita la fila de las listas. Si es una categoría propia se archiva; si es
+ *  del catálogo base se guarda como oculta. En ambos casos los movimientos ya
+ *  categorizados conservan su clave y su etiqueta. */
+export async function eliminarCategoriaAction(key: string) {
+  if (CATEGORIAS_FIJAS.has(key)) return;
+  const base = CATEGORIA_MAP.get(key);
+  if (base) {
+    await query(
+      `INSERT INTO categorias_usuario (key, label, grupo, tone, oculta)
+       VALUES ($1,$2,$3,$4,true)
+       ON CONFLICT (usuario_id, key) DO UPDATE SET oculta = true, archived_at = NULL`,
+      [base.key, base.label, base.grupo, base.tone]
+    );
+  } else {
+    await query(`UPDATE categorias_usuario SET archived_at = now() WHERE key = $1`, [key]);
+  }
+  revalidarPresupuesto();
+}
+
+/** Devuelve a las listas una categoría base que se había quitado. */
+export async function restaurarCategoriaAction(key: string) {
+  await query(`DELETE FROM categorias_usuario WHERE key = $1 AND oculta = true`, [key]);
+  revalidarPresupuesto();
+}
+
+function revalidarPresupuesto() {
+  revalidatePath("/", "layout");
+  revalidatePath("/finanzas/presupuesto");
+  revalidatePath("/finanzas/flujo");
+  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/analisis");
 }
 
 /* ---- Objetivos / metas ---- */

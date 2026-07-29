@@ -6,12 +6,19 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
 import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import PlanCobro from "./plan-cobro";
+import DeudorInput from "./deudor-input";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
-export default function CobrarForm({ onDone }: { onDone?: () => void }) {
+export default function CobrarForm({
+  deudores = [],
+  onDone,
+}: {
+  deudores?: string[];
+  onDone?: () => void;
+}) {
   const [monto, setMonto] = useState("");
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
   const cerrarModal = useModalClose();
@@ -29,7 +36,7 @@ export default function CobrarForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
-        <input name="debtor_name" required placeholder="¿Quién te debe?" autoComplete="off" className={inputCls} />
+        <DeudorInput name="debtor_name" required deudores={deudores} className={inputCls} />
         <input
           name="amount"
           type="number"

@@ -7,16 +7,24 @@ import {
   saveRecurringAction,
   type RecurringState,
 } from "@/app/finanzas/recurrentes/actions";
-import { CATEGORIAS } from "@/lib/finanzas/dominio";
+import { useCategorias } from "./categorias-context";
+import type { RecurringItem } from "@/lib/finanzas/types";
 
 const initial: RecurringState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
-  const [flow, setFlow] = useState<"outflow" | "inflow">("outflow");
-  const [cadence, setCadence] = useState<"monthly" | "biweekly">("monthly");
+export default function RecurrenteForm({
+  item,
+  onDone,
+}: {
+  /** Si viene, el formulario edita ese recurrente. */
+  item?: RecurringItem;
+  onDone?: () => void;
+}) {
+  const [flow, setFlow] = useState<"outflow" | "inflow">(item?.flow ?? "outflow");
+  const [cadence, setCadence] = useState<"monthly" | "biweekly">(item?.cadence ?? "monthly");
   const [state, formAction, pending] = useActionState(saveRecurringAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
@@ -29,12 +37,14 @@ export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
     }
   }, [state, onDone, cerrarModal]);
 
-  const cats = CATEGORIAS.filter(
+  const catalogo = useCategorias();
+  const cats = catalogo.filter(
     (c) => c.tone === (flow === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
 
   return (
     <form ref={formRef} action={formAction}>
+      {item && <input type="hidden" name="id" value={item.id} />}
       <input type="hidden" name="flow" value={flow} />
       <input type="hidden" name="cadence" value={cadence} />
 
@@ -71,10 +81,24 @@ export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <input name="name" required placeholder="Nombre (ej. Internet, Renta…)" autoComplete="off" className={inputCls} />
+          <input
+            name="name"
+            required
+            defaultValue={item?.name ?? ""}
+            placeholder="Nombre (ej. Internet, Renta…)"
+            autoComplete="off"
+            className={inputCls}
+          />
         </div>
-        <input name="amount" type="number" step="0.01" placeholder="Monto (MXN)" className={inputCls} />
-        <select name="category" defaultValue="" className={inputCls}>
+        <input
+          name="amount"
+          type="number"
+          step="0.01"
+          defaultValue={item ? item.amount.toFixed(2) : ""}
+          placeholder="Monto (MXN)"
+          className={inputCls}
+        />
+        <select name="category" defaultValue={item?.category ?? ""} className={inputCls}>
           <option value="">Categoría</option>
           {cats.map((c) => (
             <option key={c.key} value={c.key}>
@@ -84,12 +108,26 @@ export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
         </select>
         <div>
           <label className={labelCls}>Día del mes</label>
-          <input name="day_of_month" type="number" min="1" max="31" className={inputCls} />
+          <input
+            name="day_of_month"
+            type="number"
+            min="1"
+            max="31"
+            defaultValue={item?.day_of_month ?? ""}
+            className={inputCls}
+          />
         </div>
         {cadence === "biweekly" && (
           <div>
             <label className={labelCls}>Segundo día</label>
-            <input name="day_of_month_2" type="number" min="1" max="31" className={inputCls} />
+            <input
+              name="day_of_month_2"
+              type="number"
+              min="1"
+              max="31"
+              defaultValue={item?.day_of_month_2 ?? ""}
+              className={inputCls}
+            />
           </div>
         )}
       </div>
@@ -108,7 +146,7 @@ export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
           disabled={pending}
           className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
-          {pending ? "Guardando…" : "Agregar recurrente"}
+          {pending ? "Guardando…" : item ? "Guardar cambios" : "Agregar recurrente"}
         </button>
       </div>
     </form>

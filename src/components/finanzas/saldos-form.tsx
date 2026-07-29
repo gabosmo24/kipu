@@ -88,7 +88,11 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
                     />
                   </div>
                 ) : (
-                  <span className="font-mono text-sm font-medium">
+                  <span
+                    className={`font-mono text-sm font-medium ${
+                      a.balance < 0 ? "text-danger" : ""
+                    }`}
+                  >
                     {money(a.balance, a.currency)}
                   </span>
                 )}

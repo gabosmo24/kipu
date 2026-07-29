@@ -19,7 +19,8 @@ import {
   getMovements,
   getBudgetComparison,
 } from "@/lib/finanzas/queries";
-import { mxn, todayMx, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { getCategoriaMap } from "@/lib/finanzas/categorias";
 import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
@@ -68,7 +69,7 @@ function Kpi({
 export default async function Home() {
   const hoy = todayMx();
   const month = hoy.slice(0, 7);
-  const [accounts, agenda, matrix, movimientos, cmp, eventos, pendientes] = await Promise.all([
+  const [accounts, agenda, matrix, movimientos, cmp, eventos, pendientes, catMap] = await Promise.all([
     getFinancialAccounts(),
     getPaymentsAgenda(30),
     getCashflowMatrix(),
@@ -78,9 +79,11 @@ export default async function Home() {
     query<{ id: number; titulo: string }>(
       "SELECT id, titulo FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL ORDER BY creado_en DESC LIMIT 4"
     ),
+    getCategoriaMap(),
   ]);
 
   const eventosHoy = eventos.filter((e) => e.fecha === hoy);
+  const proximosEventos = eventos.filter((e) => e.fecha > hoy).slice(0, 4);
   const ov = accountsOverview(accounts);
   const porPagar = agenda.items.reduce((s, i) => s + i.amount, 0);
   const proximos = agenda.items.slice(0, 5);
@@ -96,8 +99,8 @@ export default async function Home() {
         <p className="mt-1 text-sm text-muted">{hoyLabel()}</p>
       </header>
 
-      {/* Hoy: dos tarjetas separadas (agenda y pendientes) */}
-      <section className="mb-6 grid gap-4 md:grid-cols-2">
+      {/* Hoy: agenda de hoy, lo que sigue y pendientes */}
+      <section className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Agenda de hoy */}
         <div className="rounded-xl border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
@@ -120,6 +123,35 @@ export default async function Home() {
                   {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
                   <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
                   {e.lugar && <span className="shrink-0 text-[11px] text-muted">{e.lugar}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Lo que viene después de hoy */}
+        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <CalendarClock size={16} className="text-accent" /> Próximo en tu agenda
+            </h2>
+            <Link href="/agenda" className="text-xs text-accent">
+              Ver →
+            </Link>
+          </div>
+          {proximosEventos.length === 0 ? (
+            <p className="py-3 text-center text-sm text-muted">
+              Nada más por ahora. Agenda algo cuando surja. 🗓️
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {proximosEventos.map((e) => (
+                <li key={e.id} className="flex items-center gap-2 text-sm">
+                  <span className="w-14 shrink-0 text-xs text-muted">{fechaCorta(e.fecha, hoy)}</span>
+                  <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
+                  {e.hora && (
+                    <span className="shrink-0 font-mono text-[11px] text-muted">{e.hora}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -184,7 +216,14 @@ export default async function Home() {
           </p>
         ) : (
           <p className="mt-2 text-xs text-muted">
-            Cierre proyectado: <span className="font-mono text-text">{mxn(matrix.totales.saldo_final_last)}</span>
+            Cierre proyectado:{" "}
+            <span
+              className={`font-mono ${
+                matrix.totales.saldo_final_last < 0 ? "text-danger" : "text-text"
+              }`}
+            >
+              {mxn(matrix.totales.saldo_final_last)}
+            </span>
           </p>
         )}
       </section>
@@ -230,7 +269,7 @@ export default async function Home() {
             <ul className="flex flex-col gap-2">
               {recientes.map((m) => {
                 const inflow = m.event_type === "inflow";
-                const cat = m.category ? CATEGORIA_MAP.get(m.category) : null;
+                const cat = m.category ? catMap.get(m.category) : null;
                 return (
                   <li key={m.id} className="flex items-center gap-2 text-sm">
                     {inflow ? (
@@ -240,7 +279,7 @@ export default async function Home() {
                     )}
                     <span className="min-w-0 flex-1 truncate">{m.name}</span>
                     {cat && <span className="shrink-0 text-[11px] text-muted">{cat.label}</span>}
-                    <span className={`shrink-0 font-mono text-xs font-medium ${inflow ? "text-success" : "text-text"}`}>
+                    <span className={`shrink-0 font-mono text-xs font-medium ${inflow ? "text-success" : "text-danger"}`}>
                       {inflow ? "+" : "−"}
                       {mxn(Math.abs(m.amount ?? 0))}
                     </span>

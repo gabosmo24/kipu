@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
-import { aplicarCobro } from "@/lib/finanzas/cobros";
+import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
 
 export type ReceivableState = { ok: boolean; errors: string[] };
 const TYPES = new Set(["liquid", "mirror_debt", "compensation"]);
@@ -58,6 +58,7 @@ export async function saveReceivableAction(
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
   }
+  await registrarDeudor(debtor);
   revalidatePath("/finanzas/cobrar");
   return { ok: true, errors: [] };
 }

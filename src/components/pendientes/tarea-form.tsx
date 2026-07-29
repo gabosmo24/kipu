@@ -4,7 +4,7 @@ import { useModalClose } from "@/components/ui/modal";
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { X, Wallet } from "lucide-react";
-import { CATEGORIAS } from "@/lib/finanzas/dominio";
+import { useCategorias } from "@/components/finanzas/categorias-context";
 import {
   crearTareaAction,
   editarTareaAction,
@@ -29,6 +29,7 @@ export default function TareaForm({
   onDone?: () => void;
 }) {
   const editar = !!tarea;
+  const catalogo = useCategorias();
   const [state, formAction, pending] = useActionState(
     editar ? editarTareaAction : crearTareaAction,
     initial
@@ -125,7 +126,7 @@ export default function TareaForm({
                 <label className={labelCls}>Categoría</label>
                 <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={inputCls}>
                   <option value="">Automática</option>
-                  {CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
+                  {catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
                     <option key={c.key} value={c.key}>
                       {c.label}
                     </option>

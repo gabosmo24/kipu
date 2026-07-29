@@ -45,8 +45,9 @@ import {
   weeksToYearEnd,
   mxn,
   CATEGORIA_MAP,
-  CATEGORIAS,
+  type Categoria,
 } from "./dominio";
+import { getCategorias, getCategoriaMap } from "./categorias";
 import { getToBaseRates } from "./fx";
 
 /* ---- helpers de presupuesto ---- */
@@ -62,9 +63,9 @@ function prevMonthOf(m: string): string {
 function norm(s: string): string {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
-function defaultSpendClass(cat: string): SpendClass {
+function defaultSpendClass(cat: string, catMap = CATEGORIA_MAP): SpendClass {
   if (cat === "creditos") return "deuda";
-  const g = CATEGORIA_MAP.get(cat)?.grupo;
+  const g = catMap.get(cat)?.grupo;
   return g === "fijos" ? "fijo" : "discrecional";
 }
 
@@ -409,6 +410,7 @@ export async function getInstallmentPlans(): Promise<InstallmentPlan[]> {
    ============================================================ */
 
 export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgenda> {
+  const catMap = await getCategoriaMap();
   const [accounts, plans, recurring] = await Promise.all([
     getFinancialAccounts(),
     getInstallmentPlans(),
@@ -501,7 +503,7 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
           id: `rec-${r.id}-${occ}`,
           date: occ,
           name: r.name,
-          meta: `Recurrente · ${CATEGORIA_MAP.get(r.category)?.label ?? r.category}`,
+          meta: `Recurrente · ${catMap.get(r.category)?.label ?? r.category}`,
           tipo: "gasto",
           kind: r.category === "servicios" || r.category === "suscripciones" ? "bolt" : "home",
           amount: r.amount,
@@ -540,7 +542,7 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
         id: `tpl-${key}-${occ}`,
         date: occ,
         name: e.name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim(),
-        meta: `Compromiso mensual · ${CATEGORIA_MAP.get(e.category ?? "")?.label ?? e.category ?? "otros"}`,
+        meta: `Compromiso mensual · ${catMap.get(e.category ?? "")?.label ?? e.category ?? "otros"}`,
         tipo: esDeuda ? "deuda" : "gasto",
         kind: esDeuda ? "loan" : e.category === "servicios" || e.category === "suscripciones" ? "bolt" : "home",
         amount: c2p(e.amount_centavos),
@@ -625,6 +627,8 @@ type FlowEventRow = {
 };
 
 export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMatrix> {
+  const catalogo = await getCategorias();
+  const catMap = await getCategoriaMap();
   const accounts = await getFinancialAccounts();
   const balanceHoy = accounts
     .filter((a) => a.kind === "debit" || a.kind === "investment")
@@ -876,6 +880,25 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
     }
   }
 
+  // Cobros esperados de "Por cobrar": el espejo entra como ingreso proyectado
+  // en su grupo (para que se vea contra el egreso espejo que lo originó) y el
+  // resto como reembolso. A meses, una mensualidad por mes.
+  const porCobrar = await getReceivables();
+  for (const r of porCobrar) {
+    if (r.amount <= 0) continue;
+    const cat = r.receivable_type === "mirror_debt" ? "espejo" : "reembolsos";
+    const pendientes = r.installments_total
+      ? Math.max(1, r.installments_total - r.installments_paid)
+      : 1;
+    const mensual = r.amount / pendientes;
+    // Vencido o sin fecha → se espera desde hoy.
+    const desde = r.due_date && r.due_date > todayIso ? r.due_date : todayIso;
+    const fechas = msiOccurrences(Number(desde.slice(8, 10)), desde, lastSunday, pendientes);
+    for (const d of fechas.length > 0 ? fechas : [desde]) {
+      bucket(d, "inflow", cat, mensual, `Cobro ${r.debtor_name}`);
+    }
+  }
+
   // Presupuesto discrecional prorrateado a semana (×12÷52).
   const { budgets } = await getEffectiveBudgets(todayIso.slice(0, 7));
   const budgetMonthlyByCat = new Map<string, number>();
@@ -913,7 +936,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
     let salidas = 0;
 
     for (const [cat, { in: entrada, out: salida, det }] of wmap.entries()) {
-      const meta = CATEGORIA_MAP.get(cat);
+      const meta = catMap.get(cat);
       const detailFor = (tone: "in" | "out") =>
         [...det.entries()]
           .map(([label, v]) => ({ label, amount: tone === "in" ? v.in : v.out }))
@@ -963,7 +986,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
     });
   }
 
-  const catShape = (c: (typeof CATEGORIAS)[number]) => ({
+  const catShape = (c: Categoria) => ({
     key: c.key,
     label: c.label,
     grupo: c.grupo,
@@ -974,8 +997,8 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
     saldo_inicial,
     deuda_msi_inicial,
     weeks: outWeeks,
-    categorias_activas: CATEGORIAS.filter((c) => usedCategories.has(c.key)).map(catShape),
-    categorias_catalogo: CATEGORIAS.map(catShape),
+    categorias_activas: catalogo.filter((c) => usedCategories.has(c.key)).map(catShape),
+    categorias_catalogo: catalogo.map(catShape),
     totales: {
       entradas: outWeeks.reduce((s, w) => s + w.entradas, 0),
       salidas: outWeeks.reduce((s, w) => s + w.salidas, 0),
@@ -1005,6 +1028,8 @@ export async function getSubcategories(): Promise<Subcategory[]> {
 }
 
 export async function getBudgetComparison(month?: string): Promise<BudgetComparison> {
+  const catalogo = await getCategorias();
+  const catMap = await getCategoriaMap();
   const todayIso = todayMx();
   const curMonth = todayIso.slice(0, 7);
   const m = month ?? curMonth;
@@ -1195,14 +1220,14 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
   const ingProy = Math.max(ingStreams, ingRealMes + sigInflow);
 
   const dayToday = Number(todayIso.slice(8, 10));
-  const outCats = CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => c.key);
+  const outCats = catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => c.key);
   const extraCats = [...realByCat.keys(), ...sigOutByCat.keys(), ...budByCat.keys()].filter(
-    (c) => !outCats.includes(c) && c !== "traspaso" && CATEGORIA_MAP.get(c)?.tone !== "in"
+    (c) => !outCats.includes(c) && c !== "traspaso" && catMap.get(c)?.tone !== "in"
   );
   const rows: BudgetComparisonRow[] = [];
   for (const cat of [...outCats, ...new Set(extraCats)]) {
     const P = budByCat.get(cat)?.presupuesto ?? 0;
-    const cls = budByCat.get(cat)?.spend_class ?? defaultSpendClass(cat);
+    const cls = budByCat.get(cat)?.spend_class ?? defaultSpendClass(cat, catMap);
     const real = realByCat.get(cat) ?? 0;
     const sig = sigOutByCat.get(cat) ?? 0;
     if (P <= 0 && real <= 0 && sig <= 0) continue;
@@ -1238,7 +1263,7 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
         .sort((a, b) => (a.id === "" ? 1 : b.id === "" ? -1 : b.real + b.presupuesto - (a.real + a.presupuesto)));
     }
 
-    const meta = CATEGORIA_MAP.get(cat);
+    const meta = catMap.get(cat);
     rows.push({
       category: cat,
       categoryLabel: meta?.label ?? cat,
@@ -1505,6 +1530,7 @@ const SUM_OUT = "SUM(CASE WHEN event_type='outflow' THEN amount_centavos ELSE 0 
 export async function getAnalytics(
   opts: { months?: number; accountId?: string } = {}
 ): Promise<Analytics> {
+  const catMap = await getCategoriaMap();
   const monthsBack = opts.months ?? 6;
   const d = nowMx();
   d.setUTCDate(1);
@@ -1572,7 +1598,7 @@ export async function getAnalytics(
   for (const r of cardCatRows) bump(cMap, r.category).outflow += c2p(r.outflow);
   const categories: AnalyticsCategory[] = [...cMap.entries()]
     .map(([category, v]) => {
-      const meta = CATEGORIA_MAP.get(category);
+      const meta = catMap.get(category);
       return {
         category,
         label: meta?.label ?? category,
@@ -1626,6 +1652,18 @@ export async function getReceivables(): Promise<Receivable[]> {
     installments_total: r.installments_total,
     installments_paid: r.installments_paid ?? 0,
   }));
+}
+
+/** Catálogo de deudores para autocompletar, del más usado/reciente al menos. */
+export async function getDeudores(): Promise<string[]> {
+  try {
+    const rows = await query<{ nombre: string }>(
+      `SELECT nombre FROM deudores ORDER BY ultimo_uso DESC, usos DESC, nombre ASC`
+    );
+    return rows.map((r) => r.nombre);
+  } catch {
+    return [];
+  }
 }
 
 export async function getCardTransactions(accountId: string): Promise<CardTransaction[]> {

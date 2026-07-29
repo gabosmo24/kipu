@@ -11,12 +11,18 @@ export const GRUPOS = {
 
 export type Grupo = keyof typeof GRUPOS;
 
-export const CATEGORIAS: Array<{
+export type Categoria = {
   key: string;
   label: string;
   grupo: Grupo;
   tone: "in" | "out";
-}> = [
+  /** true = la agregó el usuario (se puede borrar). */
+  propia?: boolean;
+};
+
+/** Catálogo base. El usuario puede sumar filas propias por grupo desde
+ *  Presupuesto; el catálogo completo se arma en `lib/finanzas/categorias.ts`. */
+export const CATEGORIAS: Categoria[] = [
   { key: "salario", label: "Salario", grupo: "ingresos", tone: "in" },
   { key: "freelance", label: "Freelance / Koma", grupo: "ingresos", tone: "in" },
   { key: "reembolsos", label: "Reembolsos", grupo: "ingresos", tone: "in" },
@@ -38,6 +44,17 @@ export const CATEGORIAS: Array<{
 ];
 
 export const CATEGORIA_MAP = new Map(CATEGORIAS.map((c) => [c.key, c]));
+
+/** Slug estable para una categoría propia: "Mascotas 🐶" -> "mascotas". */
+export function slugCategoria(label: string): string {
+  return label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
 
 /** Heurística para asignar categoría a un evento por su `name`. No requiere
  *  exactitud absoluta — el usuario puede corregir después. */
@@ -273,9 +290,9 @@ export const MONEDAS: Array<{ code: string; label: string }> = [
 ];
 
 export const RECEIVABLE_TYPE_LABEL: Record<string, string> = {
-  liquid: "Líquido",
-  mirror_debt: "Deuda espejo",
-  compensation: "Compensación",
+  mirror_debt: "Espejo",
+  liquid: "Préstamo",
+  compensation: "Proyecto / otro",
 };
 
 export const GOAL_TYPE_LABEL: Record<string, string> = {

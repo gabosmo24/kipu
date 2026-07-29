@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { UserRound, LogOut, Sliders, ShieldCheck } from "lucide-react";
+import { UserRound, LogOut, Sliders, ShieldCheck, Bell } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { logoutAction } from "./actions";
 import CambiarPasswordForm from "@/components/auth/cambiar-password-form";
 import PreferenciasForm from "@/components/auth/preferencias-form";
+import NotificacionesForm from "@/components/auth/notificaciones-form";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,17 @@ export default async function PerfilPage() {
           Nombre, moneda base y qué módulos quieres tener activos.
         </p>
         <PreferenciasForm user={user} />
+      </section>
+
+      <section id="notificaciones" className="mb-6 scroll-mt-6 rounded-xl border border-line bg-surface p-5 anim-in">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+          <Bell size={15} className="text-accent" /> Notificaciones
+        </h2>
+        <p className="mb-4 text-xs text-muted">
+          Elige qué avisos quieres ver. Se muestran en el dashboard; el envío por
+          correo llega cuando conectemos el servicio.
+        </p>
+        <NotificacionesForm user={user} />
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-5 anim-in">

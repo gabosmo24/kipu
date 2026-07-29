@@ -3,7 +3,8 @@
 import { useRef, useState, useTransition } from "react";
 import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
 import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
-import { mxn, CATEGORIA_MAP, CATEGORIAS } from "@/lib/finanzas/dominio";
+import { mxn } from "@/lib/finanzas/dominio";
+import { useCategorias, useCategoriaMap } from "./categorias-context";
 import {
   deleteMovimientoAction,
   createMovimientoAction,
@@ -27,10 +28,12 @@ export default function MovimientoItem({
   const formRef = useRef<HTMLFormElement>(null);
   const confirmar = useConfirm();
   const inflow = mov.event_type === "inflow";
-  const cat = mov.category ? CATEGORIA_MAP.get(mov.category) : null;
+  const catMap = useCategoriaMap();
+  const catalogo = useCategorias();
+  const cat = mov.category ? catMap.get(mov.category) : null;
   const puedeEditar = accounts.length >= 0; // edición disponible siempre
 
-  const cats = CATEGORIAS.filter(
+  const cats = catalogo.filter(
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
 
