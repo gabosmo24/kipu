@@ -26,7 +26,7 @@ export default function Sidebar({ user }: { user: Usuario }) {
   );
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
+    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface">
       <div className="px-5 py-5">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded-md bg-accent font-bold text-accent-fg">
