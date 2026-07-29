@@ -209,10 +209,15 @@ function VistaMes({
   const firstWeekday = (new Date(Date.UTC(anio, mes, 1)).getUTCDay() + 6) % 7;
   const dias = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
   const celdas = Math.ceil((firstWeekday + dias) / 7) * 7;
-  const selEnMes = diaSel && diaSel.slice(0, 7) === `${anio}-${pad(mes + 1)}` ? diaSel : null;
+  // La rejilla se completa con los días del mes anterior y del siguiente, en
+  // gris, para que no se vea cortada.
+  const fechaDeCelda = (dn: number) => {
+    const d = new Date(Date.UTC(anio, mes, dn));
+    return d.toISOString().slice(0, 10);
+  };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div>
       <div className="grid grid-cols-7 gap-1">
         {DOW.map((d, i) => (
           <div key={i} className="pb-1 text-center text-[11px] font-medium text-muted">
@@ -222,40 +227,52 @@ function VistaMes({
         {Array.from({ length: celdas }).map((_, idx) => {
           const dn = idx - firstWeekday + 1;
           const enMes = dn >= 1 && dn <= dias;
-          const fecha = `${anio}-${pad(mes + 1)}-${pad(dn)}`;
-          const list = enMes ? byDay.get(fecha) ?? [] : [];
+          const fecha = fechaDeCelda(dn);
+          const numero = Number(fecha.slice(8, 10));
+          const list = byDay.get(fecha) ?? [];
           const esHoy = fecha === hoy;
-          const sel = fecha === selEnMes;
+          const sel = fecha === diaSel;
           return (
             <button
               key={idx}
               type="button"
-              disabled={!enMes}
-              onClick={() => enMes && onSelect(fecha)}
+              onClick={() => onSelect(fecha)}
               className={`min-h-[84px] rounded-app border p-1.5 text-left transition-colors ${
-                enMes ? "border-line bg-surface hover:border-accent" : "border-transparent"
+                enMes
+                  ? "border-line bg-surface hover:border-accent"
+                  : "border-line/60 bg-surface-2/40 opacity-60 hover:opacity-100"
               } ${sel ? "border-accent ring-1 ring-accent" : esHoy ? "ring-1 ring-accent/50" : ""}`}
             >
-              {enMes && (
-                <>
-                  <div className={`mb-1 text-right text-[11px] ${esHoy ? "font-semibold text-accent" : "text-muted"}`}>{dn}</div>
-                  <div className="flex flex-col gap-0.5">
-                    {list.slice(0, 2).map((it, i) => (
-                      <div key={i} className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it.kind)}`}>
-                        {it.label}
-                      </div>
-                    ))}
-                    {list.length > 2 && <div className="px-1 text-[10px] text-muted">+{list.length - 2}</div>}
+              <div
+                className={`mb-1 text-right text-[11px] ${
+                  esHoy ? "font-semibold text-accent" : "text-muted"
+                }`}
+              >
+                {numero}
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {list.slice(0, 2).map((it, i) => (
+                  <div
+                    key={i}
+                    className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it.kind)} ${
+                      enMes ? "" : "opacity-70"
+                    }`}
+                  >
+                    {it.label}
                   </div>
-                </>
-              )}
+                ))}
+                {list.length > 2 && (
+                  <div className="px-1 text-[10px] text-muted">+{list.length - 2}</div>
+                )}
+              </div>
             </button>
           );
         })}
       </div>
-      {selEnMes && (
-        <div className="lg:sticky lg:top-6">
-          <DiaEventos fecha={selEnMes} byDay={byDay} hoy={hoy} />
+      {/* El detalle del día va abajo, a todo lo ancho de la rejilla. */}
+      {diaSel && (
+        <div className="mt-4">
+          <DiaEventos fecha={diaSel} byDay={byDay} hoy={hoy} />
         </div>
       )}
     </div>
