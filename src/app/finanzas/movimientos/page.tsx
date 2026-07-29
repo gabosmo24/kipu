@@ -13,17 +13,18 @@ import { ArrowUpRight } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function MovimientosPage() {
+  // Solo egresos: los ingresos viven en su propia sección.
   const [accounts, movimientos, subcats] = await Promise.all([
     getFinancialAccounts(),
-    getMovements(),
+    getMovements({ type: "outflow" }),
     getSubcategories(),
   ]);
 
   return (
     <div className="w-full">
-      <PageHead icon={ArrowUpRight} title="Egresos" sub="Ingresos y egresos registrados.">
-        <BotonModal label="Nuevo movimiento" title="Nuevo movimiento" wide>
-          <MovimientoForm accounts={accounts} subcats={subcats}/>
+      <PageHead icon={ArrowUpRight} title="Egresos" sub="Gastos registrados.">
+        <BotonModal label="Nuevo egreso" title="Nuevo egreso" wide>
+          <MovimientoForm accounts={accounts} subcats={subcats} tipoFijo="outflow" />
         </BotonModal>
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
           <TraspasoForm accounts={accounts}/>
@@ -32,7 +33,7 @@ export default async function MovimientosPage() {
 
       {movimientos.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-          Sin movimientos todavía. Registra el primero con “Nuevo movimiento”.
+          Sin egresos todavía. Registra el primero con “Nuevo egreso”.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

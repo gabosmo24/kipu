@@ -52,15 +52,19 @@ export async function query<T extends QueryResultRow>(
 
 // Transacción atómica: corre varias sentencias en un solo cliente (BEGIN/COMMIT).
 // Se usa donde una operación debe ser todo-o-nada (ej. un pago que mueve saldos).
-export async function withTx<T>(
-  fn: (q: (text: string, params?: unknown[]) => Promise<void>) => Promise<T>
-): Promise<T> {
+export type TxQuery = <T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params?: unknown[]
+) => Promise<T[]>;
+
+export async function withTx<R>(fn: (q: TxQuery) => Promise<R>): Promise<R> {
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
     await setUserContext((t, p) => client.query(t, p));
-    const q = async (text: string, params?: unknown[]) => {
-      await client.query(text, params);
+    const q: TxQuery = async (text, params) => {
+      const r = await client.query(text, params);
+      return r.rows;
     };
     const result = await fn(q);
     await client.query("COMMIT");

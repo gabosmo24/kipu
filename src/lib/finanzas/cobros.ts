@@ -1,0 +1,93 @@
+// Núcleo del cobro de un por-cobrar. Lo usan tanto la sección "Por cobrar"
+// (botón Cobrar) como "Ingresos" (registrar un ingreso marcado como cobro),
+// para que las reglas sean idénticas en ambos lados.
+
+import { query, withTx } from "@/lib/db";
+import { getFinancialAccounts } from "@/lib/finanzas/queries";
+import { mxn, todayMx } from "@/lib/finanzas/dominio";
+
+export type CobroResult = { ok: boolean; errors: string[] };
+
+export async function aplicarCobro(input: {
+  receivableId: string;
+  accountId: string;
+  centavos: number;
+  date?: string;
+  /** Nombre del movimiento; si no viene se arma "Cobro <deudor> · <concepto>". */
+  concepto?: string;
+}): Promise<CobroResult> {
+  const { receivableId, accountId, centavos } = input;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date ?? "") ? input.date! : todayMx();
+
+  if (!receivableId || !accountId)
+    return { ok: false, errors: ["Por cobrar y cuenta destino requeridos"] };
+  if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
+
+  const accounts = await getFinancialAccounts();
+  const account = accounts.find((a) => a.id === accountId);
+  if (!account || account.kind !== "debit")
+    return { ok: false, errors: ["La cuenta destino debe ser de débito"] };
+
+  const recvRows = await query<{
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+    receivable_type: string;
+    status: string;
+    installments_total: number | null;
+    installments_paid: number;
+  }>(
+    `SELECT debtor_name, concept, amount_centavos, receivable_type, status,
+            installments_total, installments_paid
+     FROM receivables WHERE id = $1 AND archived_at IS NULL`,
+    [receivableId]
+  );
+  const recv = recvRows[0];
+  if (!recv) return { ok: false, errors: ["Por cobrar no encontrado"] };
+  if (recv.status === "collected" || recv.status === "written_off")
+    return { ok: false, errors: ["Este por cobrar ya está cerrado"] };
+  // Regla clave: nunca cobrar más de lo que resta.
+  if (centavos > recv.amount_centavos)
+    return {
+      ok: false,
+      errors: [`El cobro excede el restante (${mxn(recv.amount_centavos / 100)})`],
+    };
+
+  const full = centavos === recv.amount_centavos;
+  const meta = JSON.stringify({ source: "cobro-app", receivable_id: receivableId });
+  const category = recv.receivable_type === "mirror_debt" ? "reembolsos" : "ventas";
+  const nombre = input.concepto?.trim() || `Cobro ${recv.debtor_name} · ${recv.concept}`;
+
+  try {
+    await withTx(async (q) => {
+      await q(
+        `INSERT INTO financial_events
+           (event_date, event_type, name, amount_centavos, account_id, receivable_id,
+            is_recurring, status, category, metadata)
+         VALUES ($1,'inflow',$2,$3,$4,$5,false,'confirmed',$6,$7::jsonb)`,
+        [date, nombre, centavos, accountId, receivableId, category, meta]
+      );
+      if (full) {
+        await q(
+          `UPDATE receivables
+              SET status='collected', collected_at=$1,
+                  installments_paid = COALESCE(installments_total, installments_paid)
+            WHERE id=$2`,
+          [date, receivableId]
+        );
+      } else {
+        await q(
+          `UPDATE receivables
+              SET status='partial',
+                  amount_centavos = amount_centavos - $1,
+                  installments_paid = LEAST(installments_paid + 1, COALESCE(installments_total, installments_paid + 1))
+            WHERE id=$2`,
+          [centavos, receivableId]
+        );
+      }
+    });
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  return { ok: true, errors: [] };
+}

@@ -26,6 +26,12 @@ export default function CobrarItem({
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
 
+  // Cobro a meses: la mensualidad es lo que resta entre los meses pendientes.
+  const mesesPendientes = receivable.installments_total
+    ? Math.max(1, receivable.installments_total - receivable.installments_paid)
+    : 0;
+  const mensualidad = mesesPendientes > 1 ? receivable.amount / mesesPendientes : null;
+
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -42,11 +48,19 @@ export default function CobrarItem({
           <div className="truncate text-sm font-medium">{receivable.debtor_name}</div>
           <div className="truncate text-xs text-muted">
             {receivable.concept} · {RECEIVABLE_TYPE_LABEL[receivable.receivable_type]}
+            {receivable.installments_total
+              ? ` · ${receivable.installments_paid}/${receivable.installments_total} meses`
+              : ""}
             {receivable.status === "partial" ? " · parcial" : ""}
           </div>
         </div>
-        <div className="shrink-0 font-mono text-sm font-semibold text-success">
-          {mxn(receivable.amount)}
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-sm font-semibold text-success">
+            {mxn(receivable.amount)}
+          </div>
+          {mensualidad && (
+            <div className="text-[11px] text-muted">{mxn(mensualidad)}/mes</div>
+          )}
         </div>
         <button
           type="button"
@@ -95,7 +109,8 @@ export default function CobrarItem({
               name="amount"
               type="number"
               step="0.01"
-              defaultValue={receivable.amount.toFixed(2)}
+              max={receivable.amount}
+              defaultValue={(mensualidad ?? receivable.amount).toFixed(2)}
               className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
             />
             <input

@@ -65,7 +65,7 @@ function norm(s: string): string {
 function defaultSpendClass(cat: string): SpendClass {
   if (cat === "creditos") return "deuda";
   const g = CATEGORIA_MAP.get(cat)?.grupo;
-  return g === "fijos" || g === "familia" ? "fijo" : "discrecional";
+  return g === "fijos" ? "fijo" : "discrecional";
 }
 
 const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v) / 100);
@@ -1605,8 +1605,11 @@ export async function getReceivables(): Promise<Receivable[]> {
     status: string;
     due_date: string | null;
     notes: string | null;
+    installments_total: number | null;
+    installments_paid: number;
   }>(
-    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes
+    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes,
+            installments_total, installments_paid
      FROM receivables
      WHERE archived_at IS NULL AND status <> 'collected'
      ORDER BY amount_centavos DESC`
@@ -1620,6 +1623,8 @@ export async function getReceivables(): Promise<Receivable[]> {
     status: r.status as Receivable["status"],
     due_date: r.due_date,
     notes: r.notes,
+    installments_total: r.installments_total,
+    installments_paid: r.installments_paid ?? 0,
   }));
 }
 

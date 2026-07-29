@@ -104,6 +104,9 @@ CREATE TABLE IF NOT EXISTS receivables (
   status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','partial','collected','written_off')),
   due_date        DATE,
   collected_at    TIMESTAMPTZ,
+  -- Cobro a meses: NULL o 1 = una sola exhibición.
+  installments_total INTEGER,
+  installments_paid  INTEGER NOT NULL DEFAULT 0,
   notes           TEXT,
   metadata        JSONB NOT NULL DEFAULT '{}',
   archived_at     TIMESTAMPTZ,

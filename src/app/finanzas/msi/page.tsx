@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const COVERAGE_LABEL: Record<string, string> = {
   self: "Propio",
   company: "Empresa",
-  tita: "Tita",
+  tita: "Espejo",
   other: "Otro",
 };
 

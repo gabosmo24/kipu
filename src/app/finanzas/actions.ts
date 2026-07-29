@@ -3,6 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { query, withTx } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
+import { aplicarCobro } from "@/lib/finanzas/cobros";
+
+/** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
+function addMonths(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + n, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
+}
 
 const toCentavos = (pesos: string | null): number =>
   Math.round((Number(pesos) || 0) * 100);
@@ -105,11 +115,73 @@ export async function createMovimientoAction(
   }
   const subcategory = String(fd.get("subcategory") ?? "").trim() || null;
 
+  // Ingreso marcado como pago de un por-cobrar: se delega a `aplicarCobro`,
+  // que valida que no exceda el restante y cierra/abona el por-cobrar.
+  const receivableId = String(fd.get("receivable_id") ?? "").trim();
+  // Egreso espejo: lo pagas tú pero te lo deben; genera el por-cobrar.
+  const espejoDeudor = String(fd.get("espejo_deudor") ?? "").trim();
+  const espejoPlan = String(fd.get("plan") ?? "single");
+  const espejoMesesRaw = Number(String(fd.get("installments_total") ?? ""));
+  const espejoMeses =
+    espejoPlan === "msi" && Number.isFinite(espejoMesesRaw) && espejoMesesRaw > 1
+      ? Math.min(Math.trunc(espejoMesesRaw), 60)
+      : null;
+
   const errors: string[] = [];
   if (!name) errors.push("Concepto requerido");
   if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
+  if (category === "espejo" && !editId && !espejoDeudor)
+    errors.push("Indica quién te debe");
+  if (category === "espejo" && espejoPlan === "msi" && !espejoMeses)
+    errors.push("Los meses deben ser 2 o más");
   if (errors.length) return { ok: false, errors };
+
+  if (!editId && type === "inflow" && receivableId) {
+    const res = await aplicarCobro({
+      receivableId,
+      accountId: accountId ?? "",
+      centavos,
+      date,
+      concepto: name,
+    });
+    if (!res.ok) return res;
+    revalidatePath("/finanzas");
+    revalidatePath("/finanzas/movimientos");
+    revalidatePath("/finanzas/ingresos");
+    revalidatePath("/finanzas/cobrar");
+    if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+    return { ok: true, errors: [] };
+  }
+
+  if (!editId && type === "outflow" && category === "espejo" && espejoDeudor) {
+    try {
+      await withTx(async (q) => {
+        const rec = await q<{ id: string }>(
+          `INSERT INTO receivables
+             (debtor_name, concept, amount_centavos, receivable_type, status, due_date, installments_total)
+           VALUES ($1,$2,$3,'mirror_debt','open',$4,$5)
+           RETURNING id`,
+          [espejoDeudor, name, centavos, addMonths(date, 1), espejoMeses]
+        );
+        await q(
+          `INSERT INTO financial_events
+             (event_date, event_type, name, amount_centavos, account_id, receivable_id,
+              is_recurring, status, category, subcategory, metadata)
+           VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,
+                   '{"source":"claudio","espejo":true}'::jsonb)`,
+          [date, name, centavos, accountId, rec[0].id, subcategory]
+        );
+      });
+    } catch (e) {
+      return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+    }
+    revalidatePath("/finanzas");
+    revalidatePath("/finanzas/movimientos");
+    revalidatePath("/finanzas/cobrar");
+    if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+    return { ok: true, errors: [] };
+  }
 
   try {
     if (editId) {

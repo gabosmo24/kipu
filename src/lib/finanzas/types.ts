@@ -42,6 +42,9 @@ export type Receivable = {
   status: "open" | "partial" | "collected" | "written_off";
   due_date: string | null;
   notes: string | null;
+  /** null o 1 = una sola exhibición; >1 = cobro a meses. */
+  installments_total: number | null;
+  installments_paid: number;
 };
 
 export type InstallmentPlan = {

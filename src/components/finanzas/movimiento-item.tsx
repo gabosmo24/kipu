@@ -120,7 +120,7 @@ export default function MovimientoItem({
           {mov.account_name ? ` · ${mov.account_name}` : ""}
         </div>
       </div>
-      <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-text"}`}>
+      <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-danger"}`}>
         {inflow ? "+" : "−"}
         {mxn(Math.abs(mov.amount ?? 0))}
       </div>

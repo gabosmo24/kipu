@@ -2,21 +2,25 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
 import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
+import PlanCobro from "./plan-cobro";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
 export default function CobrarForm({ onDone }: { onDone?: () => void }) {
+  const [monto, setMonto] = useState("");
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMonto("");
       onDone?.();
       cerrarModal();
     }
@@ -26,7 +30,15 @@ export default function CobrarForm({ onDone }: { onDone?: () => void }) {
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <input name="debtor_name" required placeholder="¿Quién te debe?" autoComplete="off" className={inputCls} />
-        <input name="amount" type="number" step="0.01" placeholder="Monto (MXN)" className={inputCls} />
+        <input
+          name="amount"
+          type="number"
+          step="0.01"
+          placeholder="Monto (MXN)"
+          value={monto}
+          onChange={(e) => setMonto(e.target.value)}
+          className={inputCls}
+        />
         <div className="col-span-2">
           <input name="concept" required placeholder="Concepto" autoComplete="off" className={inputCls} />
         </div>
@@ -38,6 +50,7 @@ export default function CobrarForm({ onDone }: { onDone?: () => void }) {
           ))}
         </select>
         <input name="due_date" type="date" className={inputCls} />
+        <PlanCobro montoTotal={Number(monto) || null} />
       </div>
       {state.errors.length > 0 && (
         <ul className="mt-3 text-xs text-danger">

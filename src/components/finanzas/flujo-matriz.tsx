@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { CashflowMatrix, MatrixWeek } from "@/lib/finanzas/types";
 import { GRUPOS, type Grupo } from "@/lib/finanzas/dominio";
 
-const GRUPO_ORDER: Grupo[] = ["ingresos", "fijos", "variables", "familia", "otros"];
+const GRUPO_ORDER: Grupo[] = ["ingresos", "fijos", "variables", "espejo", "otros"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 type Gran = "w" | "m";

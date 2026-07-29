@@ -5,7 +5,7 @@ export const GRUPOS = {
   ingresos: "Ingresos",
   fijos: "Egresos fijos",
   variables: "Egresos variables",
-  familia: "Familia / Tita",
+  espejo: "Espejo (te lo deben)",
   otros: "Otros",
 } as const;
 
@@ -29,9 +29,9 @@ export const CATEGORIAS: Array<{
   { key: "transporte", label: "Transporte", grupo: "variables", tone: "out" },
   { key: "salud", label: "Salud", grupo: "variables", tone: "out" },
   { key: "ocio", label: "Ocio", grupo: "variables", tone: "out" },
-  { key: "tita", label: "Tita (espejo)", grupo: "familia", tone: "out" },
-  { key: "daniela", label: "Daniela / Familia", grupo: "familia", tone: "out" },
-  { key: "hogar", label: "Hogar", grupo: "familia", tone: "out" },
+  { key: "hogar", label: "Hogar", grupo: "variables", tone: "out" },
+  // Espejo: lo pagas tú pero es de alguien más; genera un por-cobrar.
+  { key: "espejo", label: "Espejo", grupo: "espejo", tone: "out" },
   { key: "otros", label: "Otros", grupo: "otros", tone: "out" },
   // Traspaso interno: se EXCLUYE de analítica/flujo (dinero entre cuentas propias).
   { key: "traspaso", label: "Traspaso interno", grupo: "otros", tone: "out" },
@@ -59,8 +59,7 @@ export function guessCategory(name: string, eventType: string): string {
   if (/(uber|didi|gasolina|gas.olina)/.test(t)) return "transporte";
   if (/(super|rappi.food|walmart|costco|comida|restaurante)/.test(t)) return "comida";
   if (/(medico|farmacia|hospital|dr\.)/.test(t)) return "salud";
-  if (/(tita)/.test(t)) return "tita";
-  if (/(daniela|hij[oa]|escuela|colegio)/.test(t)) return "daniela";
+  if (/(hogar|mueble|limpieza)/.test(t)) return "hogar";
   if (eventType === "inflow") return "ventas";
   return "otros";
 }

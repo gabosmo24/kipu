@@ -3,13 +3,14 @@
 import { useModalClose } from "@/components/ui/modal";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Users } from "lucide-react";
 import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { CATEGORIAS, todayMx } from "@/lib/finanzas/dominio";
-import type { FinancialAccount, Subcategory } from "@/lib/finanzas/types";
+import { CATEGORIAS, mxn, todayMx } from "@/lib/finanzas/dominio";
+import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
+import PlanCobro from "./plan-cobro";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 const inputCls =
@@ -18,14 +19,23 @@ const inputCls =
 export default function MovimientoForm({
   accounts,
   subcats = [],
+  receivables = [],
+  tipoFijo,
   onDone,
 }: {
   accounts: FinancialAccount[];
   subcats?: Subcategory[];
+  /** Por-cobrar abiertos, para marcar el ingreso como cobro. */
+  receivables?: Receivable[];
+  /** Fija el tipo y oculta el selector (Egresos / Ingresos). */
+  tipoFijo?: "outflow" | "inflow";
   onDone?: () => void;
 }) {
-  const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
+  const [tipo, setTipo] = useState<"outflow" | "inflow">(tipoFijo ?? "outflow");
   const [categoria, setCategoria] = useState("");
+  const [monto, setMonto] = useState("");
+  const [esCobro, setEsCobro] = useState(false);
+  const [receivableId, setReceivableId] = useState("");
   const [state, formAction, pending] = useActionState(
     createMovimientoAction,
     initial
@@ -39,6 +49,9 @@ export default function MovimientoForm({
       formRef.current?.reset();
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoria("");
+      setMonto("");
+      setEsCobro(false);
+      setReceivableId("");
       onDone?.();
       cerrarModal();
     }
@@ -48,46 +61,51 @@ export default function MovimientoForm({
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
   const subOptions = subcats.filter((s) => s.category === categoria);
+  const esEspejo = tipo === "outflow" && categoria === "espejo";
+  const puedeCobrar = tipo === "inflow" && receivables.length > 0;
+  const cobro = receivables.find((r) => r.id === receivableId) ?? null;
+  // Solo cuentas de débito pueden recibir un cobro.
+  const cuentasCobro = accounts.filter((a) => a.kind === "debit");
 
   return (
-    <form
-      ref={formRef}
-      action={formAction}
-     
-    >
+    <form ref={formRef} action={formAction}>
       <input type="hidden" name="event_type" value={tipo} />
 
-      <div className="mb-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTipo("outflow")}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium transition-colors ${
-            tipo === "outflow"
-              ? "border-danger bg-danger/10 text-danger"
-              : "border-line text-muted hover:text-text"
-          }`}
-        >
-          <ArrowUpRight size={16} /> Egreso
-        </button>
-        <button
-          type="button"
-          onClick={() => setTipo("inflow")}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium transition-colors ${
-            tipo === "inflow"
-              ? "border-success bg-success/10 text-success"
-              : "border-line text-muted hover:text-text"
-          }`}
-        >
-          <ArrowDownLeft size={16} /> Ingreso
-        </button>
-      </div>
+      {!tipoFijo && (
+        <div className="mb-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setTipo("outflow")}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium transition-colors ${
+              tipo === "outflow"
+                ? "border-danger bg-danger/10 text-danger"
+                : "border-line text-muted hover:text-text"
+            }`}
+          >
+            <ArrowUpRight size={16} /> Egreso
+          </button>
+          <button
+            type="button"
+            onClick={() => setTipo("inflow")}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium transition-colors ${
+              tipo === "inflow"
+                ? "border-success bg-success/10 text-success"
+                : "border-line text-muted hover:text-text"
+            }`}
+          >
+            <ArrowDownLeft size={16} /> Ingreso
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <input
             name="name"
             required
-            placeholder="Concepto (ej. Súper, Nómina…)"
+            placeholder={
+              tipo === "inflow" ? "Concepto (ej. Nómina, Venta…)" : "Concepto (ej. Súper, Renta…)"
+            }
             autoComplete="off"
             className={inputCls}
           />
@@ -96,32 +114,42 @@ export default function MovimientoForm({
           name="amount"
           type="number"
           step="0.01"
+          max={cobro ? cobro.amount : undefined}
           placeholder="Monto (MXN)"
+          value={monto}
+          onChange={(e) => setMonto(e.target.value)}
           className={inputCls}
         />
         <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
-        <select name="account_id" defaultValue="" className={inputCls}>
-          <option value="">Sin cuenta</option>
-          {accounts.map((a) => (
+        <select
+          name="account_id"
+          defaultValue=""
+          required={esCobro}
+          className={`${inputCls} ${esCobro ? "col-span-2" : ""}`}
+        >
+          <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
+          {(esCobro ? cuentasCobro : accounts).map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>
           ))}
         </select>
-        <select
-          name="category"
-          value={categoria}
-          onChange={(e) => setCategoria(e.target.value)}
-          className={inputCls}
-        >
-          <option value="">Categoría (auto)</option>
-          {cats.map((c) => (
-            <option key={c.key} value={c.key}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        {subOptions.length > 0 && (
+        {!esCobro && (
+          <select
+            name="category"
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+            className={inputCls}
+          >
+            <option value="">Categoría (auto)</option>
+            {cats.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {!esCobro && subOptions.length > 0 && (
           <select name="subcategory" defaultValue="" className={`${inputCls} col-span-2`}>
             <option value="">Sin subcategoría</option>
             {subOptions.map((s) => (
@@ -130,6 +158,88 @@ export default function MovimientoForm({
               </option>
             ))}
           </select>
+        )}
+
+        {/* Egreso espejo: lo pagas tú, pero te lo deben. Crea el por-cobrar. */}
+        {esEspejo && (
+          <div className="col-span-2 grid grid-cols-2 gap-3 rounded-app border border-line bg-surface-2/50 p-3">
+            <div className="col-span-2 flex items-center gap-1.5 text-xs font-medium text-muted">
+              <Users size={13} className="text-accent" /> Se creará un por-cobrar
+            </div>
+            <div className="col-span-2">
+              <input
+                name="espejo_deudor"
+                required
+                placeholder="¿Quién te debe?"
+                autoComplete="off"
+                className={inputCls}
+              />
+            </div>
+            <PlanCobro montoTotal={Number(monto) || null} />
+            <p className="col-span-2 text-[11px] text-muted">
+              Aparecerá en <span className="text-text">Por cobrar</span> a nombre de esa persona.
+            </p>
+          </div>
+        )}
+
+        {/* Ingreso que salda un por-cobrar */}
+        {puedeCobrar && (
+          <div className="col-span-2 rounded-app border border-line bg-surface-2/50 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={esCobro}
+                onChange={(e) => {
+                  setEsCobro(e.target.checked);
+                  if (!e.target.checked) setReceivableId("");
+                }}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              Es el pago de un por cobrar
+            </label>
+            {esCobro && (
+              <div className="mt-3">
+                <select
+                  name="receivable_id"
+                  required
+                  value={receivableId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setReceivableId(id);
+                    const r = receivables.find((x) => x.id === id);
+                    if (r) {
+                      const pend = r.installments_total
+                        ? Math.max(1, r.installments_total - r.installments_paid)
+                        : 1;
+                      setMonto((r.amount / pend).toFixed(2));
+                    }
+                  }}
+                  className={inputCls}
+                >
+                  <option value="" disabled>
+                    ¿Cuál por cobrar?
+                  </option>
+                  {receivables.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.debtor_name} · {r.concept} — resta {mxn(r.amount)}
+                    </option>
+                  ))}
+                </select>
+                {cobro && (
+                  <p className="mt-1.5 text-[11px] text-muted">
+                    Máximo {mxn(cobro.amount)}
+                    {cobro.installments_total
+                      ? ` · mensualidad de ${mxn(
+                          cobro.amount /
+                            Math.max(1, cobro.installments_total - cobro.installments_paid)
+                        )}`
+                      : ""}
+                    . Si cobras menos, queda como parcial.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -145,9 +255,15 @@ export default function MovimientoForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
         >
-          {pending ? "Guardando…" : "Registrar movimiento"}
+          {pending
+            ? "Guardando…"
+            : esCobro
+              ? "Registrar cobro"
+              : tipo === "inflow"
+                ? "Registrar ingreso"
+                : "Registrar movimiento"}
         </button>
       </div>
     </form>
