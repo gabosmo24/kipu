@@ -14,6 +14,7 @@ import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
+import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
 
 export const dynamic = "force-dynamic";
 
@@ -171,16 +172,19 @@ export default async function FinanzasPage() {
       ) : (
         <div className="space-y-6">
           {grouped.map((g) => (
-            <section key={g.kind}>
-              <h2 className="mb-2 text-sm font-semibold text-muted">
-                {KIND_LABEL[g.kind]}
-              </h2>
+            <GrupoColapsable
+              key={g.kind}
+              id={g.kind}
+              titulo={KIND_LABEL[g.kind]}
+              cantidad={g.items.length}
+              total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
+            >
               <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
                   <CuentaCard key={a.id} account={a} base={base} />
                 ))}
               </div>
-            </section>
+            </GrupoColapsable>
           ))}
 
           {/* Cuentas en otra divisa, aparte para no mezclarlas con las de {base} */}
@@ -194,16 +198,19 @@ export default async function FinanzasPage() {
                 </span>
               </div>
               {groupedFx.map((g) => (
-                <section key={g.kind}>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                    {KIND_LABEL[g.kind]}
-                  </h3>
+                <GrupoColapsable
+                  key={g.kind}
+                  id={`fx-${g.kind}`}
+                  titulo={KIND_LABEL[g.kind]}
+                  cantidad={g.items.length}
+                  total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
+                >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {g.items.map((a) => (
                       <CuentaCard key={a.id} account={a} base={base} />
                     ))}
                   </div>
-                </section>
+                </GrupoColapsable>
               ))}
             </div>
           )}
