@@ -319,6 +319,19 @@ export type PaymentsAgenda = {
   sources: Array<{ id: string; name: string; balance: number }>;
 };
 
+export type Forecast = {
+  id: string;
+  event_date: string;
+  event_type: "inflow" | "outflow";
+  name: string;
+  category: string | null;
+  forecast_amount: number;
+  actual_id: string | null;
+  actual_amount: number | null;
+  actual_date: string | null;
+  diff: number | null;
+};
+
 export type CardTransaction = {
   id: string;
   account_id: string;

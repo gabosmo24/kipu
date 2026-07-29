@@ -29,6 +29,7 @@ import type {
   AnalyticsCategory,
   Receivable,
   CardTransaction,
+  Forecast,
 } from "./types";
 import {
   nowMx,
@@ -1628,6 +1629,44 @@ export async function getCardTransactions(accountId: string): Promise<CardTransa
     merchant: r.merchant,
     notes: r.notes,
   }));
+}
+
+export async function getForecasts(): Promise<Forecast[]> {
+  const rows = await query<{
+    id: string;
+    event_date: string;
+    event_type: string;
+    name: string;
+    category: string | null;
+    forecast_centavos: number | null;
+    actual_id: string | null;
+    actual_centavos: number | null;
+    actual_date: string | null;
+  }>(
+    `SELECT f.id, f.event_date, f.event_type, f.name, f.category,
+            f.amount_centavos AS forecast_centavos,
+            r.id AS actual_id, r.amount_centavos AS actual_centavos, r.event_date AS actual_date
+     FROM financial_events f
+     LEFT JOIN financial_events r ON r.forecast_id = f.id
+     WHERE f.is_forecast = true
+     ORDER BY f.event_date DESC`
+  );
+  return rows.map((r) => {
+    const forecast_amount = c2p(r.forecast_centavos);
+    const actual_amount = c2pn(r.actual_centavos);
+    return {
+      id: r.id,
+      event_date: r.event_date,
+      event_type: r.event_type as Forecast["event_type"],
+      name: r.name,
+      category: r.category,
+      forecast_amount,
+      actual_id: r.actual_id,
+      actual_amount,
+      actual_date: r.actual_date,
+      diff: actual_amount == null ? null : actual_amount - forecast_amount,
+    };
+  });
 }
 
 export async function getAccount(id: string): Promise<FinancialAccount | null> {

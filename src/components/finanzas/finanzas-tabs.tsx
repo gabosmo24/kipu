@@ -10,6 +10,7 @@ const TABS = [
   { href: "/finanzas/flujo", label: "Flujo" },
   { href: "/finanzas/presupuesto", label: "Presupuesto" },
   { href: "/finanzas/analisis", label: "Análisis" },
+  { href: "/finanzas/pronosticos", label: "Pronósticos" },
   { href: "/finanzas/pagos", label: "Pagos" },
   { href: "/finanzas/cobrar", label: "Por cobrar" },
   { href: "/finanzas/ingresos", label: "Ingresos" },

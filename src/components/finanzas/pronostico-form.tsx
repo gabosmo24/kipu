@@ -1,0 +1,62 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { createForecastAction, type ForecastState } from "@/app/finanzas/pronosticos/actions";
+import { todayMx } from "@/lib/finanzas/dominio";
+
+const initial: ForecastState = { ok: false, errors: [] };
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+
+export default function PronosticoForm() {
+  const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
+  const [state, formAction, pending] = useActionState(createForecastAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+      <input type="hidden" name="event_type" value={tipo} />
+      <div className="mb-3 flex gap-2">
+        <button
+          type="button"
+          onClick={() => setTipo("outflow")}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium ${
+            tipo === "outflow" ? "border-danger bg-danger/10 text-danger" : "border-line text-muted"
+          }`}
+        >
+          <ArrowUpRight size={16} /> Egreso
+        </button>
+        <button
+          type="button"
+          onClick={() => setTipo("inflow")}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-app border px-3 py-2 text-sm font-medium ${
+            tipo === "inflow" ? "border-success bg-success/10 text-success" : "border-line text-muted"
+          }`}
+        >
+          <ArrowDownLeft size={16} /> Ingreso
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <input name="name" required placeholder="Concepto estimado" autoComplete="off" className={inputCls} />
+        </div>
+        <input name="amount" type="number" step="0.01" placeholder="Monto estimado" className={inputCls} />
+        <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+      </div>
+      {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <div className="mt-3 flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+        >
+          {pending ? "Guardando…" : "Crear pronóstico"}
+        </button>
+      </div>
+    </form>
+  );
+}
