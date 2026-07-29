@@ -37,7 +37,10 @@ export default async function MovimientosPage() {
   const recurrentesOut = recurrentes.filter((r) => r.flow === "outflow");
   const pronosticosOut = forecasts.filter((f) => f.event_type === "outflow");
   const totalRecurrente = recurrentesOut.reduce((s, r) => s + r.amount, 0);
-  const totalPronostico = pronosticosOut.reduce((s, f) => s + f.forecast_amount, 0);
+  // Solo lo que sigue pendiente: lo ya marcado como pagado cuenta arriba.
+  const totalPronostico = pronosticosOut
+    .filter((f) => !f.actual_id)
+    .reduce((s, f) => s + f.forecast_amount, 0);
 
   return (
     <div className="w-full">
@@ -93,13 +96,16 @@ export default async function MovimientosPage() {
       </section>
 
       <section>
-        <div className="mb-2 flex items-baseline gap-2">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 className="text-sm font-semibold">Pronóstico</h2>
           {totalPronostico > 0 && (
             <span className="font-mono text-xs font-medium text-danger">
               −{mxn(totalPronostico)}
             </span>
           )}
+          <span className="text-[11px] text-muted">
+            Informativo: no suma a tus egresos hasta que lo marques como pagado.
+          </span>
           <span className="ml-auto">
             <BotonModal label="Nuevo pronóstico" title="Nuevo egreso pronosticado" variant="outline">
               <PronosticoForm tipoFijo="outflow" />

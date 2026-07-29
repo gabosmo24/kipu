@@ -52,7 +52,10 @@ export default async function IngresosPage() {
   const recurrentesIn = recurrentes.filter((r) => r.flow === "inflow");
   const pronosticosIn = forecasts.filter((f) => f.event_type === "inflow");
   const totalRecurrente = recurrentesIn.reduce((s, r) => s + r.amount, 0);
-  const totalPronostico = pronosticosIn.reduce((s, f) => s + f.forecast_amount, 0);
+  // Solo lo que sigue pendiente: lo ya marcado como recibido cuenta arriba.
+  const totalPronostico = pronosticosIn
+    .filter((f) => !f.actual_id)
+    .reduce((s, f) => s + f.forecast_amount, 0);
   const totalMensual = incomes.reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
   const totalRecibido = recibidos.reduce((s, m) => s + (m.amount ?? 0), 0);
 
@@ -143,13 +146,16 @@ export default async function IngresosPage() {
       </section>
 
       <section className="mt-8">
-        <div className="mb-2 flex items-baseline gap-2">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 className="text-sm font-semibold">Pronóstico</h2>
           {totalPronostico > 0 && (
             <span className="font-mono text-xs font-medium text-success">
               +{mxn(totalPronostico)}
             </span>
           )}
+          <span className="text-[11px] text-muted">
+            Informativo: no suma a tus ingresos hasta que lo marques como recibido.
+          </span>
           <span className="ml-auto">
             <BotonModal label="Nuevo pronóstico" title="Nuevo ingreso pronosticado" variant="outline">
               <PronosticoForm tipoFijo="inflow" />
