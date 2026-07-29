@@ -27,6 +27,18 @@ CREATE TABLE IF NOT EXISTS pendientes (
 );
 CREATE INDEX IF NOT EXISTS pendientes_hecho_idx ON pendientes (hecho, creado_en DESC);
 
+-- Agenda · citas y compromisos con fecha (y hora opcional)
+CREATE TABLE IF NOT EXISTS agenda_eventos (
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  titulo     TEXT        NOT NULL,
+  fecha      DATE        NOT NULL,
+  hora       TIME,
+  lugar      TEXT,
+  notas      TEXT,
+  creado_en  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, hora);
+
 -- ===========================================================================
 -- FINANZAS (portado de hermes-pt · SQLite/D1 -> PostgreSQL)
 -- Entidades del usuario: personal, trese, propaily, norlna, gfc

@@ -29,6 +29,7 @@ for (const t of [
   "goals",
   "budgets",
   "financial_accounts",
+  "agenda_eventos",
 ]) {
   await c.query(`DELETE FROM ${t}`);
 }
@@ -175,6 +176,19 @@ for (const rc of [
   await c.query(
     `INSERT INTO receivables (debtor_name,concept,amount_centavos,receivable_type,status) VALUES ($1,$2,$3,$4,'open')`,
     [rc.debtor, rc.concept, p(rc.amount), rc.type]
+  );
+}
+
+// --- Agenda ---
+for (const ev of [
+  { titulo: "Junta Trese", fecha: "2026-07-28", hora: "16:30", lugar: "Oficina" },
+  { titulo: "Dentista", fecha: "2026-07-30", hora: "10:00", lugar: "Polanco" },
+  { titulo: "Cumple mamá", fecha: "2026-08-05", hora: null, lugar: null },
+  { titulo: "Pago de predial", fecha: "2026-08-12", hora: null, lugar: null },
+]) {
+  await c.query(
+    `INSERT INTO agenda_eventos (titulo,fecha,hora,lugar) VALUES ($1,$2,$3,$4)`,
+    [ev.titulo, ev.fecha, ev.hora, ev.lugar]
   );
 }
 
