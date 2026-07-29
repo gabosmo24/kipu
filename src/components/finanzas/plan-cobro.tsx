@@ -13,11 +13,14 @@ export default function PlanCobro({
   montoTotal,
   defaultMeses = 3,
   defaultPlan = "single",
+  onPlanChange,
 }: {
   /** Total en pesos, solo para mostrar la mensualidad estimada. */
   montoTotal?: number | null;
   defaultMeses?: number;
   defaultPlan?: "single" | "msi";
+  /** Para que el formulario ajuste sus rótulos (ej. "Primer pago"). */
+  onPlanChange?: (plan: "single" | "msi") => void;
 }) {
   const [plan, setPlan] = useState<"single" | "msi">(defaultPlan);
   const [meses, setMeses] = useState(String(defaultMeses));
@@ -40,7 +43,10 @@ export default function PlanCobro({
             <button
               key={k}
               type="button"
-              onClick={() => setPlan(k)}
+              onClick={() => {
+                setPlan(k);
+                onPlanChange?.(k);
+              }}
               className={`flex-1 rounded-[6px] px-2 py-1.5 text-xs font-medium transition-colors ${
                 plan === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"
               }`}
@@ -60,6 +66,7 @@ export default function PlanCobro({
             value={meses}
             onChange={(e) => setMeses(e.target.value)}
             placeholder="Meses"
+            aria-label="Número de mensualidades"
             className={inputCls}
           />
           <p className="text-[11px] text-muted">

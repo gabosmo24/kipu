@@ -12,6 +12,7 @@ import DeudorInput from "./deudor-input";
 const initial: ReceivableState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function CobrarForm({
   receivable,
@@ -24,6 +25,9 @@ export default function CobrarForm({
   onDone?: () => void;
 }) {
   const editar = !!receivable;
+  const [plan, setPlan] = useState<"single" | "msi">(
+    receivable?.installments_total && receivable.installments_total > 1 ? "msi" : "single"
+  );
   const [monto, setMonto] = useState(receivable ? receivable.amount.toFixed(2) : "");
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
   const cerrarModal = useModalClose();
@@ -76,28 +80,41 @@ export default function CobrarForm({
             className={inputCls}
           />
         </div>
-        <select
-          name="receivable_type"
-          defaultValue={receivable?.receivable_type ?? "liquid"}
-          className={inputCls}
-        >
-          {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <input
-          name="due_date"
-          type="date"
-          defaultValue={receivable?.due_date ?? ""}
-          className={inputCls}
-        />
+        <div>
+          <label className={labelCls}>Movimiento</label>
+          <select
+            name="receivable_type"
+            defaultValue={receivable?.receivable_type ?? "liquid"}
+            className={inputCls}
+          >
+            {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>{plan === "msi" ? "Primer pago" : "Fecha de pago"}</label>
+          <input
+            name="due_date"
+            type="date"
+            defaultValue={receivable?.due_date ?? ""}
+            className={inputCls}
+          />
+        </div>
         <PlanCobro
           montoTotal={Number(monto) || null}
-          defaultPlan={receivable?.installments_total && receivable.installments_total > 1 ? "msi" : "single"}
+          defaultPlan={plan}
           defaultMeses={receivable?.installments_total ?? 3}
+          onPlanChange={setPlan}
         />
+        {plan === "msi" && (
+          <p className="col-span-2 -mt-1 text-[11px] text-muted">
+            Se esperará una parcialidad cada mes a partir de esa fecha, hasta
+            completarlas o marcarlas como pagadas.
+          </p>
+        )}
       </div>
       {state.errors.length > 0 && (
         <ul className="mt-3 text-xs text-danger">

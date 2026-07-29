@@ -10,6 +10,7 @@ import {
   type ReceivableState,
 } from "@/app/finanzas/cobrar/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
 
@@ -36,6 +37,8 @@ export default function CobrarItem({
     ? Math.max(1, receivable.installments_total - receivable.installments_paid)
     : 0;
   const mensualidad = mesesPendientes > 1 ? receivable.amount / mesesPendientes : null;
+  const aMeses = (receivable.installments_total ?? 0) > 1;
+  const siguiente = (receivable.installments_paid ?? 0) + 1;
 
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function CobrarItem({
           onClick={() => setOpen((v) => !v)}
           className="shrink-0 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
         >
-          Cobrar
+          {aMeses ? "Cobrar parcialidad" : "Cobrar"}
         </button>
         <button
           type="button"
@@ -98,6 +101,27 @@ export default function CobrarItem({
           <Trash2 size={15} />
         </button>
       </div>
+
+      {/* A meses: avance por parcialidad, como en MSI */}
+      {aMeses && (
+        <div className="mt-2.5">
+          <div className="mb-1 flex items-baseline justify-between text-[11px] text-muted">
+            <span>
+              {receivable.installments_paid}/{receivable.installments_total} pagadas
+              {mensualidad ? ` · ${mxn(mensualidad)} c/u` : ""}
+            </span>
+            <span>
+              {receivable.due_date
+                ? `Parcialidad ${siguiente} el ${receivable.due_date}`
+                : `Sigue la parcialidad ${siguiente}`}
+            </span>
+          </div>
+          <SegmentedBar
+            total={receivable.installments_total!}
+            paid={receivable.installments_paid}
+          />
+        </div>
+      )}
 
       {open && (
         <form action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">

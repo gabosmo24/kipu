@@ -91,11 +91,18 @@ export async function aplicarCobro(input: {
           [date, receivableId]
         );
       } else {
+        // Cobro a meses: además de abonar, la fecha esperada avanza un mes
+        // para que el flujo proyecte la siguiente parcialidad.
         await q(
           `UPDATE receivables
               SET status='partial',
                   amount_centavos = amount_centavos - $1,
-                  installments_paid = LEAST(installments_paid + 1, COALESCE(installments_total, installments_paid + 1))
+                  installments_paid = LEAST(installments_paid + 1, COALESCE(installments_total, installments_paid + 1)),
+                  due_date = CASE
+                    WHEN installments_total > 1 AND due_date IS NOT NULL
+                      THEN due_date + INTERVAL '1 month'
+                    ELSE due_date
+                  END
             WHERE id=$2`,
           [centavos, receivableId]
         );
