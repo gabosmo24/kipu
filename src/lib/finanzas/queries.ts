@@ -1670,6 +1670,38 @@ export async function getForecasts(): Promise<Forecast[]> {
   });
 }
 
+// Movimientos reales sin vincular, para enlazar a un pronóstico (camino b).
+export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<Movimiento[]> {
+  const from = new Date(nowMx().getTime() - 120 * 86_400_000).toISOString().slice(0, 10);
+  const to = new Date(nowMx().getTime() + 60 * 86_400_000).toISOString().slice(0, 10);
+  const rows = await query<MovimientoRow>(
+    `SELECT e.id, e.event_date, e.event_type, e.name, e.amount_centavos,
+            e.category, e.subcategory, e.is_recurring, e.status, e.account_id, e.metadata,
+            a.name AS account_name
+     FROM financial_events e
+     LEFT JOIN financial_accounts a ON a.id = e.account_id
+     WHERE e.event_type = $1 AND e.status = 'confirmed'
+           AND e.is_forecast = false AND e.forecast_id IS NULL AND e.is_recurring = false
+           AND e.event_date >= $2 AND e.event_date <= $3
+     ORDER BY e.event_date DESC`,
+    [type, from, to]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    event_date: r.event_date,
+    event_type: r.event_type as Movimiento["event_type"],
+    name: r.name,
+    amount: c2pn(r.amount_centavos),
+    category: r.category,
+    subcategory: r.subcategory,
+    is_recurring: r.is_recurring,
+    status: r.status as Movimiento["status"],
+    account_id: r.account_id,
+    account_name: r.account_name,
+    added_by_app: r.metadata?.source === "claudio",
+  }));
+}
+
 export async function getAccount(id: string): Promise<FinancialAccount | null> {
   const all = await getFinancialAccounts();
   return all.find((a) => a.id === id) ?? null;

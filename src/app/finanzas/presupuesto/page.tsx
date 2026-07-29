@@ -5,6 +5,7 @@ import {
   getEffectiveBudgets,
   getGoalsProgress,
   getFinancialAccounts,
+  getSubcategories,
 } from "@/lib/finanzas/queries";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import type { BudgetStatus, SpendClass } from "@/lib/finanzas/types";
@@ -13,6 +14,7 @@ import PresupuestoForm, {
 } from "@/components/finanzas/presupuesto-form";
 import ObjetivoForm from "@/components/finanzas/objetivo-form";
 import ObjetivoItem from "@/components/finanzas/objetivo-item";
+import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -114,7 +116,10 @@ async function ObjetivosView({ month }: { month: string }) {
 }
 
 async function ConfigurarView({ month }: { month: string }) {
-  const { budgets } = await getEffectiveBudgets(month);
+  const [{ budgets }, subcats] = await Promise.all([
+    getEffectiveBudgets(month),
+    getSubcategories(),
+  ]);
   const prefill: BudgetPrefill = {};
   for (const b of budgets) {
     if (b.subcategory !== "") continue;
@@ -127,6 +132,7 @@ async function ConfigurarView({ month }: { month: string }) {
         se prorratea al flujo semanal.
       </p>
       <PresupuestoForm month={month} prefill={prefill} />
+      <SubcategoriaManager subcats={subcats} />
     </>
   );
 }
@@ -208,6 +214,18 @@ async function ComparativoView({ month }: { month: string }) {
                     </div>
                     <span className={`text-[11px] font-medium ${st.cls}`}>{st.label}</span>
                   </div>
+                )}
+                {r.subrows.length > 0 && (
+                  <ul className="mt-2 space-y-1 border-t border-line pt-2">
+                    {r.subrows.map((s) => (
+                      <li key={s.id} className="flex items-center pl-3 text-xs text-muted">
+                        <span className="flex-1 truncate">{s.label}</span>
+                        <span className="w-20 text-right font-mono">{s.presupuesto > 0 ? mxn(s.presupuesto) : "—"}</span>
+                        <span className="w-20 text-right font-mono" />
+                        <span className="w-20 text-right font-mono text-text">{mxn(s.real)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             );

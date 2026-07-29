@@ -78,3 +78,14 @@ export async function deleteForecastAction(id: string) {
   await query(`DELETE FROM financial_events WHERE id = $1 AND is_forecast = true`, [id]);
   revalidate();
 }
+
+// Camino (b): enlaza un movimiento real existente a un pronóstico.
+export async function linkActualAction(forecastId: string, eventId: string) {
+  await query(`UPDATE financial_events SET forecast_id = $1 WHERE id = $2`, [forecastId, eventId]);
+  revalidate();
+}
+
+export async function unlinkActualAction(eventId: string) {
+  await query(`UPDATE financial_events SET forecast_id = NULL WHERE id = $1`, [eventId]);
+  revalidate();
+}

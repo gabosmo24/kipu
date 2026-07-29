@@ -1,11 +1,15 @@
-import { getForecasts } from "@/lib/finanzas/queries";
+import { getForecasts, getUnlinkedMovements } from "@/lib/finanzas/queries";
 import PronosticoForm from "@/components/finanzas/pronostico-form";
 import PronosticoItem from "@/components/finanzas/pronostico-item";
 
 export const dynamic = "force-dynamic";
 
 export default async function PronosticosPage() {
-  const forecasts = await getForecasts();
+  const [forecasts, inflows, outflows] = await Promise.all([
+    getForecasts(),
+    getUnlinkedMovements("inflow"),
+    getUnlinkedMovements("outflow"),
+  ]);
 
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
@@ -20,7 +24,11 @@ export default async function PronosticosPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {forecasts.map((f) => (
-              <PronosticoItem key={f.id} forecast={f} />
+              <PronosticoItem
+                key={f.id}
+                forecast={f}
+                candidates={f.event_type === "inflow" ? inflows : outflows}
+              />
             ))}
           </ul>
         )}

@@ -7,7 +7,7 @@ import {
   type MovimientoState,
 } from "@/app/finanzas/actions";
 import { CATEGORIAS, todayMx } from "@/lib/finanzas/dominio";
-import type { FinancialAccount } from "@/lib/finanzas/types";
+import type { FinancialAccount, Subcategory } from "@/lib/finanzas/types";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 const inputCls =
@@ -15,10 +15,13 @@ const inputCls =
 
 export default function MovimientoForm({
   accounts,
+  subcats = [],
 }: {
   accounts: FinancialAccount[];
+  subcats?: Subcategory[];
 }) {
   const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
+  const [categoria, setCategoria] = useState("");
   const [state, formAction, pending] = useActionState(
     createMovimientoAction,
     initial
@@ -27,12 +30,17 @@ export default function MovimientoForm({
 
   // Al guardar con éxito, limpiar el formulario.
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCategoria("");
+    }
   }, [state]);
 
   const cats = CATEGORIAS.filter(
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
+  const subOptions = subcats.filter((s) => s.category === categoria);
 
   return (
     <form
@@ -93,7 +101,12 @@ export default function MovimientoForm({
             </option>
           ))}
         </select>
-        <select name="category" defaultValue="" className={inputCls}>
+        <select
+          name="category"
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value)}
+          className={inputCls}
+        >
           <option value="">Categoría (auto)</option>
           {cats.map((c) => (
             <option key={c.key} value={c.key}>
@@ -101,6 +114,16 @@ export default function MovimientoForm({
             </option>
           ))}
         </select>
+        {subOptions.length > 0 && (
+          <select name="subcategory" defaultValue="" className={`${inputCls} col-span-2`}>
+            <option value="">Sin subcategoría</option>
+            {subOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {state.errors.length > 0 && (

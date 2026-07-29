@@ -125,3 +125,40 @@ export async function deleteGoalAction(id: string) {
   await query(`DELETE FROM goals WHERE id = $1`, [id]);
   revalidatePath("/finanzas/presupuesto");
 }
+
+/* ---- Subcategorías (catálogo para etiquetado/presupuesto) ---- */
+
+export type SubcatState = { ok: boolean; errors: string[] };
+
+export async function saveSubcategoryAction(
+  _prev: SubcatState,
+  fd: FormData
+): Promise<SubcatState> {
+  const category = String(fd.get("category") ?? "").trim();
+  const label = String(fd.get("label") ?? "").trim();
+  if (!category || !label) return { ok: false, errors: ["Categoría y nombre requeridos"] };
+  const slug = label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!slug) return { ok: false, errors: ["Nombre inválido"] };
+  const id = `${category}-${slug}`;
+  try {
+    await query(
+      `INSERT INTO subcategories (id, category, label, active) VALUES ($1,$2,$3,true)
+       ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, active = true`,
+      [id, category, label]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  revalidatePath("/finanzas/presupuesto");
+  return { ok: true, errors: [] };
+}
+
+export async function deleteSubcategoryAction(id: string) {
+  await query(`DELETE FROM subcategories WHERE id = $1`, [id]);
+  revalidatePath("/finanzas/presupuesto");
+}

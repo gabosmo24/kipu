@@ -30,6 +30,7 @@ for (const t of [
   "budgets",
   "financial_accounts",
   "agenda_eventos",
+  "subcategories",
 ]) {
   await c.query(`DELETE FROM ${t}`);
 }
@@ -178,6 +179,15 @@ for (const rc of [
     [rc.debtor, rc.concept, p(rc.amount), rc.type]
   );
 }
+
+// --- Subcategorías (ejemplo de desglose) ---
+for (const s of [
+  { id: "comida-super", category: "comida", label: "Súper" },
+  { id: "comida-restaurantes", category: "comida", label: "Restaurantes" },
+]) {
+  await c.query(`INSERT INTO subcategories (id,category,label) VALUES ($1,$2,$3)`, [s.id, s.category, s.label]);
+}
+await c.query(`UPDATE card_transactions SET subcategory='comida-super' WHERE merchant='Súper'`);
 
 // --- Agenda ---
 for (const ev of [

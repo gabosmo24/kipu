@@ -1,19 +1,27 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
-import type { Forecast } from "@/lib/finanzas/types";
+import { Link2Off, Trash2 } from "lucide-react";
+import type { Forecast, Movimiento } from "@/lib/finanzas/types";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import {
   registerActualAction,
   deleteForecastAction,
+  linkActualAction,
+  unlinkActualAction,
   type ForecastState,
 } from "@/app/finanzas/pronosticos/actions";
 
 const initial: ForecastState = { ok: false, errors: [] };
 
-export default function PronosticoItem({ forecast }: { forecast: Forecast }) {
-  const [open, setOpen] = useState(false);
+export default function PronosticoItem({
+  forecast,
+  candidates,
+}: {
+  forecast: Forecast;
+  candidates: Movimiento[];
+}) {
+  const [mode, setMode] = useState<"none" | "real" | "link">("none");
   const [pending, startTransition] = useTransition();
   const [state, formAction, registering] = useActionState(registerActualAction, initial);
   const linked = forecast.actual_id != null;
@@ -21,7 +29,7 @@ export default function PronosticoItem({ forecast }: { forecast: Forecast }) {
   // Colapsar al registrar con éxito (reacción a Server Action).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (state.ok) setOpen(false);
+    if (state.ok) setMode("none");
   }, [state]);
 
   return (
@@ -34,23 +42,45 @@ export default function PronosticoItem({ forecast }: { forecast: Forecast }) {
           </div>
         </div>
         {linked ? (
-          <div className="shrink-0 text-right">
-            <div className="font-mono text-sm font-semibold">{mxn(forecast.actual_amount ?? 0)}</div>
-            {forecast.diff != null && (
-              <div className={`text-[11px] font-medium ${forecast.diff > 0 ? "text-danger" : "text-success"}`}>
-                {forecast.diff >= 0 ? "+" : "−"}
-                {mxn(Math.abs(forecast.diff))} vs estimado
-              </div>
-            )}
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="text-right">
+              <div className="font-mono text-sm font-semibold">{mxn(forecast.actual_amount ?? 0)}</div>
+              {forecast.diff != null && (
+                <div className={`text-[11px] font-medium ${forecast.diff > 0 ? "text-danger" : "text-success"}`}>
+                  {forecast.diff >= 0 ? "+" : "−"}
+                  {mxn(Math.abs(forecast.diff))} vs estimado
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => forecast.actual_id && startTransition(() => unlinkActualAction(forecast.actual_id!))}
+              className="text-muted transition-colors hover:text-warning"
+              aria-label="Desvincular"
+              title="Desvincular real"
+            >
+              <Link2Off size={15} />
+            </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="shrink-0 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
-          >
-            Registrar real
-          </button>
+          <div className="flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "real" ? "none" : "real"))}
+              className="rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+            >
+              Registrar
+            </button>
+            {candidates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMode((m) => (m === "link" ? "none" : "link"))}
+                className="rounded-app border border-line px-2.5 py-1 text-xs font-medium text-muted hover:text-text"
+              >
+                Enlazar
+              </button>
+            )}
+          </div>
         )}
         <button
           type="button"
@@ -65,7 +95,7 @@ export default function PronosticoItem({ forecast }: { forecast: Forecast }) {
         </button>
       </div>
 
-      {open && !linked && (
+      {mode === "real" && !linked && (
         <form action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
           <input type="hidden" name="forecast_id" value={forecast.id} />
           <div className="grid grid-cols-2 gap-2">
@@ -95,6 +125,28 @@ export default function PronosticoItem({ forecast }: { forecast: Forecast }) {
             </button>
           </div>
         </form>
+      )}
+
+      {mode === "link" && !linked && (
+        <div className="mt-2 rounded-app border border-line bg-surface-2 p-3">
+          <p className="mb-2 text-xs text-muted">Enlazar a un movimiento existente:</p>
+          <ul className="flex flex-col gap-1">
+            {candidates.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => startTransition(() => linkActualAction(forecast.id, c.id))}
+                  className="flex w-full items-center justify-between rounded-app border border-line bg-surface px-2 py-1.5 text-left text-sm hover:border-accent"
+                >
+                  <span className="min-w-0 truncate">
+                    {c.event_date} · {c.name}
+                  </span>
+                  <span className="ml-2 shrink-0 font-mono text-xs">{mxn(c.amount ?? 0)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </li>
   );

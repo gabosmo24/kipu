@@ -1,4 +1,8 @@
-import { getFinancialAccounts, getMovements } from "@/lib/finanzas/queries";
+import {
+  getFinancialAccounts,
+  getMovements,
+  getSubcategories,
+} from "@/lib/finanzas/queries";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import TraspasoForm from "@/components/finanzas/traspaso-form";
@@ -6,9 +10,10 @@ import TraspasoForm from "@/components/finanzas/traspaso-form";
 export const dynamic = "force-dynamic";
 
 export default async function MovimientosPage() {
-  const [accounts, movimientos] = await Promise.all([
+  const [accounts, movimientos, subcats] = await Promise.all([
     getFinancialAccounts(),
     getMovements(),
+    getSubcategories(),
   ]);
 
   return (
@@ -30,7 +35,7 @@ export default async function MovimientosPage() {
 
       {/* Alta (sticky en desktop) */}
       <div className="md:order-2 md:sticky md:top-6 space-y-3">
-        <MovimientoForm accounts={accounts} />
+        <MovimientoForm accounts={accounts} subcats={subcats} />
         <TraspasoForm accounts={accounts} />
       </div>
     </div>
