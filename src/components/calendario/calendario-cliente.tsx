@@ -67,6 +67,17 @@ export default function CalendarioCliente({
       if (!m.has(it.date)) m.set(it.date, []);
       m.get(it.date)!.push(it);
     }
+    // Orden del día: primero la agenda (todo el día y luego por hora) y al
+    // final los movimientos.
+    const esAgenda = (k: CalendarItem["kind"]) => k === "evento" || k === "recordatorio";
+    for (const lista of m.values()) {
+      lista.sort((a, b) => {
+        const ga = esAgenda(a.kind) ? 0 : 1;
+        const gb = esAgenda(b.kind) ? 0 : 1;
+        if (ga !== gb) return ga - gb;
+        return (a.hora ?? "").localeCompare(b.hora ?? "");
+      });
+    }
     return m;
   }, [items]);
 
@@ -298,8 +309,22 @@ function VistaMes({
           const esHoy = fecha === hoy;
           const sel = fecha === diaSel;
           // Con algo registrado (evento, recordatorio o movimiento) el día se
-          // marca con el color del botón de Agendar.
+          // marca con el color del botón de Agendar. Prioridad del borde:
+          // seleccionado > con algo > hoy (gris más oscuro) > normal.
           const tiene = list.length > 0;
+          // El borde marca el contenido: acento si hay algo, gris más oscuro si
+          // es hoy y no hay nada. La selección se ve con el anillo, así el
+          // borde no pierde su significado.
+          const borde = tiene
+            ? enMes
+              ? "border-accent/60"
+              : "border-accent/40"
+            : esHoy
+              ? "border-muted/60"
+              : enMes
+                ? "border-line"
+                : "border-line/60";
+          const anillo = sel ? "ring-1 ring-accent" : "";
           return (
             <button
               key={idx}
@@ -307,13 +332,9 @@ function VistaMes({
               onClick={() => onSelect(fecha)}
               onDoubleClick={() => onAgendar(fecha)}
               title="Doble clic para agendar"
-              className={`min-h-[84px] select-none rounded-app border p-1.5 text-left transition-colors ${
-                enMes
-                  ? `bg-surface hover:border-accent ${tiene ? "border-accent/60" : "border-line"}`
-                  : `bg-surface-2/40 opacity-60 hover:opacity-100 ${
-                      tiene ? "border-accent/40" : "border-line/60"
-                    }`
-              } ${sel ? "border-accent ring-1 ring-accent" : esHoy ? "ring-1 ring-accent/50" : ""}`}
+              className={`min-h-[100px] select-none rounded-app border p-1.5 text-left transition-colors ${
+                enMes ? "bg-surface hover:border-accent" : "bg-surface-2/40 opacity-60 hover:opacity-100"
+              } ${borde} ${anillo}`}
             >
               <div
                 className={`-mt-0.5 mb-1 text-left text-[11px] leading-none ${
@@ -322,19 +343,23 @@ function VistaMes({
               >
                 {numero}
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col items-start gap-0.5">
                 {list.slice(0, 2).map((it, i) => (
-                  <div
+                  <span
                     key={i}
-                    className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it)} ${
-                      enMes ? "" : "opacity-70"
-                    }`}
+                    title={it.label}
+                    style={chipStyle(it)}
+                    className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-medium ${chipCls(
+                      it
+                    )} ${enMes ? "" : "opacity-70"}`}
                   >
                     {it.label}
-                  </div>
+                  </span>
                 ))}
                 {list.length > 2 && (
-                  <div className="px-1 text-[10px] text-muted">+{list.length - 2}</div>
+                  <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                    +{list.length - 2}
+                  </span>
                 )}
               </div>
             </button>

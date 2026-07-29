@@ -51,6 +51,8 @@ export type CalendarItem = {
   label: string;
   amount: number | null;
   color?: string | null;
+  /** Hora de inicio (HH:MM) para ordenar el día; null = todo el día. */
+  hora?: string | null;
 };
 
 // Combina eventos de agenda + movimientos financieros de un rango, para el
@@ -73,13 +75,22 @@ async function calendarItems(likeParam: string, fmt: string): Promise<CalendarIt
     ),
   ]);
 
-  const items: CalendarItem[] = eventos.map((e) => ({
-    date: e.fecha,
-    kind: e.tipo === "recordatorio" ? ("recordatorio" as const) : ("evento" as const),
-    label: e.hora && !e.todo_el_dia ? `${e.hora} · ${e.titulo}` : e.titulo,
-    amount: null,
-    color: e.color,
-  }));
+  const items: CalendarItem[] = eventos.map((e) => {
+    const conHora = !e.todo_el_dia && e.hora;
+    const rango = conHora
+      ? e.hora_fin
+        ? `${e.hora}–${e.hora_fin}`
+        : e.hora
+      : null;
+    return {
+      date: e.fecha,
+      kind: e.tipo === "recordatorio" ? ("recordatorio" as const) : ("evento" as const),
+      label: rango ? `${rango} · ${e.titulo}` : e.titulo,
+      amount: null,
+      color: e.color,
+      hora: conHora ? e.hora : null,
+    };
+  });
   for (const f of fin) {
     items.push({
       date: f.event_date,
