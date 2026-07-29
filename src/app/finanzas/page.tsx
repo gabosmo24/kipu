@@ -97,18 +97,27 @@ export default async function FinanzasPage() {
       {ov.cuentas_count > 0 && (
         <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
           <Kpi
-            label={`Patrimonio económico (${base})`}
+            label={`Patrimonio neto (${base})`}
             value={fmt(kpis.neto_economico)}
             tone={kpis.neto_economico >= 0 ? "success" : "danger"}
-            sub={`Jurídico ${fmt(kpis.neto)}`}
+            sub="Lo que tienes menos lo que debes"
           />
           <Kpi
             label="Activos"
-            value={fmt(kpis.activos)}
+            value={fmt(kpis.activos_economicos)}
             tone="success"
-            sub={porCobrar > 0 ? `+ ${fmt(porCobrar)} por cobrar` : undefined}
+            sub={porCobrar > 0 ? `Incluye ${fmt(porCobrar)} por cobrar` : "Cuentas e inversiones"}
           />
-          <Kpi label="Pasivos" value={fmt(kpis.pasivos)} tone="danger" sub={kpis.deuda_espejo > 0 ? `${fmt(kpis.deuda_espejo)} espejo` : undefined} />
+          <Kpi
+            label="Deudas"
+            value={fmt(kpis.pasivos_economicos)}
+            tone="danger"
+            sub={
+              kpis.deuda_espejo > 0
+                ? `Sin contar ${fmt(kpis.deuda_espejo)} que paga alguien más`
+                : "Tarjetas y créditos"
+            }
+          />
           <Kpi
             label="Uso de crédito"
             value={`${Math.round(kpis.ldc_pct_uso)}%`}
