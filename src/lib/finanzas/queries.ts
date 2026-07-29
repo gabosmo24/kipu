@@ -30,6 +30,7 @@ import type {
   Receivable,
   CardTransaction,
   Forecast,
+  FinancialKpis,
 } from "./types";
 import {
   nowMx,
@@ -1672,6 +1673,94 @@ export async function getForecasts(): Promise<Forecast[]> {
 export async function getAccount(id: string): Promise<FinancialAccount | null> {
   const all = await getFinancialAccounts();
   return all.find((a) => a.id === id) ?? null;
+}
+
+// KPIs financieros: vista jurídica (saldos nominales) vs económica (ajustada por
+// deuda espejo y por-cobrar), LDC, próximos 7 días e ingresos.
+export async function getFinancialKpis(): Promise<FinancialKpis> {
+  const [accounts, receivables, incomes] = await Promise.all([
+    getFinancialAccounts(),
+    getReceivables(),
+    getIncomeStreams(),
+  ]);
+
+  let activos = 0;
+  let pasivos = 0;
+  let deuda_espejo = 0;
+  let ldc_total = 0;
+  let ldc_usada = 0;
+  for (const a of accounts) {
+    const amount = (Number(a.balance) || 0) * (a.fx_rate ?? 1);
+    if (a.kind === "debit" || a.kind === "investment") {
+      activos += amount;
+    } else {
+      pasivos += amount;
+      if (a.mirror_holder) deuda_espejo += amount;
+      if (a.kind === "credit_card" && a.credit_limit) {
+        ldc_total += Number(a.credit_limit);
+        ldc_usada += amount;
+      }
+    }
+  }
+
+  const por_cobrar_liquido = receivables
+    .filter((r) => r.receivable_type === "liquid" && r.status !== "written_off")
+    .reduce((s, r) => s + Number(r.amount), 0);
+
+  const mirrorHolders = new Set(
+    accounts.filter((a) => a.mirror_holder).map((a) => a.mirror_holder!.trim().toLowerCase())
+  );
+  const por_cobrar_espejo = receivables
+    .filter((r) => r.receivable_type !== "liquid" && r.status !== "written_off")
+    .filter(
+      (r) =>
+        !(mirrorHolders.has(r.debtor_name.trim().toLowerCase()) && /deuda espejo/i.test(r.concept))
+    )
+    .reduce((s, r) => s + Number(r.amount), 0);
+
+  const activos_economicos = activos + por_cobrar_liquido + por_cobrar_espejo;
+  const pasivos_economicos = pasivos - deuda_espejo;
+
+  let ingreso_mensual_total = 0;
+  let ingreso_economico_mensual = 0;
+  for (const i of incomes) {
+    const m = Number(i.amount_monthly ?? 0);
+    ingreso_mensual_total += m;
+    if (i.income_type !== "reimbursement") ingreso_economico_mensual += m;
+  }
+
+  const todayMs = Date.now();
+  const horizonMs = todayMs + 7 * 86_400_000;
+  let proximos_7d_count = 0;
+  let proximos_7d_total = 0;
+  for (const a of accounts) {
+    if (!a.next_due_date) continue;
+    const dueMs = new Date(a.next_due_date).getTime();
+    if (dueMs >= todayMs && dueMs <= horizonMs) {
+      proximos_7d_count++;
+      proximos_7d_total += a.next_due_amount != null ? Number(a.next_due_amount) : Number(a.balance);
+    }
+  }
+
+  return {
+    activos,
+    pasivos,
+    neto: activos - pasivos,
+    por_cobrar_liquido,
+    por_cobrar_espejo,
+    deuda_espejo,
+    activos_economicos,
+    pasivos_economicos,
+    neto_economico: activos_economicos - pasivos_economicos,
+    ldc_total,
+    ldc_usada,
+    ldc_pct_uso: ldc_total > 0 ? (ldc_usada / ldc_total) * 100 : 0,
+    cuentas_count: accounts.filter((a) => a.kind === "debit").length,
+    proximos_7d_count,
+    proximos_7d_total,
+    ingreso_mensual_total,
+    ingreso_economico_mensual,
+  };
 }
 
 export type AccountsOverview = {

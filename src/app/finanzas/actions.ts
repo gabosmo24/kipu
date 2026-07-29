@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { query } from "@/lib/db";
+import { query, withTx } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
 
 const toCentavos = (pesos: string | null): number =>
@@ -128,4 +128,63 @@ export async function deleteMovimientoAction(id: string) {
   await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/movimientos");
+}
+
+/* ---- Traspaso entre cuentas propias (débito/inversión) ---- */
+
+export type TransferState = { ok: boolean; errors: string[] };
+
+export async function transferAction(
+  _prev: TransferState,
+  fd: FormData
+): Promise<TransferState> {
+  const from = String(fd.get("from_account_id") ?? "").trim();
+  const to = String(fd.get("to_account_id") ?? "").trim();
+  const date = String(fd.get("event_date") ?? "").trim() || todayMx();
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = Math.round((Number(amountRaw) || 0) * 100);
+  const note = String(fd.get("name") ?? "").trim();
+
+  const errors: string[] = [];
+  if (!from) errors.push("Cuenta origen requerida");
+  if (!to) errors.push("Cuenta destino requerida");
+  if (from && to && from === to) errors.push("Origen y destino deben ser distintas");
+  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
+  if (errors.length) return { ok: false, errors };
+
+  const accs = await query<{ id: string; name: string; kind: string }>(
+    `SELECT id, name, kind FROM financial_accounts WHERE id IN ($1, $2)`,
+    [from, to]
+  );
+  const fromAcc = accs.find((a) => a.id === from);
+  const toAcc = accs.find((a) => a.id === to);
+  if (!fromAcc || !toAcc) return { ok: false, errors: ["Cuenta no encontrada"] };
+  const OK = ["debit", "investment"];
+  if (!OK.includes(fromAcc.kind) || !OK.includes(toAcc.kind)) {
+    return { ok: false, errors: ["El traspaso es solo entre cuentas de débito/inversión"] };
+  }
+
+  const meta = JSON.stringify({ source: "transfer", pair: crypto.randomUUID() });
+  const outName = note || `Traspaso → ${toAcc.name}`;
+  const inName = note || `Traspaso ← ${fromAcc.name}`;
+  try {
+    await withTx(async (q) => {
+      await q(
+        `INSERT INTO financial_events (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, category, metadata)
+         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed','traspaso',$5::jsonb)`,
+        [date, outName, centavos, from, meta]
+      );
+      await q(
+        `INSERT INTO financial_events (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, category, metadata)
+         VALUES ($1,'inflow',$2,$3,$4,false,'confirmed','traspaso',$5::jsonb)`,
+        [date, inName, centavos, to, meta]
+      );
+    });
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
+  return { ok: true, errors: [] };
 }

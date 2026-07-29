@@ -1,6 +1,7 @@
 import { getFinancialAccounts, getMovements } from "@/lib/finanzas/queries";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
+import TraspasoForm from "@/components/finanzas/traspaso-form";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,9 @@ export default async function MovimientosPage() {
       </div>
 
       {/* Alta (sticky en desktop) */}
-      <div className="md:order-2 md:sticky md:top-6">
+      <div className="md:order-2 md:sticky md:top-6 space-y-3">
         <MovimientoForm accounts={accounts} />
+        <TraspasoForm accounts={accounts} />
       </div>
     </div>
   );

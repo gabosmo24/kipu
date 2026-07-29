@@ -1,4 +1,8 @@
-import { getFinancialAccounts, accountsOverview } from "@/lib/finanzas/queries";
+import {
+  getFinancialAccounts,
+  accountsOverview,
+  getFinancialKpis,
+} from "@/lib/finanzas/queries";
 import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
@@ -37,8 +41,12 @@ function Kpi({
 }
 
 export default async function FinanzasPage() {
-  const accounts = await getFinancialAccounts();
+  const [accounts, kpis] = await Promise.all([
+    getFinancialAccounts(),
+    getFinancialKpis(),
+  ]);
   const ov = accountsOverview(accounts);
+  const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
 
   const grouped = KIND_ORDER.map((kind) => ({
     kind,
@@ -59,16 +67,22 @@ export default async function FinanzasPage() {
       {ov.cuentas_count > 0 && (
         <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
           <Kpi
-            label="Patrimonio neto"
-            value={mxn(ov.neto)}
-            tone={ov.neto >= 0 ? "success" : "danger"}
+            label="Patrimonio económico"
+            value={mxn(kpis.neto_economico)}
+            tone={kpis.neto_economico >= 0 ? "success" : "danger"}
+            sub={`Jurídico ${mxn(kpis.neto)}`}
           />
-          <Kpi label="Activos" value={mxn(ov.activos)} tone="success" />
-          <Kpi label="Pasivos" value={mxn(ov.pasivos)} tone="danger" />
+          <Kpi
+            label="Activos"
+            value={mxn(kpis.activos)}
+            tone="success"
+            sub={porCobrar > 0 ? `+ ${mxn(porCobrar)} por cobrar` : undefined}
+          />
+          <Kpi label="Pasivos" value={mxn(kpis.pasivos)} tone="danger" sub={kpis.deuda_espejo > 0 ? `${mxn(kpis.deuda_espejo)} espejo` : undefined} />
           <Kpi
             label="Uso de crédito"
-            value={`${Math.round(ov.ldc_pct_uso * 100)}%`}
-            sub={`${mxn(ov.ldc_usada)} de ${mxn(ov.ldc_total)}`}
+            value={`${Math.round(kpis.ldc_pct_uso)}%`}
+            sub={`${mxn(kpis.ldc_usada)} de ${mxn(kpis.ldc_total)}`}
           />
         </section>
       )}
