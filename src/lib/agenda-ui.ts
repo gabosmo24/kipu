@@ -68,11 +68,34 @@ export type RepetirTipo = "no" | "diario" | "semanal" | "mensual" | "anual";
 
 export const REPETIR: Array<{ key: RepetirTipo; label: string; unidad: string }> = [
   { key: "no", label: "No repetir", unidad: "" },
-  { key: "diario", label: "Cada X días", unidad: "día(s)" },
-  { key: "semanal", label: "Cada X semanas", unidad: "semana(s)" },
-  { key: "mensual", label: "Cada X meses", unidad: "mes(es)" },
-  { key: "anual", label: "Cada X años", unidad: "año(s)" },
+  { key: "diario", label: "Diario", unidad: "día(s)" },
+  { key: "semanal", label: "Semanal", unidad: "semana(s)" },
+  { key: "mensual", label: "Mensual", unidad: "mes(es)" },
+  { key: "anual", label: "Anual", unidad: "año(s)" },
 ];
+
+/** Zonas horarias del sistema para el selector; si el runtime no las expone,
+ *  queda una lista corta con las de uso más común en México y alrededores. */
+export function husosHorarios(): string[] {
+  try {
+    const zonas = Intl.supportedValuesOf?.("timeZone");
+    if (zonas && zonas.length > 0) return [...zonas];
+  } catch {
+    /* runtime sin soporte */
+  }
+  return [
+    "America/Mexico_City",
+    "America/Tijuana",
+    "America/Monterrey",
+    "America/Cancun",
+    "America/Bogota",
+    "America/Lima",
+    "America/New_York",
+    "America/Los_Angeles",
+    "Europe/Madrid",
+    "UTC",
+  ];
+}
 
 export const DIAS_SEMANA = [
   { n: 1, corto: "L" },

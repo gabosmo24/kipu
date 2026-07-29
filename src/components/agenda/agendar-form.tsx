@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CalendarDays, Plus } from "lucide-react";
 import { guardarAgendaAction, type EventoState } from "@/app/agenda/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
@@ -12,6 +12,7 @@ import {
   REPETIR,
   estiloPunto,
   hexAgenda,
+  husosHorarios,
   type RepetirTipo,
 } from "@/lib/agenda-ui";
 import type { AgendaEvento } from "@/lib/agenda";
@@ -54,9 +55,16 @@ export default function AgendarForm({
   const [alerta, setAlerta] = useState<string>(
     esFija ? String(alertaInicial ?? "") : PERSONALIZADA
   );
+  // La alerta personalizada se captura en minutos u horas.
+  const enHoras = !esFija && alertaInicial != null && alertaInicial % 60 === 0;
+  const [alertaUnidad, setAlertaUnidad] = useState<"min" | "h">(enHoras ? "h" : "min");
   const [alertaCustom, setAlertaCustom] = useState(
-    esFija ? "30" : String(alertaInicial ?? 30)
+    esFija ? "30" : String(enHoras ? (alertaInicial ?? 60) / 60 : alertaInicial ?? 30)
   );
+  const alertaMinutos =
+    alerta === PERSONALIZADA
+      ? String(Math.max(0, (Number(alertaCustom) || 0) * (alertaUnidad === "h" ? 60 : 1)))
+      : alerta;
 
   const [state, formAction, pending] = useActionState(guardarAgendaAction, initial);
   const cerrarModal = useModalClose();
@@ -78,6 +86,7 @@ export default function AgendarForm({
   }, [state, editar, onDone, cerrarModal]);
 
   const esEvento = tipo === "evento";
+  const zonas = useMemo(() => husosHorarios(), []);
   const unidad = REPETIR.find((r) => r.key === repetir)?.unidad ?? "";
 
   function toggleDia(n: number) {
@@ -91,11 +100,7 @@ export default function AgendarForm({
       <input type="hidden" name="todo_el_dia" value={todoElDia ? "1" : "0"} />
       <input type="hidden" name="color" value={color} />
       <input type="hidden" name="repetir_tipo" value={repetir} />
-      <input
-        type="hidden"
-        name="alerta_minutos"
-        value={alerta === PERSONALIZADA ? alertaCustom : alerta}
-      />
+      <input type="hidden" name="alerta_minutos" value={alertaMinutos} />
       <input type="hidden" name="huso_horario" value={huso} />
 
       {/* Doble opción, como en el calendario del teléfono */}
@@ -251,14 +256,24 @@ export default function AgendarForm({
         </div>
         {alerta === PERSONALIZADA && (
           <div>
-            <label className={labelCls}>Minutos antes</label>
-            <input
-              type="number"
-              min="0"
-              value={alertaCustom}
-              onChange={(e) => setAlertaCustom(e.target.value)}
-              className={inputCls}
-            />
+            <label className={labelCls}>Antes del evento</label>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="0"
+                value={alertaCustom}
+                onChange={(e) => setAlertaCustom(e.target.value)}
+                className={inputCls}
+              />
+              <select
+                value={alertaUnidad}
+                onChange={(e) => setAlertaUnidad(e.target.value as "min" | "h")}
+                className={`${inputCls} w-28`}
+              >
+                <option value="min">minutos</option>
+                <option value="h">horas</option>
+              </select>
+            </div>
           </div>
         )}
 
@@ -334,12 +349,14 @@ export default function AgendarForm({
             </div>
             <div className="col-span-2">
               <label className={labelCls}>Huso horario</label>
-              <input
-                value={huso}
-                onChange={(e) => setHuso(e.target.value)}
-                placeholder="America/Mexico_City"
-                className={inputCls}
-              />
+              <select value={huso} onChange={(e) => setHuso(e.target.value)} className={inputCls}>
+                {!zonas.includes(huso) && huso && <option value={huso}>{huso}</option>}
+                {zonas.map((z) => (
+                  <option key={z} value={z}>
+                    {z.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
               <p className="mt-1 text-[11px] text-muted">
                 Por defecto el de tu sistema. Cámbialo si el evento es en otra zona.
               </p>
