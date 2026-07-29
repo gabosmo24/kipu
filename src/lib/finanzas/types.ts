@@ -98,6 +98,21 @@ export type Budget = {
   notes: string | null;
 };
 
+export type AnalyticsMonth = { month: string; inflow: number; outflow: number; neto: number };
+export type AnalyticsCategory = {
+  category: string;
+  label: string;
+  grupo: string;
+  inflow: number;
+  outflow: number;
+};
+export type Analytics = {
+  months: AnalyticsMonth[];
+  categories: AnalyticsCategory[];
+  total_in: number;
+  total_out: number;
+};
+
 export type GoalType = "ahorro" | "reducir_gasto" | "pagar_deuda" | "fondo_emergencia" | "compra";
 
 export type Goal = {

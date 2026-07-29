@@ -24,6 +24,9 @@ import type {
   Goal,
   GoalProgress,
   GoalsProgress,
+  Analytics,
+  AnalyticsMonth,
+  AnalyticsCategory,
 } from "./types";
 import {
   nowMx,
@@ -1464,6 +1467,102 @@ export async function getGoalsProgress(month: string): Promise<GoalsProgress> {
   });
 
   return { month, goals: out, cap_ahorro: capAhorro, amort_mensual: amortMensual };
+}
+
+/* ============================================================
+   Análisis histórico (getAnalytics)
+   ============================================================ */
+
+const SUM_IN = "SUM(CASE WHEN event_type='inflow' THEN amount_centavos ELSE 0 END)";
+const SUM_OUT = "SUM(CASE WHEN event_type='outflow' THEN amount_centavos ELSE 0 END)";
+
+export async function getAnalytics(
+  opts: { months?: number; accountId?: string } = {}
+): Promise<Analytics> {
+  const monthsBack = opts.months ?? 6;
+  const d = nowMx();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - (monthsBack - 1));
+  const from = d.toISOString().slice(0, 10);
+
+  const NO_TRASPASO = "AND COALESCE(category,'otros') <> 'traspaso'";
+  const acctEv = opts.accountId ? " AND account_id = $2" : "";
+  const acctCard = opts.accountId ? " AND account_id = $2" : "";
+  const binds: unknown[] = opts.accountId ? [from, opts.accountId] : [from];
+
+  const monthRows = await query<{ ym: string; inflow: number; outflow: number }>(
+    `SELECT to_char(event_date,'YYYY-MM') AS ym, ${SUM_IN} AS inflow, ${SUM_OUT} AS outflow
+     FROM financial_events
+     WHERE event_type IN ('inflow','outflow') AND amount_centavos IS NOT NULL
+           AND event_date >= $1${acctEv} ${NO_TRASPASO}
+     GROUP BY ym`,
+    binds
+  );
+  const catRows = await query<{ category: string; inflow: number; outflow: number }>(
+    `SELECT COALESCE(category,'otros') AS category, ${SUM_IN} AS inflow, ${SUM_OUT} AS outflow
+     FROM financial_events
+     WHERE event_type IN ('inflow','outflow') AND amount_centavos IS NOT NULL
+           AND event_date >= $1${acctEv} ${NO_TRASPASO}
+     GROUP BY category`,
+    binds
+  );
+  const cardMonthRows = await query<{ ym: string; outflow: number }>(
+    `SELECT to_char(txn_date,'YYYY-MM') AS ym, SUM(amount_centavos) AS outflow
+     FROM card_transactions
+     WHERE kind = 'charge' AND txn_date >= $1${acctCard} ${NO_TRASPASO}
+     GROUP BY ym`,
+    binds
+  );
+  const cardCatRows = await query<{ category: string; outflow: number }>(
+    `SELECT COALESCE(category,'otros') AS category, SUM(amount_centavos) AS outflow
+     FROM card_transactions
+     WHERE kind = 'charge' AND txn_date >= $1${acctCard} ${NO_TRASPASO}
+     GROUP BY category`,
+    binds
+  );
+
+  const bump = (m: Map<string, { inflow: number; outflow: number }>, k: string) => {
+    if (!m.has(k)) m.set(k, { inflow: 0, outflow: 0 });
+    return m.get(k)!;
+  };
+
+  const mMap = new Map<string, { inflow: number; outflow: number }>();
+  for (const r of monthRows) {
+    const e = bump(mMap, r.ym);
+    e.inflow += c2p(r.inflow);
+    e.outflow += c2p(r.outflow);
+  }
+  for (const r of cardMonthRows) bump(mMap, r.ym).outflow += c2p(r.outflow);
+  const months: AnalyticsMonth[] = [...mMap.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([month, v]) => ({ month, inflow: v.inflow, outflow: v.outflow, neto: v.inflow - v.outflow }));
+
+  const cMap = new Map<string, { inflow: number; outflow: number }>();
+  for (const r of catRows) {
+    const e = bump(cMap, r.category);
+    e.inflow += c2p(r.inflow);
+    e.outflow += c2p(r.outflow);
+  }
+  for (const r of cardCatRows) bump(cMap, r.category).outflow += c2p(r.outflow);
+  const categories: AnalyticsCategory[] = [...cMap.entries()]
+    .map(([category, v]) => {
+      const meta = CATEGORIA_MAP.get(category);
+      return {
+        category,
+        label: meta?.label ?? category,
+        grupo: meta?.grupo ?? "otros",
+        inflow: v.inflow,
+        outflow: v.outflow,
+      };
+    })
+    .sort((a, b) => b.inflow + b.outflow - (a.inflow + a.outflow));
+
+  return {
+    months,
+    categories,
+    total_in: months.reduce((s, m) => s + m.inflow, 0),
+    total_out: months.reduce((s, m) => s + m.outflow, 0),
+  };
 }
 
 export type AccountsOverview = {
