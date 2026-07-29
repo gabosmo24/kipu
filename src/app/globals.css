@@ -99,3 +99,62 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* ---------------------------------------------------------------------------
+   Movimiento — pulido premium. Curva de ease fuerte, entradas con stagger y
+   feedback de press. Solo transform/opacity. Respeta prefers-reduced-motion.
+--------------------------------------------------------------------------- */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes kipu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Entrada simple de una sección/tarjeta. */
+.anim-in {
+  animation: kipu-in 0.42s var(--ease-out) both;
+}
+
+/* Entrada escalonada de los hijos directos de un contenedor. */
+.stagger > * {
+  animation: kipu-in 0.42s var(--ease-out) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(6) { animation-delay: 200ms; }
+.stagger > *:nth-child(7) { animation-delay: 240ms; }
+.stagger > *:nth-child(8) { animation-delay: 280ms; }
+.stagger > *:nth-child(n + 9) { animation-delay: 300ms; }
+
+/* Feedback de press uniforme en todos los botones (regla sin capa: gana a las
+   utilidades de Tailwind, e incluye colores para no perder los hover). */
+button:not(:disabled) {
+  transition-property: transform, color, background-color, border-color, opacity, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in,
+  .stagger > * {
+    animation: none;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
+}

@@ -57,7 +57,7 @@ export default async function FinanzasPage() {
       </header>
 
       {ov.cuentas_count > 0 && (
-        <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
           <Kpi
             label="Patrimonio neto"
             value={mxn(ov.neto)}
@@ -84,7 +84,7 @@ export default async function FinanzasPage() {
               <h2 className="mb-2 text-sm font-semibold text-muted">
                 {KIND_LABEL[g.kind]}
               </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
                   <CuentaCard key={a.id} account={a} />
                 ))}
