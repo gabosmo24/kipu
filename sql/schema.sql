@@ -47,8 +47,8 @@ CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, ho
 -- 1) Cuentas financieras (débito, tarjeta de crédito, préstamo, inversión)
 CREATE TABLE IF NOT EXISTS financial_accounts (
   id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  entity                      TEXT NOT NULL CHECK (entity IN ('personal','koma','propaily','norlna','gfc')),
-  kind                        TEXT NOT NULL CHECK (kind IN ('debit','credit_card','loan','investment')),
+  entity                      TEXT NOT NULL DEFAULT 'persona',   -- frente: persona/empresa/los que agregue el usuario
+  kind                        TEXT NOT NULL CHECK (kind IN ('debit','cash','credit_card','loan','investment')),
   name                        TEXT NOT NULL,
   institution                 TEXT,
   account_mask                TEXT,
@@ -239,6 +239,7 @@ CREATE TABLE IF NOT EXISTS recurring_items (
   cadence         TEXT NOT NULL DEFAULT 'monthly' CHECK (cadence IN ('monthly','biweekly')),
   day_of_month    INTEGER CHECK (day_of_month BETWEEN 1 AND 31),
   day_of_month_2  INTEGER CHECK (day_of_month_2 BETWEEN 1 AND 31),
+  account_id      UUID REFERENCES financial_accounts(id) ON DELETE SET NULL,  -- forma de pago / cuenta destino
   active          BOOLEAN NOT NULL DEFAULT TRUE,
   notes           TEXT,
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()

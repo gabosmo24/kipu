@@ -3,8 +3,9 @@
 
 export type FinancialAccount = {
   id: string;
-  entity: "personal" | "koma" | "propaily" | "norlna" | "gfc";
-  kind: "debit" | "credit_card" | "loan" | "investment";
+  /** Frente: "persona", "empresa" o el que haya creado el usuario. */
+  entity: string;
+  kind: "debit" | "cash" | "credit_card" | "loan" | "investment";
   name: string;
   institution: string | null;
   account_mask: string | null;
@@ -358,6 +359,9 @@ export type RecurringItem = {
   cadence: "monthly" | "biweekly";
   day_of_month: number | null;
   day_of_month_2: number | null;
+  /** Forma de pago (egreso) o cuenta destino (ingreso). */
+  account_id: string | null;
+  account_name: string | null;
   active: boolean;
   notes: string | null;
 };

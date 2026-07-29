@@ -113,7 +113,7 @@ export default async function IngresosPage() {
           )}
           <span className="ml-auto">
             <BotonModal label="Nuevo recurrente" title="Nuevo ingreso recurrente" variant="outline" wide>
-              <RecurrenteForm flowFijo="inflow" />
+              <RecurrenteForm flowFijo="inflow" accounts={accounts} />
             </BotonModal>
           </span>
         </div>
@@ -131,7 +131,7 @@ export default async function IngresosPage() {
         {recurrentesIn.length > 0 && (
           <ul className="mt-2 flex flex-col gap-2">
             {recurrentesIn.map((r) => (
-              <RecurrenteItem key={r.id} item={r} />
+              <RecurrenteItem key={r.id} item={r} accounts={accounts} />
             ))}
           </ul>
         )}

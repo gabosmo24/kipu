@@ -25,6 +25,7 @@ export async function saveRecurringAction(
   const d1 = parseDay(fd.get("day_of_month"));
   const d2 = cadence === "biweekly" ? parseDay(fd.get("day_of_month_2")) : null;
   const active = String(fd.get("active") ?? "1") !== "0";
+  const accountId = String(fd.get("account_id") ?? "").trim() || null;
   const notes = String(fd.get("notes") ?? "").trim() || null;
 
   const errors: string[] = [];
@@ -39,16 +40,16 @@ export async function saveRecurringAction(
       await query(
         `UPDATE recurring_items
            SET name=$1, category=$2, flow=$3, amount_centavos=$4, cadence=$5,
-               day_of_month=$6, day_of_month_2=$7, active=$8, notes=$9
-         WHERE id=$10`,
-        [name, category, flow, centavos, cadence, d1, d2, active, notes, editId]
+               day_of_month=$6, day_of_month_2=$7, active=$8, notes=$9, account_id=$10
+         WHERE id=$11`,
+        [name, category, flow, centavos, cadence, d1, d2, active, notes, accountId, editId]
       );
     } else {
       await query(
         `INSERT INTO recurring_items
-           (name, category, flow, amount_centavos, cadence, day_of_month, day_of_month_2, active, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [name, category, flow, centavos, cadence, d1, d2, active, notes]
+           (name, category, flow, amount_centavos, cadence, day_of_month, day_of_month_2, active, notes, account_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [name, category, flow, centavos, cadence, d1, d2, active, notes, accountId]
       );
     }
   } catch (e) {
@@ -56,6 +57,9 @@ export async function saveRecurringAction(
   }
 
   revalidatePath("/finanzas/recurrentes");
+  revalidatePath("/finanzas/ingresos");
+  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/flujo");
   return { ok: true, errors: [] };
 }
 

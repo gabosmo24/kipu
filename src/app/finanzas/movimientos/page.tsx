@@ -74,7 +74,7 @@ export default async function MovimientosPage() {
           )}
           <span className="ml-auto">
             <BotonModal label="Nuevo recurrente" title="Nuevo gasto recurrente" variant="outline" wide>
-              <RecurrenteForm flowFijo="outflow" />
+              <RecurrenteForm flowFijo="outflow" accounts={accounts} />
             </BotonModal>
           </span>
         </div>
@@ -86,7 +86,7 @@ export default async function MovimientosPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {recurrentesOut.map((r) => (
-              <RecurrenteItem key={r.id} item={r} />
+              <RecurrenteItem key={r.id} item={r} accounts={accounts} />
             ))}
           </ul>
         )}

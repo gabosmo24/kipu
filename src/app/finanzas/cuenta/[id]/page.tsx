@@ -7,7 +7,7 @@ import {
   getCardTransactions,
   getInstallmentPlans,
 } from "@/lib/finanzas/queries";
-import { mxn, KIND_LABEL, ENTITY_LABEL } from "@/lib/finanzas/dominio";
+import { mxn, KIND_LABEL, ENTITY_LABEL, esLiquida } from "@/lib/finanzas/dominio";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
@@ -99,7 +99,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 async function PayForAccount({ targetId, amount }: { targetId: string; amount: number }) {
   const accounts = await getFinancialAccounts();
   const sources = accounts
-    .filter((a) => a.kind === "debit")
+    .filter((a) => esLiquida(a.kind))
     .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
   return <PagoButton targetId={targetId} defaultAmount={amount} sources={sources} />;
 }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { withTx } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { todayMx, mxn } from "@/lib/finanzas/dominio";
+import { todayMx, mxn, esLiquida } from "@/lib/finanzas/dominio";
 
 export type PayState = { ok: boolean; errors: string[] };
 
@@ -28,7 +28,7 @@ export async function payAction(
   const accounts = await getFinancialAccounts();
   const source = accounts.find((a) => a.id === sourceId);
   const target = accounts.find((a) => a.id === targetId);
-  if (!source || source.kind !== "debit")
+  if (!source || !esLiquida(source.kind))
     return { ok: false, errors: ["La cuenta origen debe ser de débito"] };
   if (!target || (target.kind !== "credit_card" && target.kind !== "loan"))
     return { ok: false, errors: ["El destino debe ser tarjeta o crédito"] };

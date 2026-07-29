@@ -9,8 +9,17 @@ import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import EditarCuentaForm from "./editar-cuenta-form";
+import type { Frente } from "./frente-select";
 
-export default function CuentaCard({ account, base = "MXN" }: { account: FinancialAccount; base?: string }) {
+export default function CuentaCard({
+  account,
+  base = "MXN",
+  frentes = [],
+}: {
+  account: FinancialAccount;
+  base?: string;
+  frentes?: Frente[];
+}) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
@@ -100,7 +109,7 @@ export default function CuentaCard({ account, base = "MXN" }: { account: Financi
         </button>
       </div>
       <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${account.name}`} wide>
-        <EditarCuentaForm account={account} onDone={() => setEditar(false)} />
+        <EditarCuentaForm account={account} frentes={frentes} onDone={() => setEditar(false)} />
       </Modal>
     </div>
   );

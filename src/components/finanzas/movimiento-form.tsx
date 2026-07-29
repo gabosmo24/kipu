@@ -8,7 +8,7 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esLiquida } from "@/lib/finanzas/dominio";
 import { useCategorias } from "./categorias-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
@@ -71,7 +71,7 @@ export default function MovimientoForm({
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
   // Solo cuentas de débito pueden recibir un cobro.
-  const cuentasCobro = accounts.filter((a) => a.kind === "debit");
+  const cuentasCobro = accounts.filter((a) => esLiquida(a.kind));
 
   return (
     <form ref={formRef} action={formAction}>

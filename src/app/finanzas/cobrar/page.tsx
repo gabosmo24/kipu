@@ -1,5 +1,5 @@
 import { getReceivables, getFinancialAccounts, getDeudores } from "@/lib/finanzas/queries";
-import { mxn } from "@/lib/finanzas/dominio";
+import { mxn, esLiquida } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
 import CobrarForm from "@/components/finanzas/cobrar-form";
 import CobrarItem from "@/components/finanzas/cobrar-item";
@@ -55,7 +55,7 @@ export default async function CobrarPage() {
     getDeudores(),
   ]);
   const sources = accounts
-    .filter((a) => a.kind === "debit")
+    .filter((a) => esLiquida(a.kind))
     .map((a) => ({ id: a.id, name: a.name }));
   const total = receivables.reduce((s, r) => s + r.amount, 0);
 

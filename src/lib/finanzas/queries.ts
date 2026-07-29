@@ -44,6 +44,9 @@ import {
   nextWeeks,
   weeksToYearEnd,
   mxn,
+  FRENTES_BASE,
+  esActivo,
+  esLiquida,
   CATEGORIA_MAP,
   type Categoria,
 } from "./dominio";
@@ -185,7 +188,7 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
   const cardDeltaMap = new Map(cardDeltas.map((d) => [d.aid, d.delta]));
 
   for (const a of accounts) {
-    if (a.kind === "debit" || a.kind === "investment") {
+    if (esActivo(a.kind)) {
       const opening = a.opening_balance ?? a.balance;
       a.balance = opening + c2p(deltaMap.get(a.id) ?? 0);
       a.derived = true;
@@ -336,16 +339,20 @@ type RecurringRow = {
   cadence: string;
   day_of_month: number | null;
   day_of_month_2: number | null;
+  account_id: string | null;
+  account_name: string | null;
   active: boolean;
   notes: string | null;
 };
 
 export async function getRecurringItems(): Promise<RecurringItem[]> {
   const rows = await query<RecurringRow>(
-    `SELECT id, name, category, flow, amount_centavos, cadence,
-            day_of_month, day_of_month_2, active, notes
-     FROM recurring_items
-     ORDER BY flow DESC, category ASC, name ASC`
+    `SELECT r.id, r.name, r.category, r.flow, r.amount_centavos, r.cadence,
+            r.day_of_month, r.day_of_month_2, r.account_id, r.active, r.notes,
+            a.name AS account_name
+     FROM recurring_items r
+     LEFT JOIN financial_accounts a ON a.id = r.account_id
+     ORDER BY r.flow DESC, r.category ASC, r.name ASC`
   );
   return rows.map((r) => ({
     id: r.id,
@@ -356,6 +363,8 @@ export async function getRecurringItems(): Promise<RecurringItem[]> {
     cadence: r.cadence as RecurringItem["cadence"],
     day_of_month: r.day_of_month,
     day_of_month_2: r.day_of_month_2,
+    account_id: r.account_id,
+    account_name: r.account_name,
     active: r.active,
     notes: r.notes,
   }));
@@ -553,7 +562,7 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
 
   items.sort((x, y) => x.date.localeCompare(y.date));
 
-  const debitMxn = accounts.filter((a) => a.kind === "debit" && a.currency === "MXN");
+  const debitMxn = accounts.filter((a) => esLiquida(a.kind) && a.currency === "MXN");
   const saldo_hoy = debitMxn.reduce((s, a) => s + (Number(a.balance) || 0), 0);
   const sources = debitMxn
     .map((a) => ({ id: a.id, name: a.name, balance: Number(a.balance) || 0 }))
@@ -642,7 +651,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
   for (const c of CATS_PRONOSTICO) catMap.set(c.key, c);
   const accounts = await getFinancialAccounts();
   const balanceHoy = accounts
-    .filter((a) => a.kind === "debit" || a.kind === "investment")
+    .filter((a) => esActivo(a.kind))
     .reduce((s, a) => s + a.balance_base, 0);
 
   const now = nowMx();
@@ -1694,6 +1703,18 @@ export async function getArchivedIncomeStreams(): Promise<
   }));
 }
 
+/** Frentes: los dos base más los que haya creado el usuario. */
+export async function getFrentes(): Promise<Array<{ key: string; label: string; propio?: boolean }>> {
+  try {
+    const rows = await query<{ key: string; label: string }>(
+      `SELECT key, label FROM frentes ORDER BY label ASC`
+    );
+    return [...FRENTES_BASE, ...rows.map((r) => ({ ...r, propio: true }))];
+  } catch {
+    return [...FRENTES_BASE];
+  }
+}
+
 /** Catálogo de deudores para autocompletar, del más usado/reciente al menos. */
 export async function getDeudores(): Promise<string[]> {
   try {
@@ -1859,7 +1880,7 @@ export async function getFinancialKpis(): Promise<FinancialKpis> {
   let ldc_usada = 0;
   for (const a of accounts) {
     const amount = a.balance_base;
-    if (a.kind === "debit" || a.kind === "investment") {
+    if (esActivo(a.kind)) {
       activos += amount;
     } else {
       pasivos += amount;
@@ -1923,7 +1944,7 @@ export async function getFinancialKpis(): Promise<FinancialKpis> {
     ldc_total,
     ldc_usada,
     ldc_pct_uso: ldc_total > 0 ? (ldc_usada / ldc_total) * 100 : 0,
-    cuentas_count: accounts.filter((a) => a.kind === "debit").length,
+    cuentas_count: accounts.filter((a) => esLiquida(a.kind)).length,
     proximos_7d_count,
     proximos_7d_total,
     ingreso_mensual_total,
@@ -1950,7 +1971,7 @@ export function accountsOverview(accounts: FinancialAccount[]): AccountsOverview
   let ldc_usada = 0;
   for (const a of accounts) {
     const bal = a.balance_base;
-    if (a.kind === "debit" || a.kind === "investment") {
+    if (esActivo(a.kind)) {
       activos += bal;
     } else {
       pasivos += bal; // deuda (saldo positivo = lo que se debe)

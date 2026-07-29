@@ -8,7 +8,8 @@ import {
   type RecurringState,
 } from "@/app/finanzas/recurrentes/actions";
 import { useCategorias } from "./categorias-context";
-import type { RecurringItem } from "@/lib/finanzas/types";
+import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
+import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
 
 const initial: RecurringState = { ok: false, errors: [] };
 const inputCls =
@@ -18,12 +19,15 @@ const labelCls = "mb-1 block text-xs font-medium text-muted";
 export default function RecurrenteForm({
   item,
   flowFijo,
+  accounts = [],
   onDone,
 }: {
   /** Si viene, el formulario edita ese recurrente. */
   item?: RecurringItem;
   /** Fija ingreso/egreso y oculta el selector. */
   flowFijo?: "outflow" | "inflow";
+  /** Cuentas para la forma de pago / cuenta destino. */
+  accounts?: FinancialAccount[];
   onDone?: () => void;
 }) {
   const [flow, setFlow] = useState<"outflow" | "inflow">(item?.flow ?? flowFijo ?? "outflow");
@@ -41,6 +45,10 @@ export default function RecurrenteForm({
   }, [state, onDone, cerrarModal]);
 
   const catalogo = useCategorias();
+  // Egreso: de dónde sale (débito, efectivo o tarjeta). Ingreso: a dónde entra.
+  const cuentas = accounts.filter((a) =>
+    flow === "inflow" ? esActivo(a.kind) : esActivo(a.kind) || a.kind === "credit_card"
+  );
   const cats = catalogo.filter(
     (c) => c.tone === (flow === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
@@ -111,6 +119,30 @@ export default function RecurrenteForm({
             </option>
           ))}
         </select>
+        {cuentas.length > 0 && (
+          <div className="col-span-2">
+            <label className={labelCls}>
+              {flow === "inflow" ? "¿A qué cuenta entra?" : "Forma de pago"}
+            </label>
+            <select
+              name="account_id"
+              defaultValue={item?.account_id ?? ""}
+              className={inputCls}
+            >
+              <option value="">Sin especificar</option>
+              {cuentas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} · {KIND_LABEL[a.kind] ?? a.kind}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-muted">
+              {flow === "inflow"
+                ? "Sirve para llevar el control de esa cuenta."
+                : "Si va en tarjeta, se refleja en el gasto de esa tarjeta."}
+            </p>
+          </div>
+        )}
         <div>
           <label className={labelCls}>Día del mes</label>
           <input

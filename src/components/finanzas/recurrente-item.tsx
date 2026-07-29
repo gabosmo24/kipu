@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Pencil, Repeat, Trash2 } from "lucide-react";
-import type { RecurringItem } from "@/lib/finanzas/types";
+import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useCategoriaMap } from "./categorias-context";
 import { deleteRecurringAction } from "@/app/finanzas/recurrentes/actions";
@@ -10,7 +10,13 @@ import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import RecurrenteForm from "./recurrente-form";
 
-export default function RecurrenteItem({ item }: { item: RecurringItem }) {
+export default function RecurrenteItem({
+  item,
+  accounts = [],
+}: {
+  item: RecurringItem;
+  accounts?: FinancialAccount[];
+}) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
@@ -35,6 +41,7 @@ export default function RecurrenteItem({ item }: { item: RecurringItem }) {
         <div className="truncate text-xs text-muted">
           {cat ? `${cat.label} · ` : ""}
           {item.cadence === "biweekly" ? "Quincenal" : "Mensual"} · {dias}
+          {item.account_name ? ` · ${item.account_name}` : ""}
         </div>
       </div>
       <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-danger"}`}>
@@ -65,7 +72,7 @@ export default function RecurrenteItem({ item }: { item: RecurringItem }) {
         <Trash2 size={15} />
       </button>
       <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${item.name}`}>
-        <RecurrenteForm item={item} onDone={() => setEditar(false)} />
+        <RecurrenteForm item={item} accounts={accounts} onDone={() => setEditar(false)} />
       </Modal>
     </li>
   );

@@ -6,6 +6,7 @@ import { updateAccountAction, type CuentaState } from "@/app/finanzas/actions";
 import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
+import FrenteSelect, { type Frente } from "./frente-select";
 
 const initial: CuentaState = { ok: false, errors: [] };
 const inputCls =
@@ -14,9 +15,11 @@ const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function EditarCuentaForm({
   account,
+  frentes = [],
   onDone,
 }: {
   account: FinancialAccount;
+  frentes?: Frente[];
   onDone?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(updateAccountAction, initial);
@@ -54,7 +57,8 @@ export default function EditarCuentaForm({
             ))}
           </select>
         </div>
-        <div className="col-span-2">
+        <FrenteSelect frentes={frentes} defaultValue={account.entity} />
+        <div>
           <label className={labelCls}>Últimos 4 dígitos (opcional)</label>
           <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={inputCls} />
         </div>

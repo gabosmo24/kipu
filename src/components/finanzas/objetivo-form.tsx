@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveGoalAction, type GoalState } from "@/app/finanzas/presupuesto/actions";
-import { GOAL_TYPE_LABEL } from "@/lib/finanzas/dominio";
+import { GOAL_TYPE_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import { useCategorias } from "./categorias-context";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
@@ -57,7 +57,7 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
           <select name="account_id" defaultValue="" className={inputCls}>
             <option value="">{isDebt ? "Toda la deuda" : "Todos los activos"}</option>
             {accounts
-              .filter((a) => (isDebt ? a.kind === "credit_card" || a.kind === "loan" : a.kind === "debit" || a.kind === "investment"))
+              .filter((a) => (isDebt ? a.kind === "credit_card" || a.kind === "loan" : esActivo(a.kind)))
               .map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}

@@ -252,17 +252,34 @@ export function mxn2(pesos: number): string {
 // Etiquetas legibles de tipo de cuenta (UI Kipu).
 export const KIND_LABEL: Record<string, string> = {
   debit: "Débito",
+  cash: "Efectivo",
   credit_card: "Tarjeta de crédito",
   loan: "Crédito / Préstamo",
   investment: "Inversión",
 };
 
+/** Cuentas de las que sale y entra dinero disponible (débito y efectivo). */
+export function esLiquida(kind: string): boolean {
+  return kind === "debit" || kind === "cash";
+}
+
+/** Cuentas que suman a tu patrimonio (líquidas + inversión). */
+export function esActivo(kind: string): boolean {
+  return esLiquida(kind) || kind === "investment";
+}
+
+// Frentes base. El usuario puede agregar los suyos ("Personalizar"), que se
+// guardan en la tabla `frentes`; estos dos siempre están.
+export const FRENTES_BASE: Array<{ key: string; label: string }> = [
+  { key: "persona", label: "Persona" },
+  { key: "empresa", label: "Empresa" },
+];
+
 export const ENTITY_LABEL: Record<string, string> = {
-  personal: "Personal",
-  koma: "Koma",
-  propaily: "Propaily",
-  norlna: "Nórlna",
-  gfc: "GFC",
+  persona: "Persona",
+  empresa: "Empresa",
+  // Alias de datos viejos, para que nada se quede sin etiqueta.
+  personal: "Persona",
 };
 
 export const INCOME_TYPE_LABEL: Record<string, string> = {

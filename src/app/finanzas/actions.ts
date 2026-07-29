@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { query, withTx } from "@/lib/db";
-import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
+import {
+  todayMx,
+  guessCategory,
+  esActivo,
+  slugCategoria,
+  FRENTES_BASE,
+} from "@/lib/finanzas/dominio";
 import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
 
 /** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
@@ -23,7 +29,7 @@ const intOrNull = (v: string | null): number | null => {
 };
 
 export async function createAccountAction(formData: FormData) {
-  const entity = String(formData.get("entity") ?? "personal");
+  const entity = String(formData.get("entity") ?? "persona");
   const kind = String(formData.get("kind") ?? "debit");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
@@ -34,7 +40,7 @@ export async function createAccountAction(formData: FormData) {
 
   // Débito/inversión: el saldo capturado fija la apertura (el saldo se deriva
   // de ahí + movimientos). Tarjeta/crédito: el saldo es la deuda actual.
-  const isAsset = kind === "debit" || kind === "investment";
+  const isAsset = esActivo(kind);
   const openingBalance = saldoCentavos;
   const openingDate = todayMx();
 
@@ -89,6 +95,45 @@ export async function restoreAccountAction(id: string) {
 /** Borra la cuenta de forma definitiva (sus movimientos quedan sin cuenta). */
 export async function deleteAccountAction(id: string) {
   await query(`DELETE FROM financial_accounts WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
+}
+
+/* ---- Frentes (persona / empresa / los que agregue el usuario) ---- */
+
+export type FrenteState = { ok: boolean; errors: string[]; key?: string };
+
+export async function guardarFrenteAction(
+  _prev: FrenteState,
+  fd: FormData
+): Promise<FrenteState> {
+  const label = String(fd.get("label") ?? "").trim();
+  const keyPrevia = String(fd.get("key") ?? "").trim();
+  if (!label) return { ok: false, errors: ["Escribe el nombre del frente"] };
+  const key = keyPrevia || slugCategoria(label);
+  if (!key) return { ok: false, errors: ["Nombre inválido"] };
+  if (!keyPrevia && FRENTES_BASE.some((f) => f.key === key))
+    return { ok: false, errors: ["Ese frente ya existe"] };
+
+  try {
+    await query(
+      `INSERT INTO frentes (key, label) VALUES ($1,$2)
+       ON CONFLICT (usuario_id, key) DO UPDATE SET label = EXCLUDED.label`,
+      [key, label]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  revalidatePath("/finanzas");
+  return { ok: true, errors: [], key };
+}
+
+/** Borra un frente propio. Las cuentas que lo usaban pasan a "Persona". */
+export async function eliminarFrenteAction(key: string) {
+  if (FRENTES_BASE.some((f) => f.key === key)) return;
+  await withTx(async (q) => {
+    await q(`UPDATE financial_accounts SET entity='persona' WHERE entity=$1`, [key]);
+    await q(`DELETE FROM frentes WHERE key=$1`, [key]);
+  });
   revalidatePath("/finanzas");
 }
 
@@ -247,7 +292,7 @@ export async function transferAction(
   const fromAcc = accs.find((a) => a.id === from);
   const toAcc = accs.find((a) => a.id === to);
   if (!fromAcc || !toAcc) return { ok: false, errors: ["Cuenta no encontrada"] };
-  const OK = ["debit", "investment"];
+  const OK = ["debit", "cash", "investment"];
   if (!OK.includes(fromAcc.kind) || !OK.includes(toAcc.kind)) {
     return { ok: false, errors: ["El traspaso es solo entre cuentas de débito/inversión"] };
   }
@@ -292,6 +337,7 @@ export async function updateAccountAction(
   const institution = String(fd.get("institution") ?? "").trim() || null;
   const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
   const account_mask = String(fd.get("account_mask") ?? "").trim() || null;
+  const entity = String(fd.get("entity") ?? "").trim() || "persona";
   // Deuda espejo: quién paga realmente esta deuda (vacío = la pagas tú).
   const mirror_holder = String(fd.get("mirror_holder") ?? "").trim() || null;
 
@@ -311,11 +357,11 @@ export async function updateAccountAction(
       `UPDATE financial_accounts
          SET name=$1, institution=$2, currency=$3, account_mask=$4, mirror_holder=$5,
              credit_limit_centavos=$6, cut_day=$7, due_day=$8,
-             next_due_date=$9, next_due_amount_centavos=$10
-       WHERE id=$11`,
+             next_due_date=$9, next_due_amount_centavos=$10, entity=$11
+       WHERE id=$12`,
       [
         name, institution, currency, account_mask, mirror_holder,
-        creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, id,
+        creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, entity, id,
       ]
     );
   } catch (e) {

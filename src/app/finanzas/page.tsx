@@ -8,6 +8,7 @@ import {
   getMonedaBase,
   getPaymentsAgenda,
   getArchivedAccounts,
+  getFrentes,
 } from "@/lib/finanzas/queries";
 import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 // Orden de despliegue de los grupos de cuentas.
 const KIND_ORDER: FinancialAccount["kind"][] = [
   "debit",
+  "cash",
   "investment",
   "credit_card",
   "loan",
@@ -49,12 +51,13 @@ function Kpi({
 }
 
 export default async function FinanzasPage() {
-  const [accounts, kpis, base, agenda, archivadas] = await Promise.all([
+  const [accounts, kpis, base, agenda, archivadas, frentes] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
     getMonedaBase(),
     getPaymentsAgenda(14),
     getArchivedAccounts(),
+    getFrentes(),
   ]);
   const proximos = agenda.items.slice(0, 4);
   const ov = accountsOverview(accounts);
@@ -91,7 +94,7 @@ export default async function FinanzasPage() {
   return (
     <div>
       <PageHead icon={Wallet} title="Cuentas" sub={ov.cuentas_count === 0 ? "Aún no tienes cuentas." : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}>
-        <NuevaCuentaForm />
+        <NuevaCuentaForm frentes={frentes} />
       </PageHead>
 
       {ov.cuentas_count > 0 && (
@@ -190,7 +193,7 @@ export default async function FinanzasPage() {
             >
               <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
-                  <CuentaCard key={a.id} account={a} base={base} />
+                  <CuentaCard key={a.id} account={a} base={base} frentes={frentes} />
                 ))}
               </div>
             </GrupoColapsable>
@@ -216,7 +219,7 @@ export default async function FinanzasPage() {
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {g.items.map((a) => (
-                      <CuentaCard key={a.id} account={a} base={base} />
+                      <CuentaCard key={a.id} account={a} base={base} frentes={frentes} />
                     ))}
                   </div>
                 </GrupoColapsable>

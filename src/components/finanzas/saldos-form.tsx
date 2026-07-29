@@ -7,7 +7,7 @@ import { KIND_LABEL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: SaldosState = { ok: false, updated: 0, skipped: 0, errors: [] };
-const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "investment", "credit_card", "loan"];
+const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "cash", "investment", "credit_card", "loan"];
 
 export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] }) {
   // Bloqueado por defecto: evita mover saldos por error. Se desbloquea con "Editar".

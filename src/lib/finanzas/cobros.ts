@@ -4,7 +4,7 @@
 
 import { query, withTx, type TxQuery } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esLiquida } from "@/lib/finanzas/dominio";
 
 export type CobroResult = { ok: boolean; errors: string[] };
 
@@ -40,8 +40,8 @@ export async function aplicarCobro(input: {
 
   const accounts = await getFinancialAccounts();
   const account = accounts.find((a) => a.id === accountId);
-  if (!account || account.kind !== "debit")
-    return { ok: false, errors: ["La cuenta destino debe ser de débito"] };
+  if (!account || !esLiquida(account.kind))
+    return { ok: false, errors: ["La cuenta destino debe ser de débito o efectivo"] };
 
   const recvRows = await query<{
     debtor_name: string;

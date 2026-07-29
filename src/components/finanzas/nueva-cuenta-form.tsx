@@ -3,17 +3,17 @@
 import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { createAccountAction } from "@/app/finanzas/actions";
-import { ENTITY_LABEL, KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
+import { KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
+import FrenteSelect, { type Frente } from "./frente-select";
 
-const KINDS = ["debit", "credit_card", "loan", "investment"] as const;
-const ENTITIES = ["personal", "koma", "propaily", "norlna", "gfc"] as const;
+const KINDS = ["debit", "cash", "credit_card", "loan", "investment"] as const;
 
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export default function NuevaCuentaForm() {
+export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number]>("debit");
   const [pending, startTransition] = useTransition();
@@ -56,23 +56,16 @@ export default function NuevaCuentaForm() {
             ))}
           </select>
         </div>
-        <div>
-          <label className={labelCls}>Frente</label>
-          <select name="entity" defaultValue="personal" className={inputCls}>
-            {ENTITIES.map((e) => (
-              <option key={e} value={e}>
-                {ENTITY_LABEL[e]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <FrenteSelect frentes={frentes} />
 
         <div className="col-span-2">
           <label className={labelCls}>Nombre</label>
           <input name="name" required placeholder="Ej. BBVA Nómina" className={inputCls} autoComplete="off" />
         </div>
         <div>
-          <label className={labelCls}>Institución (opcional)</label>
+          <label className={labelCls}>
+            {kind === "cash" ? "Dónde lo guardas (opcional)" : "Institución (opcional)"}
+          </label>
           <input name="institution" placeholder="Ej. BBVA" className={inputCls} autoComplete="off" />
         </div>
         <div>
