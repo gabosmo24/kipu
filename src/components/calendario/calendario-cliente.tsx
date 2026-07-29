@@ -311,7 +311,7 @@ function VistaMes({
               } ${sel ? "border-accent ring-1 ring-accent" : esHoy ? "ring-1 ring-accent/50" : ""}`}
             >
               <div
-                className={`mb-1 text-left text-[11px] ${
+                className={`-mt-0.5 mb-1 text-left text-[11px] leading-none ${
                   esHoy ? "font-semibold text-accent" : "text-muted"
                 }`}
               >
