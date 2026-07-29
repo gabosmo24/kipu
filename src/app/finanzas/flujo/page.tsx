@@ -1,7 +1,7 @@
 import { TrendingUp, TriangleAlert } from "lucide-react";
 import { getCashflowMatrix } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
-import FlujoSemana from "@/components/finanzas/flujo-semana";
+import FlujoMatriz from "@/components/finanzas/flujo-matriz";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +70,7 @@ export default async function FlujoPage() {
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
-        {m.weeks.map((w) => (
-          <FlujoSemana key={w.index} week={w} runway={w.index === m.runway_week_index} />
-        ))}
-      </div>
+      <FlujoMatriz matrix={m} />
     </div>
   );
 }

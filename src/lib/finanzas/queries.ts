@@ -628,7 +628,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
   const accounts = await getFinancialAccounts();
   const balanceHoy = accounts
     .filter((a) => a.kind === "debit" || a.kind === "investment")
-    .reduce((s, a) => s + Number(a.balance) * (a.fx_rate ?? 1), 0);
+    .reduce((s, a) => s + a.balance_base, 0);
 
   const now = nowMx();
   const todayIso = todayMx();
