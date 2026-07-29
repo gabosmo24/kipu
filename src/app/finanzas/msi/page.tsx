@@ -1,3 +1,4 @@
+import PageHead from "@/components/ui/page-head";
 import { CalendarClock } from "lucide-react";
 import { getInstallmentPlans } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
@@ -31,6 +32,7 @@ export default async function MsiPage() {
 
   return (
     <div className="w-full">
+      <PageHead icon={CalendarClock} title="MSI" sub="Compras a meses sin intereses." />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Deuda MSI</div>

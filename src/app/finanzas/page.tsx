@@ -1,5 +1,6 @@
+import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Wallet } from "lucide-react";
 import {
   getFinancialAccounts,
   accountsOverview,
@@ -75,14 +76,9 @@ export default async function FinanzasPage() {
 
   return (
     <div>
-      <header className="mb-6 flex items-center justify-between gap-4">
-        <p className="text-sm text-muted">
-          {ov.cuentas_count === 0
-            ? "Aún no tienes cuentas."
-            : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}
-        </p>
+      <PageHead icon={Wallet} title="Cuentas" sub={ov.cuentas_count === 0 ? "Aún no tienes cuentas." : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}>
         <NuevaCuentaForm />
-      </header>
+      </PageHead>
 
       {ov.cuentas_count > 0 && (
         <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">

@@ -3,6 +3,8 @@ import { mxn } from "@/lib/finanzas/dominio";
 import CobrarForm from "@/components/finanzas/cobrar-form";
 import CobrarItem from "@/components/finanzas/cobrar-item";
 import BotonModal from "@/components/ui/boton-modal";
+import PageHead from "@/components/ui/page-head";
+import { HandCoins } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,19 +20,9 @@ export default async function CobrarPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        {receivables.length > 0 ? (
-          <div>
-            <div className="text-xs text-muted">Total por cobrar</div>
-            <div className="font-mono text-lg font-semibold text-success">{mxn(total)}</div>
-          </div>
-        ) : (
-          <span />
-        )}
-        <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar">
-          <CobrarForm/>
-        </BotonModal>
-      </div>
+      <PageHead icon={HandCoins} title="Por cobrar" sub={receivables.length > 0 ? `Total por cobrar: ${mxn(total)}` : "Lo que te deben."}>
+        <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar"><CobrarForm/></BotonModal>
+      </PageHead>
 
       {receivables.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">

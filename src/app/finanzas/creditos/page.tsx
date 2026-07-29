@@ -1,3 +1,4 @@
+import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { getFinancialAccounts, getMonedaBase } from "@/lib/finanzas/queries";
@@ -21,6 +22,7 @@ export default async function CreditosPage() {
 
   return (
     <div className="w-full">
+      <PageHead icon={Landmark} title="Créditos" sub="Préstamos y su avance de pago." />
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">
         <div className="text-xs text-muted">Deuda en créditos</div>
         <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(deudaTotal, base)}</div>

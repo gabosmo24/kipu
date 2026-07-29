@@ -2,17 +2,47 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTransition } from "react";
-import { LogOut, UserRound } from "lucide-react";
-import { NAV_LINKS } from "@/lib/nav";
+import { useEffect, useState, useTransition } from "react";
+import { ChevronRight, LogOut, UserRound } from "lucide-react";
+import { NAV_LINKS, NAV_GROUPS, type NavLink } from "@/lib/nav";
 import { logoutAction } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
 
 type Badges = { pendientes: number; agendaHoy: number };
 
+// Módulos de primer nivel que NO son finanzas (finanzas se despliega en grupos).
+const SUELTOS = ["/", "/agenda", "/pendientes", "/calendario"];
+
 export default function Sidebar({ user, badges }: { user: Usuario; badges: Badges }) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
+  const [cerrados, setCerrados] = useState<Set<string>>(new Set());
+
+  // Estado de los grupos colapsados (persistido, como en hermes).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("kipu.sidebar.grupos");
+      // Hidratación desde localStorage al montar: caso legítimo de setState en efecto.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (raw) setCerrados(new Set(JSON.parse(raw) as string[]));
+    } catch {
+      /* noop */
+    }
+  }, []);
+
+  function toggleGrupo(id: string) {
+    setCerrados((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem("kipu.sidebar.grupos", JSON.stringify([...next]));
+      } catch {
+        /* noop */
+      }
+      return next;
+    });
+  }
 
   const iniciales = user.nombre
     .split(" ")
@@ -21,11 +51,11 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
     .join("")
     .toUpperCase();
 
-  // Dashboard siempre; los demás según los módulos activos del usuario.
   const activos = new Set(user.modulos);
-  const links = NAV_LINKS.filter(
-    (l) => l.href === "/" || activos.has(l.href.replace(/^\//, ""))
+  const sueltos = NAV_LINKS.filter(
+    (l) => SUELTOS.includes(l.href) && (l.href === "/" || activos.has(l.href.replace(/^\//, "")))
   );
+  const conFinanzas = activos.has("finanzas");
 
   const badgeDe = (href: string): number | null => {
     if (href === "/pendientes" && badges.pendientes > 0) return badges.pendientes;
@@ -33,50 +63,76 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
     return null;
   };
 
+  const esActivo = (href: string) =>
+    href === "/" ? pathname === "/" : href === "/finanzas" ? pathname === "/finanzas" : pathname === href;
+
+  const Item = ({ link, sub = false }: { link: NavLink; sub?: boolean }) => {
+    const { href, label, icon: Icon } = link;
+    const on = esActivo(href);
+    const badge = badgeDe(href);
+    return (
+      <Link
+        href={href}
+        className={`flex items-center gap-2.5 rounded-app px-3 text-sm transition-colors ${
+          sub ? "py-1.5 text-[13px]" : "py-2"
+        } ${on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+      >
+        <Icon size={sub ? 15 : 18} strokeWidth={2} />
+        <span className="flex-1 truncate">{label}</span>
+        {badge !== null && (
+          <span
+            className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold ${
+              on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
+            }`}
+          >
+            {badge}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface">
+    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface">
       <div className="px-5 py-5">
         <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent font-bold text-accent-fg">
-            K
-          </span>
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent font-bold text-accent-fg">K</span>
           <span className="text-lg font-semibold tracking-tight">Kipu</span>
         </Link>
       </div>
 
-      <nav className="flex flex-1 flex-col px-3">
-        <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-          Menú
-        </p>
+      <nav className="flex flex-1 flex-col gap-3 px-3 pb-3">
+        {/* Dashboard + módulos sueltos */}
         <div className="flex flex-col gap-0.5">
-          {links.map(({ href, label, icon: Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            const badge = badgeDe(href);
+          {sueltos.map((l) => (
+            <Item key={l.href} link={l} />
+          ))}
+        </div>
+
+        {/* Grupos de finanzas */}
+        {conFinanzas &&
+          NAV_GROUPS.map((g) => {
+            const abierto = !cerrados.has(g.id);
             return (
-              <Link
-                key={href}
-                href={href}
-                className={`flex items-center gap-3 rounded-app px-3 py-2 text-sm transition-colors ${
-                  active
-                    ? "bg-accent-soft font-medium text-accent"
-                    : "text-muted hover:bg-surface-2 hover:text-text"
-                }`}
-              >
-                <Icon size={18} strokeWidth={2} />
-                <span className="flex-1">{label}</span>
-                {badge !== null && (
-                  <span
-                    className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold ${
-                      active ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
-                    }`}
-                  >
-                    {badge}
-                  </span>
+              <div key={g.id}>
+                <button
+                  type="button"
+                  onClick={() => toggleGrupo(g.id)}
+                  className="flex w-full items-center gap-1 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text"
+                >
+                  <ChevronRight size={12} className={`transition-transform ${abierto ? "rotate-90" : ""}`} />
+                  {g.label}
+                </button>
+                {abierto && (
+                  <div className="flex flex-col gap-0.5">
+                    {g.items.map((l) => (
+                      <Item key={l.href} link={l} sub />
+                    ))}
+                  </div>
                 )}
-              </Link>
+              </div>
             );
           })}
-        </div>
       </nav>
 
       {/* Perfil + cerrar sesión */}

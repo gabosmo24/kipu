@@ -1,3 +1,5 @@
+import PageHead from "@/components/ui/page-head";
+import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { getAnalytics } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
@@ -29,6 +31,7 @@ export default async function AnalisisPage({
 
   return (
     <div className="w-full">
+      <PageHead icon={BarChart3} title="Análisis" sub="Histórico de ingresos y egresos." />
       <div className="mb-5 flex items-center justify-between">
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {[3, 6, 12].map((m) => (

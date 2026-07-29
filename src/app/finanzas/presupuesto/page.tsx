@@ -1,3 +1,5 @@
+import PageHead from "@/components/ui/page-head";
+import { PiggyBank } from "lucide-react";
 import Link from "next/link";
 import { TriangleAlert, Info } from "lucide-react";
 import {
@@ -60,6 +62,7 @@ export default async function PresupuestoPage({
 
   return (
     <div>
+      <PageHead icon={PiggyBank} title="Presupuesto" sub="Presupuesto vs pronóstico vs real, y tus objetivos." />
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {tabs.map((t) => (

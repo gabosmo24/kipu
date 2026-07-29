@@ -2,6 +2,8 @@ import { getRecurringItems } from "@/lib/finanzas/queries";
 import RecurrenteForm from "@/components/finanzas/recurrente-form";
 import RecurrenteItem from "@/components/finanzas/recurrente-item";
 import BotonModal from "@/components/ui/boton-modal";
+import PageHead from "@/components/ui/page-head";
+import { Repeat } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +12,9 @@ export default async function RecurrentesPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">Gastos e ingresos que se repiten cada mes o quincena.</p>
-        <BotonModal label="Nuevo recurrente" title="Nuevo recurrente" wide>
-          <RecurrenteForm/>
-        </BotonModal>
-      </div>
+      <PageHead icon={Repeat} title="Recurrentes" sub="Gastos e ingresos que se repiten cada mes o quincena.">
+        <BotonModal label="Nuevo recurrente" title="Nuevo recurrente" wide><RecurrenteForm/></BotonModal>
+      </PageHead>
 
       {items.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">

@@ -1,3 +1,5 @@
+import PageHead from "@/components/ui/page-head";
+import { RefreshCw } from "lucide-react";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import SaldosForm from "@/components/finanzas/saldos-form";
 
@@ -16,6 +18,7 @@ export default async function SaldosPage() {
 
   return (
     <div className="w-full">
+      <PageHead icon={RefreshCw} title="Actualizar saldos" sub="Captura el saldo real de cada cuenta." />
       <p className="mb-5 text-sm text-muted">
         Captura el saldo real de cada cuenta. En débito/inversión esto fija el
         ancla desde la que se deriva el saldo con tus movimientos.

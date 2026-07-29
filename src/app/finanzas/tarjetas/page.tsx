@@ -1,3 +1,4 @@
+import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import {
@@ -37,6 +38,7 @@ export default async function TarjetasPage() {
 
   return (
     <div className="w-full">
+      <PageHead icon={CreditCard} title="Tarjetas" sub="Tus tarjetas de crédito, uso de línea y vencimientos." />
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Deuda en tarjetas</div>

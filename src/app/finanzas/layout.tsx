@@ -1,8 +1,7 @@
-import { Wallet } from "lucide-react";
-import FinanzasTabs from "@/components/finanzas/finanzas-tabs";
 import CaptureFab from "@/components/finanzas/capture-fab";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 
+// La navegación de Finanzas vive en la barra lateral (grupos), no en pestañas.
 export default async function FinanzasLayout({
   children,
 }: {
@@ -11,10 +10,6 @@ export default async function FinanzasLayout({
   const accounts = await getFinancialAccounts();
   return (
     <div className="w-full">
-      <h1 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
-        <Wallet size={24} className="text-accent" /> Finanzas
-      </h1>
-      <FinanzasTabs />
       {children}
       <CaptureFab accounts={accounts} />
     </div>

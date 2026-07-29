@@ -1,3 +1,4 @@
+import PageHead from "@/components/ui/page-head";
 import { TrendingUp, TriangleAlert } from "lucide-react";
 import { getCashflowMatrix } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
@@ -29,10 +30,7 @@ export default async function FlujoPage() {
 
   return (
     <div className="w-full">
-      <p className="mb-4 flex items-center gap-2 text-sm text-muted">
-        <TrendingUp size={16} className="text-accent" />
-        Proyección semana a semana hasta fin de año.
-      </p>
+      <PageHead icon={TrendingUp} title="Flujo" sub="Proyección semana a semana hasta fin de año." />
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Kpi label="Saldo hoy" value={mxn(m.saldo_inicial)} tone={m.saldo_inicial >= 0 ? "text" : "danger"} />
