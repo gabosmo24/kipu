@@ -47,3 +47,6 @@ next-env.d.ts
 docs/conversaciones/*.jsonl
 docs/conversaciones/*.md
 !docs/conversaciones/README.md
+
+# respaldos que deja scripts/limpiar-datos.mjs
+backup-datos-*.json

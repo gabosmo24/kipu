@@ -1,7 +1,7 @@
 # Kipu
 
-App personal para llevar **finanzas, agenda, pendientes y calendario**. Uso
-individual (single-user).
+App para llevar **finanzas, agenda, pendientes y calendario**. Multiusuario
+(cada quien ve solo lo suyo), pensada como producto de suscripción.
 
 > **Nota Next.js 16:** esta versión trae cambios respecto a versiones previas.
 > Ante la duda sobre una API, revisa `node_modules/next/dist/docs/` antes de
@@ -22,8 +22,17 @@ Regla del proyecto: **no instalar dependencias hasta que se necesiten.**
 cp .env.example .env.local     # pon tu password de Postgres y un SESSION_SECRET
 npm run db:setup               # crea la base "kipu" y las tablas (usa pg, no psql)
 npm run db:auth                # crea usuarios + RLS y el usuario demo (gabo2495/12345)
+npm run db:migrate             # migraciones incrementales (espejo, categorías, frentes…)
 npm run db:seed                # datos demo (opcional)
 npm run dev                    # http://localhost:3000
+```
+
+Para dejar el sistema en blanco y capturar datos reales (deja respaldo JSON y
+conserva la cuenta con sus preferencias):
+
+```bash
+node scripts/limpiar-datos.mjs --dry-run   # solo cuenta qué borraría
+node scripts/limpiar-datos.mjs
 ```
 
 ## Autenticación y multiusuario
@@ -32,8 +41,9 @@ npm run dev                    # http://localhost:3000
 - **Aislamiento por usuario vía Row-Level Security de Postgres**: cada tabla de
   datos tiene `usuario_id` + policy `aislamiento`. `db.ts` (`query`/`withTx`)
   fija `app.usuario_id` desde la sesión en cada llamada, así todas las queries
-  quedan acotadas al usuario sin filtros manuales. `middleware.ts` redirige a
-  `/login` sin sesión. Perfil + cambio de contraseña en `/perfil`.
+  quedan acotadas al usuario sin filtros manuales. **`src/proxy.ts`** (en Next 16
+  el middleware se llama así) redirige a `/login` sin sesión. Perfil, avisos y
+  cambio de contraseña en `/perfil`; planes en `/planes`.
 - Requiere `SESSION_SECRET` en `.env.local` (hex de 64 chars).
 
 ## Base de datos
@@ -49,19 +59,28 @@ npm run dev                    # http://localhost:3000
 ```
 src/
 ├── app/
-│   ├── layout.tsx          shell: sidebar + main
-│   ├── page.tsx            dashboard de inicio
+│   ├── layout.tsx          shell: sidebar + main + contexto de categorías
+│   ├── page.tsx            dashboard
 │   ├── globals.css         tokens de tema (claro/oscuro) + Tailwind
-│   ├── finanzas/           módulo (placeholder)
-│   ├── agenda/             módulo (placeholder)
-│   ├── pendientes/         módulo funcional (CRUD contra Postgres)
-│   │   ├── page.tsx
-│   │   └── actions.ts      server actions
-│   └── calendario/         módulo (placeholder)
-├── components/             UI compartida (sidebar, item, placeholder)
+│   ├── proxy.ts            (en src/) guardia de sesión
+│   ├── finanzas/           cuentas, tarjetas, créditos, MSI, ingresos, egresos,
+│   │                       por cobrar, pagos, saldos, recurrentes, pronósticos,
+│   │                       flujo, presupuesto, análisis  (+ actions.ts por área)
+│   ├── agenda/  calendario/  pendientes/  proyectos/
+│   └── perfil/  planes/  login/  registro/
+├── components/
+│   ├── finanzas/           formularios y tarjetas del módulo
+│   ├── pendientes/  calendario/  auth/
+│   └── ui/                 modal, boton-modal, confirm, page-head, segmented-bar
 └── lib/
-    ├── db.ts               pool de Postgres + helper query()
-    └── nav.ts              fuente única de los módulos (sidebar + home)
+    ├── db.ts               pool de Postgres, query()/withTx() con RLS
+    ├── finanzas/
+    │   ├── dominio.ts      catálogos y helpers puros (sin BD)
+    │   ├── categorias.ts   catálogo = base + las del usuario (toca BD)
+    │   ├── queries.ts      todas las lecturas del módulo
+    │   ├── cobros.ts       núcleo del cobro de un por-cobrar
+    │   └── fx.ts           tipo de cambio (Frankfurter) con caché
+    ├── agenda.ts  tareas.ts  auth.ts  session.ts  nav.ts
 ```
 
 ## Convenciones
@@ -75,12 +94,16 @@ src/
   propónselo antes. Para verificar, prefiere typecheck/lint, curl y consultas
   directas a la BD.
 
-## Estado (v1)
-- ✅ Shell, navegación, tema claro/oscuro, dashboard.
-- ✅ **Pendientes** funcional end-to-end contra Postgres (corte vertical).
-- ⏳ Finanzas, Agenda, Calendario: placeholders, se construyen por separado.
+## Estado
+- ✅ Login, multiusuario con RLS, perfil, planes (Free/Pro/Elite) y avisos.
+- ✅ **Finanzas** completo: cuentas (débito, efectivo, inversión, tarjeta,
+  crédito) con saldos derivados y multi-divisa; movimientos; por cobrar con
+  cobros a meses; MSI; recurrentes; pronósticos; presupuesto con filas propias;
+  flujo semanal; análisis; agenda de pagos.
+- ✅ **Pendientes** (con pago que se refleja en finanzas), **Proyectos**,
+  **Agenda** y **Calendario**.
 
-## Lo que la v1 NO hace
-- Sin autenticación (uso local personal).
-- Sin despliegue a producción todavía (corre local; producción es a futuro).
-- Sin las tablas de finanzas/agenda/calendario (se agregan al construir cada módulo).
+## Lo que NO hace todavía
+- Cobro real de la suscripción: `/planes` cambia el plan sin pasarela.
+- Sin despliegue a producción (corre local).
+- De agenda-gs faltan: etiquetas, dependencias entre tareas y bloques de tiempo.
