@@ -7,6 +7,9 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/finanzas", label: "Resumen" },
   { href: "/finanzas/movimientos", label: "Movimientos" },
+  { href: "/finanzas/tarjetas", label: "Tarjetas" },
+  { href: "/finanzas/creditos", label: "Créditos" },
+  { href: "/finanzas/msi", label: "MSI" },
   { href: "/finanzas/flujo", label: "Flujo" },
   { href: "/finanzas/presupuesto", label: "Presupuesto" },
   { href: "/finanzas/analisis", label: "Análisis" },

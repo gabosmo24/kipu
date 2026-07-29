@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { CreditCard } from "lucide-react";
+import {
+  getFinancialAccounts,
+  getInstallmentPlans,
+  getMonedaBase,
+} from "@/lib/finanzas/queries";
+import { money } from "@/lib/finanzas/dominio";
+
+export const dynamic = "force-dynamic";
+
+export default async function TarjetasPage() {
+  const [accounts, plans, base] = await Promise.all([
+    getFinancialAccounts(),
+    getInstallmentPlans(),
+    getMonedaBase(),
+  ]);
+  const tarjetas = accounts.filter((a) => a.kind === "credit_card");
+  const msiPorCuenta = new Map<string, number>();
+  for (const p of plans) {
+    if (!p.account_id) continue;
+    const rem = p.installments_total - p.installments_paid;
+    if (rem > 0) msiPorCuenta.set(p.account_id, (msiPorCuenta.get(p.account_id) ?? 0) + 1);
+  }
+
+  const deudaTotal = tarjetas.reduce((s, a) => s + a.balance_base, 0);
+  const ldcTotal = tarjetas.reduce((s, a) => s + (a.credit_limit ?? 0) * a.rate_base, 0);
+  const ldcUsada = deudaTotal;
+
+  if (tarjetas.length === 0) {
+    return (
+      <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        No tienes tarjetas de crédito. Agrega una desde “Resumen → Nueva cuenta”.
+      </p>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="text-xs text-muted">Deuda en tarjetas</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(deudaTotal, base)}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="text-xs text-muted">Línea usada</div>
+          <div className="mt-1 font-mono text-lg font-semibold">
+            {ldcTotal > 0 ? `${Math.round((ldcUsada / ldcTotal) * 100)}%` : "—"}
+          </div>
+          <div className="text-[11px] text-muted">{money(ldcUsada, base)} de {money(ldcTotal, base)}</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {tarjetas.map((a) => {
+          const uso = a.credit_limit ? Math.min(1, a.balance / a.credit_limit) : null;
+          return (
+            <Link
+              key={a.id}
+              href={`/finanzas/cuenta/${a.id}`}
+              className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <CreditCard size={18} className="text-accent" />
+                  <div>
+                    <div className="font-medium">{a.name}</div>
+                    <div className="text-xs text-muted">{a.institution ?? ""}</div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-mono text-sm font-semibold text-danger">−{money(a.balance, a.currency)}</div>
+                  {a.currency !== base && <div className="text-[11px] text-muted">≈ {money(a.balance_base, base)}</div>}
+                </div>
+              </div>
+
+              {uso !== null && (
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-[11px] text-muted">
+                    <span>Uso de línea</span>
+                    <span>{Math.round(uso * 100)}%</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className={`h-full rounded-full ${uso > 0.8 ? "bg-danger" : uso > 0.5 ? "bg-warning" : "bg-accent"}`} style={{ width: `${uso * 100}%` }} />
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
+                {a.cut_day && <span>Corte día {a.cut_day}</span>}
+                {a.due_day && <span>Pago día {a.due_day}</span>}
+                {a.next_due_date && <span>Próximo: {a.next_due_date}{a.next_due_amount ? ` · ${money(a.next_due_amount, a.currency)}` : ""}</span>}
+                {(msiPorCuenta.get(a.id) ?? 0) > 0 && <span className="text-accent">{msiPorCuenta.get(a.id)} MSI activos</span>}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

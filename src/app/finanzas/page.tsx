@@ -1,8 +1,11 @@
+import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 import {
   getFinancialAccounts,
   accountsOverview,
   getFinancialKpis,
   getMonedaBase,
+  getPaymentsAgenda,
 } from "@/lib/finanzas/queries";
 import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
@@ -42,11 +45,13 @@ function Kpi({
 }
 
 export default async function FinanzasPage() {
-  const [accounts, kpis, base] = await Promise.all([
+  const [accounts, kpis, base, agenda] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
     getMonedaBase(),
+    getPaymentsAgenda(14),
   ]);
+  const proximos = agenda.items.slice(0, 4);
   const ov = accountsOverview(accounts);
   const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
   const fmt = (v: number) => money(v, base);
@@ -120,6 +125,33 @@ export default async function FinanzasPage() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {proximos.length > 0 && (
+        <section className="mb-8 rounded-xl border border-line bg-surface p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <CalendarClock size={16} className="text-accent" /> Próximos pagos (14 días)
+            </h2>
+            <Link href="/finanzas/pagos" className="text-xs text-accent">
+              Ver agenda →
+            </Link>
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {proximos.map((it) => {
+              const vencido = it.date < agenda.today;
+              return (
+                <li key={it.id} className="flex items-center gap-2 text-sm">
+                  <span className={`w-16 shrink-0 text-xs ${vencido ? "text-danger" : "text-muted"}`}>
+                    {it.date === agenda.today ? "Hoy" : it.date.slice(5)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{it.name}</span>
+                  <span className="shrink-0 font-mono text-xs font-medium">{money(it.amount, base)}</span>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
