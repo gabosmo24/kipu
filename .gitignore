@@ -42,3 +42,6 @@ next-env.d.ts
 
 # playwright test artifacts
 .playwright-mcp/
+
+# transcripts de las sesiones (pesan MB); el .md en limpio sí se puede versionar
+docs/conversaciones/*.jsonl
