@@ -65,6 +65,19 @@ export async function saveReceivableAction(
   return { ok: true, errors: [] };
 }
 
+/** Archiva un por-cobrar liquidado: sale de la vista sin borrar su historial. */
+export async function archiveReceivableAction(id: string) {
+  await query(`UPDATE receivables SET archived_at = now() WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/cobrar");
+}
+
+export async function restoreReceivableAction(id: string) {
+  await query(`UPDATE receivables SET archived_at = NULL WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/cobrar");
+}
+
 export async function deleteReceivableAction(id: string) {
   await query(`DELETE FROM receivables WHERE id = $1`, [id]);
   revalidatePath("/finanzas");

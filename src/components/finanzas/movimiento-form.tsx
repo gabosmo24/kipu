@@ -8,7 +8,7 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { mxn, todayMx, esLiquida } from "@/lib/finanzas/dominio";
+import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
@@ -17,6 +17,7 @@ import DeudorInput from "./deudor-input";
 const initial: MovimientoState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function MovimientoForm({
   accounts,
@@ -66,8 +67,8 @@ export default function MovimientoForm({
   const esEspejo = tipo === "outflow" && categoria === "espejo";
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
-  // Solo cuentas de débito pueden recibir un cobro.
-  const cuentasCobro = accounts.filter((a) => esLiquida(a.kind));
+  // Cualquier cuenta puede recibir el cobro (incluso una tarjeta: ahí baja la deuda).
+  const cuentasCobro = accounts;
 
   return (
     <form ref={formRef} action={formAction}>
@@ -102,16 +103,19 @@ export default function MovimientoForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
+          <label className={labelCls}>Concepto</label>
           <input
             name="name"
             required
             placeholder={
-              tipo === "inflow" ? "Concepto (ej. Nómina, Venta…)" : "Concepto (ej. Súper, Renta…)"
+              tipo === "inflow" ? "Ej. Nómina, Venta…" : "Ej. Súper, Renta…"
             }
             autoComplete="off"
             className={inputCls}
           />
         </div>
+        <div>
+          <label className={labelCls}>Monto</label>
         <input
           name="amount"
           type="number"
@@ -122,12 +126,24 @@ export default function MovimientoForm({
           onChange={(e) => setMonto(e.target.value)}
           className={inputCls}
         />
-        <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>Fecha</label>
+          <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+        </div>
+        <div className={esCobro ? "col-span-2" : ""}>
+          <label className={labelCls}>
+            {esCobro
+              ? "¿A qué cuenta entró?"
+              : tipo === "inflow"
+                ? "Cuenta destino"
+                : "Cuenta / forma de pago"}
+          </label>
         <select
           name="account_id"
           defaultValue=""
           required={esCobro}
-          className={`${inputCls} ${esCobro ? "col-span-2" : ""}`}
+          className={inputCls}
         >
           <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
           {(esCobro ? cuentasCobro : accounts).map((a) => (
@@ -136,15 +152,21 @@ export default function MovimientoForm({
             </option>
           ))}
         </select>
+        </div>
         {!esCobro && (
+          <div>
+            <label className={labelCls}>Categoría</label>
           <CategoriaSelect
             key={tipo}
             tone={tipo === "inflow" ? "in" : "out"}
             onChange={setCategoria}
           />
+          </div>
         )}
         {!esCobro && subOptions.length > 0 && (
-          <select name="subcategory" defaultValue="" className={`${inputCls} col-span-2`}>
+          <div className="col-span-2">
+            <label className={labelCls}>Subcategoría</label>
+          <select name="subcategory" defaultValue="" className={inputCls}>
             <option value="">Sin subcategoría</option>
             {subOptions.map((s) => (
               <option key={s.id} value={s.id}>
@@ -152,6 +174,7 @@ export default function MovimientoForm({
               </option>
             ))}
           </select>
+          </div>
         )}
 
         {/* Egreso espejo: lo pagas tú, pero te lo deben. Crea el por-cobrar. */}

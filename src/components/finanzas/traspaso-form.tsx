@@ -10,6 +10,7 @@ import type { FinancialAccount } from "@/lib/finanzas/types";
 const initial: TransferState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function TraspasoForm({
   accounts,
@@ -34,6 +35,8 @@ export default function TraspasoForm({
   return (
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-1 gap-2">
+        <div>
+          <label className={labelCls}>Cuenta origen</label>
         <select name="from_account_id" required defaultValue="" className={inputCls}>
           <option value="" disabled>
             Desde…
@@ -44,6 +47,9 @@ export default function TraspasoForm({
             </option>
           ))}
         </select>
+        </div>
+        <div>
+          <label className={labelCls}>Cuenta destino</label>
         <select name="to_account_id" required defaultValue="" className={inputCls}>
           <option value="" disabled>
             Hacia…
@@ -54,9 +60,16 @@ export default function TraspasoForm({
             </option>
           ))}
         </select>
+        </div>
         <div className="grid grid-cols-2 gap-2">
-          <input name="amount" type="number" step="0.01" placeholder="Monto" className={inputCls} />
-          <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+          <div>
+            <label className={labelCls}>Monto</label>
+            <input name="amount" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+          </div>
+          <div>
+            <label className={labelCls}>Fecha</label>
+            <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
+          </div>
         </div>
       </div>
       {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}

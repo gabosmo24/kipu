@@ -11,6 +11,7 @@ import type { Forecast } from "@/lib/finanzas/types";
 const initial: ForecastState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function PronosticoForm({
   forecast,
@@ -66,29 +67,36 @@ export default function PronosticoForm({
       )}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
+          <label className={labelCls}>Concepto</label>
           <input
             name="name"
             required
             defaultValue={forecast?.name ?? ""}
-            placeholder="Concepto estimado"
+            placeholder="Lo que esperas que pase"
             autoComplete="off"
             className={inputCls}
           />
         </div>
-        <input
-          name="amount"
-          type="number"
-          step="0.01"
-          defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
-          placeholder="Monto estimado"
-          className={inputCls}
-        />
-        <input
-          name="event_date"
-          type="date"
-          defaultValue={forecast?.event_date ?? todayMx()}
-          className={inputCls}
-        />
+        <div>
+          <label className={labelCls}>Monto estimado</label>
+          <input
+            name="amount"
+            type="number"
+            step="0.01"
+            defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
+            placeholder="0.00"
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Fecha estimada</label>
+          <input
+            name="event_date"
+            type="date"
+            defaultValue={forecast?.event_date ?? todayMx()}
+            className={inputCls}
+          />
+        </div>
       </div>
       {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
       <div className="mt-3 flex justify-end">

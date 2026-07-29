@@ -90,29 +90,36 @@ export default function RecurrenteForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
+          <label className={labelCls}>Nombre</label>
           <input
             name="name"
             required
             defaultValue={item?.name ?? ""}
-            placeholder="Nombre (ej. Internet, Renta…)"
+            placeholder="Ej. Internet, Renta…"
             autoComplete="off"
             className={inputCls}
           />
         </div>
-        <input
-          name="amount"
-          type="number"
-          step="0.01"
-          defaultValue={item ? item.amount.toFixed(2) : ""}
-          placeholder="Monto (MXN)"
-          className={inputCls}
-        />
+        <div>
+          <label className={labelCls}>Monto</label>
+          <input
+            name="amount"
+            type="number"
+            step="0.01"
+            defaultValue={item ? item.amount.toFixed(2) : ""}
+            placeholder="0.00"
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Categoría</label>
         <CategoriaSelect
           key={flow}
           tone={flow === "inflow" ? "in" : "out"}
           defaultValue={item?.category ?? ""}
           placeholder="Categoría"
         />
+        </div>
         {cuentas.length > 0 && (
           <div className="col-span-2">
             <label className={labelCls}>

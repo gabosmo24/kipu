@@ -48,6 +48,14 @@ export type Receivable = {
   installments_paid: number;
 };
 
+/** Un cobro registrado contra un por-cobrar. */
+export type CobroRegistrado = {
+  id: string;
+  date: string;
+  amount: number;
+  account_name: string | null;
+};
+
 export type InstallmentPlan = {
   id: string;
   account_id: string | null;

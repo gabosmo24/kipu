@@ -1,11 +1,19 @@
-import { getReceivables, getFinancialAccounts, getDeudores } from "@/lib/finanzas/queries";
-import { mxn, esLiquida } from "@/lib/finanzas/dominio";
+import {
+  getReceivables,
+  getReceivablesLiquidados,
+  getCobrosPorReceivable,
+  getReceivablesArchivados,
+  getFinancialAccounts,
+  getDeudores,
+} from "@/lib/finanzas/queries";
+import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
 import CobrarForm from "@/components/finanzas/cobrar-form";
 import CobrarItem from "@/components/finanzas/cobrar-item";
+import CobrarArchivados from "@/components/finanzas/cobrar-archivados";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
-import { HandCoins, Users, Briefcase } from "lucide-react";
+import { HandCoins, Users, Briefcase, CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -49,14 +57,20 @@ function porDeudor(items: Receivable[]) {
 }
 
 export default async function CobrarPage() {
-  const [receivables, accounts, deudores] = await Promise.all([
+  const [receivables, accounts, deudores, liquidados, cobros, archivados] = await Promise.all([
     getReceivables(),
     getFinancialAccounts(),
     getDeudores(),
+    getReceivablesLiquidados(),
+    getCobrosPorReceivable(),
+    getReceivablesArchivados(),
   ]);
-  const sources = accounts
-    .filter((a) => esLiquida(a.kind))
-    .map((a) => ({ id: a.id, name: a.name }));
+  // Cualquier cuenta puede recibir el cobro: también te pueden pagar directo a
+  // una tarjeta o a un crédito, y ahí baja la deuda.
+  const sources = accounts.map((a) => ({
+    id: a.id,
+    name: `${a.name} · ${KIND_LABEL[a.kind] ?? a.kind}`,
+  }));
   const total = receivables.reduce((s, r) => s + r.amount, 0);
 
   const secciones = SECCIONES.map((s) => {
@@ -76,7 +90,7 @@ export default async function CobrarPage() {
         </BotonModal>
       </PageHead>
 
-      {receivables.length === 0 ? (
+      {receivables.length === 0 && liquidados.length === 0 && archivados.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           Nadie te debe (o ya cobraste todo). Agrega uno con “Nuevo por cobrar”.
         </p>
@@ -101,7 +115,13 @@ export default async function CobrarPage() {
                     </div>
                     <ul className="flex flex-col gap-2 stagger">
                       {g.lista.map((r) => (
-                        <CobrarItem key={r.id} receivable={r} sources={sources} deudores={deudores} />
+                        <CobrarItem
+                          key={r.id}
+                          receivable={r}
+                          sources={sources}
+                          deudores={deudores}
+                          cobros={cobros.get(r.id) ?? []}
+                        />
                       ))}
                     </ul>
                   </div>
@@ -109,6 +129,32 @@ export default async function CobrarPage() {
               </div>
             </section>
           ))}
+
+          {liquidados.length > 0 && (
+            <section>
+              <div className="mb-2 flex items-baseline gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-semibold">
+                  <CheckCircle2 size={15} className="text-success" /> Liquidados
+                </h2>
+                <span className="text-[11px] text-muted">
+                  Ya te pagaron todo. Archívalos para guardarlos o elimínalos.
+                </span>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {liquidados.map((r) => (
+                  <CobrarItem
+                    key={r.id}
+                    receivable={r}
+                    sources={sources}
+                    deudores={deudores}
+                    cobros={cobros.get(r.id) ?? []}
+                    liquidado
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+          {archivados.length > 0 && <CobrarArchivados items={archivados} />}
         </div>
       )}
     </div>

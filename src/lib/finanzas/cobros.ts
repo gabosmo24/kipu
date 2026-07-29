@@ -4,7 +4,7 @@
 
 import { query, withTx, type TxQuery } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { mxn, todayMx, esLiquida } from "@/lib/finanzas/dominio";
+import { mxn, todayMx } from "@/lib/finanzas/dominio";
 
 export type CobroResult = { ok: boolean; errors: string[] };
 
@@ -40,8 +40,7 @@ export async function aplicarCobro(input: {
 
   const accounts = await getFinancialAccounts();
   const account = accounts.find((a) => a.id === accountId);
-  if (!account || !esLiquida(account.kind))
-    return { ok: false, errors: ["La cuenta destino debe ser de débito o efectivo"] };
+  if (!account) return { ok: false, errors: ["Cuenta destino no encontrada"] };
 
   const recvRows = await query<{
     debtor_name: string;
@@ -82,6 +81,24 @@ export async function aplicarCobro(input: {
          VALUES ($1,'inflow',$2,$3,$4,$5,false,'confirmed',$6,$7::jsonb)`,
         [date, nombre, centavos, accountId, receivableId, category, meta]
       );
+
+      // Si te pagan directo a una tarjeta o a un crédito, además de contarlo
+      // como ingreso hay que bajar esa deuda.
+      if (account.kind === "credit_card") {
+        await q(
+          `INSERT INTO card_transactions
+             (account_id, txn_date, kind, amount_centavos, category, merchant, metadata)
+           VALUES ($1,$2,'payment',$3,'creditos',$4,$5::jsonb)`,
+          [accountId, date, centavos, nombre, meta]
+        );
+      } else if (account.kind === "loan") {
+        await q(
+          `UPDATE financial_accounts
+             SET balance_centavos = GREATEST(0, balance_centavos - $1), balance_as_of = $2
+           WHERE id = $3`,
+          [centavos, date, accountId]
+        );
+      }
       if (full) {
         await q(
           `UPDATE receivables

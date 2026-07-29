@@ -9,6 +9,7 @@ import type { FinancialAccount } from "@/lib/finanzas/types";
 const initial: GoalState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[] }) {
   const [type, setType] = useState("ahorro");
@@ -27,8 +28,11 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
     <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <input name="name" required placeholder="Nombre (ej. Fondo de emergencia)" autoComplete="off" className={inputCls} />
+          <label className={labelCls}>Nombre</label>
+          <input name="name" required placeholder="Ej. Fondo de emergencia" autoComplete="off" className={inputCls} />
         </div>
+        <div>
+          <label className={labelCls}>Tipo de objetivo</label>
         <select name="goal_type" value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
           {Object.entries(GOAL_TYPE_LABEL).map(([k, label]) => (
             <option key={k} value={k}>
@@ -36,15 +40,15 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
             </option>
           ))}
         </select>
-        <input
-          name="target"
-          type="number"
-          step="0.01"
-          placeholder={isDebt ? "Meta (opcional)" : "Monto objetivo (MXN)"}
-          className={inputCls}
-        />
+        </div>
+        <div>
+          <label className={labelCls}>{isDebt ? "Meta (opcional)" : "Monto objetivo"}</label>
+          <input name="target" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+        </div>
 
         {isReduce ? (
+          <div className="col-span-2">
+            <label className={labelCls}>Categoría a reducir</label>
           <select name="category" defaultValue="" className={inputCls}>
             <option value="">Categoría a reducir</option>
             {outCats.map((c) => (
@@ -53,7 +57,10 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
               </option>
             ))}
           </select>
+          </div>
         ) : (
+          <div className="col-span-2">
+            <label className={labelCls}>¿Sobre qué cuenta?</label>
           <select name="account_id" defaultValue="" className={inputCls}>
             <option value="">{isDebt ? "Toda la deuda" : "Todos los activos"}</option>
             {accounts
@@ -64,9 +71,10 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
                 </option>
               ))}
           </select>
+          </div>
         )}
         <div className="col-span-2">
-          <label className="mb-1 block text-xs text-muted">Fecha objetivo (opcional)</label>
+          <label className={labelCls}>Fecha objetivo (opcional)</label>
           <input name="target_date" type="date" className={inputCls} />
         </div>
       </div>

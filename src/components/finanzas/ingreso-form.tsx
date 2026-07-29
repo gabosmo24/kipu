@@ -9,6 +9,7 @@ import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 const initial: IngresoState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(saveIncomeAction, initial);
@@ -27,18 +28,26 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <input name="name" required placeholder="Nombre (ej. Nómina, Koma…)" autoComplete="off" className={inputCls} />
+          <label className={labelCls}>Nombre</label>
+          <input name="name" required placeholder="Ej. Nómina, Consultoría…" autoComplete="off" className={inputCls} />
         </div>
-        <input name="amount_monthly" type="number" step="0.01" placeholder="Mensual (MXN)" className={inputCls} />
-        <select name="income_type" defaultValue="fixed" className={inputCls}>
-          {Object.entries(INCOME_TYPE_LABEL).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div>
+          <label className={labelCls}>Monto mensual</label>
+          <input name="amount_monthly" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>Tipo</label>
+          <select name="income_type" defaultValue="fixed" className={inputCls}>
+            {Object.entries(INCOME_TYPE_LABEL).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="col-span-2">
-          <input name="source" placeholder="Fuente (opcional)" autoComplete="off" className={inputCls} />
+          <label className={labelCls}>Quién te paga (opcional)</label>
+          <input name="source" placeholder="Ej. GFC" autoComplete="off" className={inputCls} />
         </div>
       </div>
 

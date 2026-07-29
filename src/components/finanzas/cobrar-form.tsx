@@ -54,13 +54,18 @@ export default function CobrarForm({
         </>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <DeudorInput
-          name="debtor_name"
-          required
-          deudores={deudores}
-          defaultValue={receivable?.debtor_name ?? ""}
-          className={inputCls}
-        />
+        <div>
+          <label className={labelCls}>¿Quién te debe?</label>
+          <DeudorInput
+            name="debtor_name"
+            required
+            deudores={deudores}
+            defaultValue={receivable?.debtor_name ?? ""}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{editar ? "Restante" : "Monto"}</label>
         <input
           name="amount"
           type="number"
@@ -70,7 +75,9 @@ export default function CobrarForm({
           onChange={(e) => setMonto(e.target.value)}
           className={inputCls}
         />
+        </div>
         <div className="col-span-2">
+          <label className={labelCls}>Concepto</label>
           <input
             name="concept"
             required

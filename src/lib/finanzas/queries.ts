@@ -28,6 +28,7 @@ import type {
   AnalyticsMonth,
   AnalyticsCategory,
   Receivable,
+  CobroRegistrado,
   CardTransaction,
   Forecast,
   FinancialKpis,
@@ -669,7 +670,7 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
      JOIN financial_accounts a ON a.id = e.account_id
      WHERE e.status = 'confirmed' AND e.is_forecast = false AND e.is_recurring = false
            AND e.event_type IN ('inflow','outflow') AND e.amount_centavos IS NOT NULL
-           AND (a.kind = 'debit' OR a.kind = 'investment')
+           AND a.kind IN ('debit','cash','investment')
            AND COALESCE(e.category,'otros') <> 'traspaso'
            AND e.event_date >= $1 AND e.event_date <= $2`,
     [firstMonday, lastSunday]
@@ -1701,6 +1702,108 @@ export async function getArchivedIncomeStreams(): Promise<
     amount_monthly: c2pn(r.amount_monthly_centavos),
     archived_at: r.archived_at,
   }));
+}
+
+/** Por-cobrar ya liquidados (para verlos, archivarlos o borrarlos). */
+export async function getReceivablesLiquidados(): Promise<Receivable[]> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+    receivable_type: string;
+    status: string;
+    due_date: string | null;
+    notes: string | null;
+    installments_total: number | null;
+    installments_paid: number;
+  }>(
+    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes,
+            installments_total, installments_paid
+     FROM receivables
+     WHERE archived_at IS NULL AND status = 'collected'
+     ORDER BY collected_at DESC NULLS LAST`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    debtor_name: r.debtor_name,
+    concept: r.concept,
+    amount: c2p(r.amount_centavos),
+    receivable_type: r.receivable_type as Receivable["receivable_type"],
+    status: r.status as Receivable["status"],
+    due_date: r.due_date,
+    notes: r.notes,
+    installments_total: r.installments_total,
+    installments_paid: r.installments_paid ?? 0,
+  }));
+}
+
+/** Por-cobrar archivados (para consultarlos o restaurarlos). */
+export async function getReceivablesArchivados(): Promise<
+  Array<Receivable & { archived_at: string }>
+> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+    receivable_type: string;
+    status: string;
+    due_date: string | null;
+    notes: string | null;
+    installments_total: number | null;
+    installments_paid: number;
+    archived_at: string;
+  }>(
+    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes,
+            installments_total, installments_paid,
+            to_char(archived_at, 'YYYY-MM-DD') AS archived_at
+     FROM receivables
+     WHERE archived_at IS NOT NULL
+     ORDER BY archived_at DESC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    debtor_name: r.debtor_name,
+    concept: r.concept,
+    amount: c2p(r.amount_centavos),
+    receivable_type: r.receivable_type as Receivable["receivable_type"],
+    status: r.status as Receivable["status"],
+    due_date: r.due_date,
+    notes: r.notes,
+    installments_total: r.installments_total,
+    installments_paid: r.installments_paid ?? 0,
+    archived_at: r.archived_at,
+  }));
+}
+
+/** Cobros registrados, agrupados por por-cobrar. */
+export async function getCobrosPorReceivable(): Promise<Map<string, CobroRegistrado[]>> {
+  const rows = await query<{
+    receivable_id: string;
+    id: string;
+    event_date: string;
+    amount_centavos: number;
+    account_name: string | null;
+  }>(
+    `SELECT e.receivable_id, e.id, e.event_date, e.amount_centavos, a.name AS account_name
+     FROM financial_events e
+     LEFT JOIN financial_accounts a ON a.id = e.account_id
+     WHERE e.receivable_id IS NOT NULL AND e.event_type = 'inflow'
+     ORDER BY e.event_date ASC, e.created_at ASC`
+  );
+  const map = new Map<string, CobroRegistrado[]>();
+  for (const r of rows) {
+    const lista = map.get(r.receivable_id) ?? [];
+    lista.push({
+      id: r.id,
+      date: r.event_date,
+      amount: c2p(r.amount_centavos),
+      account_name: r.account_name,
+    });
+    map.set(r.receivable_id, lista);
+  }
+  return map;
 }
 
 /** Frentes: los dos base más los que haya creado el usuario. */
