@@ -5,7 +5,16 @@ import crypto from "node:crypto";
 const COOKIE = "kipu_sesion";
 
 function secret(): string {
-  return process.env.SESSION_SECRET || "dev-inseguro-cambiar-en-produccion";
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 32) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "SESSION_SECRET no configurado (o muy corto). Requerido en producción."
+      );
+    }
+    return "dev-inseguro-solo-para-desarrollo-local-cambiar";
+  }
+  return s;
 }
 
 function sign(uid: string): string {
