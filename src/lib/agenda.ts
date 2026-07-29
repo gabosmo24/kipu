@@ -15,22 +15,28 @@ export type AgendaEvento = {
   repetir_tipo: "no" | "diario" | "semanal" | "mensual" | "anual";
   repetir_cada: number;
   repetir_dias: number[] | null;
+  proyecto_id: string | null;
+  proyecto_nombre: string | null;
+  proyecto_color: string | null;
   notas: string | null;
 };
 
-// Columnas de la agenda tal como las consumen los componentes.
-const CAMPOS = `id, titulo, tipo, color, fecha,
-            to_char(hora,'HH24:MI') AS hora,
-            to_char(hora_fin,'HH24:MI') AS hora_fin,
-            todo_el_dia, lugar, alerta_minutos,
-            repetir_tipo, repetir_cada, repetir_dias, notas`;
+// Columnas de la agenda tal como las consumen los componentes. El proyecto se
+// trae con su nombre y color para poder etiquetarlo sin otra consulta.
+const CAMPOS = `e.id, e.titulo, e.tipo, e.color, e.fecha,
+            to_char(e.hora,'HH24:MI') AS hora,
+            to_char(e.hora_fin,'HH24:MI') AS hora_fin,
+            e.todo_el_dia, e.lugar, e.alerta_minutos,
+            e.repetir_tipo, e.repetir_cada, e.repetir_dias, e.notas,
+            e.proyecto_id, p.nombre AS proyecto_nombre, p.color AS proyecto_color`;
+const DESDE = `FROM agenda_eventos e LEFT JOIN proyectos p ON p.id = e.proyecto_id`;
 
 export async function getProximosEventos(): Promise<AgendaEvento[]> {
   return query<AgendaEvento>(
     `SELECT ${CAMPOS}
-     FROM agenda_eventos
-     WHERE fecha >= $1
-     ORDER BY fecha ASC, hora ASC NULLS FIRST`,
+     ${DESDE}
+     WHERE e.fecha >= $1
+     ORDER BY e.fecha ASC, e.hora ASC NULLS FIRST`,
     [todayMx()]
   );
 }
@@ -38,10 +44,21 @@ export async function getProximosEventos(): Promise<AgendaEvento[]> {
 export async function getEventosDelMes(ym: string): Promise<AgendaEvento[]> {
   return query<AgendaEvento>(
     `SELECT ${CAMPOS}
-     FROM agenda_eventos
-     WHERE to_char(fecha,'YYYY-MM') = $1
-     ORDER BY fecha ASC, hora ASC NULLS FIRST`,
+     ${DESDE}
+     WHERE to_char(e.fecha,'YYYY-MM') = $1
+     ORDER BY e.fecha ASC, e.hora ASC NULLS FIRST`,
     [ym]
+  );
+}
+
+/** Agenda (eventos y recordatorios) de un proyecto, de hoy en adelante. */
+export async function getAgendaDeProyecto(proyectoId: string): Promise<AgendaEvento[]> {
+  return query<AgendaEvento>(
+    `SELECT ${CAMPOS}
+     ${DESDE}
+     WHERE e.proyecto_id = $1
+     ORDER BY e.fecha ASC, e.hora ASC NULLS FIRST`,
+    [proyectoId]
   );
 }
 
@@ -61,7 +78,7 @@ async function calendarItems(likeParam: string, fmt: string): Promise<CalendarIt
   const [eventos, fin] = await Promise.all([
     query<AgendaEvento>(
       `SELECT ${CAMPOS}
-       FROM agenda_eventos WHERE to_char(fecha,$1) = $2 ORDER BY fecha ASC, hora ASC NULLS FIRST`,
+       ${DESDE} WHERE to_char(e.fecha,$1) = $2 ORDER BY e.fecha ASC, e.hora ASC NULLS FIRST`,
       [fmt, likeParam]
     ),
     query<{ event_date: string; event_type: string; name: string; amount_centavos: number | null }>(

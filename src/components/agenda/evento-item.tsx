@@ -59,6 +59,15 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
               <Clock size={12} /> {horario}
             </span>
           )}
+          {evento.proyecto_nombre && (
+            <span className="flex items-center gap-1">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: evento.proyecto_color ?? "var(--accent)" }}
+              />
+              {evento.proyecto_nombre}
+            </span>
+          )}
           {evento.lugar && (
             <span className="flex items-center gap-1">
               <MapPin size={12} /> {evento.lugar}

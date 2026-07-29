@@ -15,6 +15,7 @@ import {
   type RepetirTipo,
 } from "@/lib/agenda-ui";
 import type { AgendaEvento } from "@/lib/agenda";
+import { useProyectosAgenda } from "./proyectos-context";
 import { useModalClose } from "@/components/ui/modal";
 
 const initial: EventoState = { ok: false, errors: [] };
@@ -29,6 +30,7 @@ export default function AgendarForm({
   evento,
   tipoInicial = "evento",
   fechaInicial,
+  proyectoId,
   onDone,
 }: {
   /** Si viene, se edita ese registro. */
@@ -36,6 +38,8 @@ export default function AgendarForm({
   tipoInicial?: "evento" | "recordatorio";
   /** Día preseleccionado (ej. el que está abierto en el calendario). */
   fechaInicial?: string;
+  /** Proyecto preseleccionado (ej. al agendar desde su tarjeta). */
+  proyectoId?: string;
   onDone?: () => void;
 }) {
   const editar = !!evento;
@@ -78,6 +82,7 @@ export default function AgendarForm({
   }, [state, editar, onDone, cerrarModal]);
 
   const esEvento = tipo === "evento";
+  const proyectos = useProyectosAgenda();
   const unidad = REPETIR.find((r) => r.key === repetir)?.unidad ?? "";
 
   function toggleDia(n: number) {
@@ -230,6 +235,27 @@ export default function AgendarForm({
               autoComplete="off"
               className={inputCls}
             />
+          </div>
+        )}
+
+        {proyectos.length > 0 && (
+          <div className="col-span-2">
+            <label className={labelCls}>Proyecto</label>
+            <select
+              name="proyecto_id"
+              defaultValue={evento?.proyecto_id ?? proyectoId ?? ""}
+              className={inputCls}
+            >
+              <option value="">Sin proyecto</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-muted">
+              Si lo ligas a un proyecto, aparecerá en su agenda.
+            </p>
           </div>
         )}
 

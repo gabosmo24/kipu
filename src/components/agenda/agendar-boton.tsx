@@ -9,10 +9,13 @@ import AgendarForm from "./agendar-form";
 export default function AgendarBoton({
   label = "Agenda algo",
   variant = "button",
+  proyectoId,
 }: {
   label?: string;
   /** "button" = botón delineado; "link" = texto discreto. */
   variant?: "button" | "link";
+  /** Deja el proyecto preseleccionado (desde la tarjeta del proyecto). */
+  proyectoId?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
 
@@ -37,7 +40,7 @@ export default function AgendarBoton({
         icon="agenda"
         wide
       >
-        <AgendarForm onDone={() => setAbierto(false)} />
+        <AgendarForm proyectoId={proyectoId} onDone={() => setAbierto(false)} />
       </Modal>
     </>
   );

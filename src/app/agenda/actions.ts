@@ -13,6 +13,7 @@ const HORA = /^\d{2}:\d{2}$/;
 function revalidar() {
   revalidatePath("/agenda");
   revalidatePath("/calendario");
+  revalidatePath("/proyectos");
   revalidatePath("/", "layout"); // el badge de la barra lateral
 }
 
@@ -40,6 +41,8 @@ export async function guardarAgendaAction(
   // Ubicación y notas son solo de evento.
   const lugar = esRecordatorio ? null : String(fd.get("lugar") ?? "").trim() || null;
   const notas = esRecordatorio ? null : String(fd.get("notas") ?? "").trim() || null;
+
+  const proyectoId = String(fd.get("proyecto_id") ?? "").trim() || null;
 
   const alertaRaw = String(fd.get("alerta_minutos") ?? "").trim();
   const alerta = alertaRaw === "" ? null : Math.max(0, Math.trunc(Number(alertaRaw) || 0));
@@ -79,6 +82,7 @@ export async function guardarAgendaAction(
     repetirCada,
     repetirDias,
     notas,
+    proyectoId,
   ];
 
   try {
@@ -87,16 +91,16 @@ export async function guardarAgendaAction(
         `UPDATE agenda_eventos
             SET titulo=$1, tipo=$2, color=$3, fecha=$4, hora=$5, hora_fin=$6,
                 todo_el_dia=$7, lugar=$8, alerta_minutos=$9, repetir_tipo=$10,
-                repetir_cada=$11, repetir_dias=$12, notas=$13
-          WHERE id=$14`,
+                repetir_cada=$11, repetir_dias=$12, notas=$13, proyecto_id=$14
+          WHERE id=$15`,
         [...valores, Number(editId)]
       );
     } else {
       await query(
         `INSERT INTO agenda_eventos
            (titulo, tipo, color, fecha, hora, hora_fin, todo_el_dia, lugar,
-            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, notas)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, notas, proyecto_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
         valores
       );
     }

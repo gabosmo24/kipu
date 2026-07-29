@@ -8,6 +8,11 @@ import { query } from "@/lib/db";
 import { CATEGORIAS, todayMx } from "@/lib/finanzas/dominio";
 import { getCategorias } from "@/lib/finanzas/categorias";
 import { CategoriasProvider } from "@/components/finanzas/categorias-context";
+import { getProyectos } from "@/lib/tareas";
+import {
+  ProyectosProvider,
+  type ProyectoOpcion,
+} from "@/components/agenda/proyectos-context";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -34,8 +39,18 @@ export default async function RootLayout({
   // Micro-información contextual para la barra lateral (consultas ligeras).
   let badges = { pendientes: 0, agendaHoy: 0 };
   let categorias = CATEGORIAS;
+  let proyectos: ProyectoOpcion[] = [];
   if (user) {
     categorias = await getCategorias();
+    try {
+      proyectos = (await getProyectos()).map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        color: p.color,
+      }));
+    } catch {
+      // sin proyectos → el selector queda vacío
+    }
     try {
       const [t, a] = await Promise.all([
         query<{ n: number }>(
@@ -57,12 +72,14 @@ export default async function RootLayout({
         {user ? (
           <ConfirmProvider>
             <CategoriasProvider categorias={categorias}>
+              <ProyectosProvider proyectos={proyectos}>
               <div className="flex min-h-screen">
                 <Sidebar user={user} badges={badges} />
                 <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
                   {children}
                 </main>
               </div>
+              </ProyectosProvider>
             </CategoriasProvider>
           </ConfirmProvider>
         ) : (
