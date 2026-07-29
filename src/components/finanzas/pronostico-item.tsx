@@ -33,6 +33,7 @@ export default function PronosticoItem({
   const esIngreso = forecast.event_type === "inflow";
   const marcarLabel = esIngreso ? "Marcar como ingreso" : "Marcar como egreso";
   const [mode, setMode] = useState<"none" | "real" | "link">("none");
+  const [desvincular, setDesvincular] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, registering] = useActionState(registerActualAction, initial);
   const confirmar = useConfirm();
@@ -66,7 +67,7 @@ export default function PronosticoItem({
             </div>
             <button
               type="button"
-              onClick={() => forecast.actual_id && startTransition(() => unlinkActualAction(forecast.actual_id!))}
+              onClick={() => setDesvincular(true)}
               className="text-muted transition-colors hover:text-warning"
               aria-label="Desvincular"
               title="Desvincular real"
@@ -110,6 +111,49 @@ export default function PronosticoItem({
           <Trash2 size={15} />
         </button>
       </div>
+
+      <Modal
+        open={desvincular && linked}
+        onClose={() => setDesvincular(false)}
+        title="Desvincular el movimiento"
+      >
+        <p className="text-sm text-muted">
+          Este pronóstico está ligado a un movimiento ya registrado. ¿Qué hago con él?
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              startTransition(async () => {
+                await unlinkActualAction(forecast.actual_id!, true);
+                setDesvincular(false);
+              })
+            }
+            className="rounded-app border border-danger px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/5"
+          >
+            Desvincular y borrar el movimiento
+            <span className="mt-0.5 block text-[11px] font-normal opacity-80">
+              El pronóstico vuelve a quedar pendiente, sin rastro en tus movimientos.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              startTransition(async () => {
+                await unlinkActualAction(forecast.actual_id!);
+                setDesvincular(false);
+              })
+            }
+            className="rounded-app border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-accent"
+          >
+            Solo desvincular
+            <span className="mt-0.5 block text-[11px] font-normal text-muted">
+              El movimiento se queda registrado; si vuelves a marcar el pronóstico se
+              reutiliza ese mismo, no se duplica.
+            </span>
+          </button>
+        </div>
+      </Modal>
 
       <Modal
         open={mode === "real" && !linked}

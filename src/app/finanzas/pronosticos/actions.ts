@@ -66,12 +66,35 @@ export async function registerActualAction(
   const fc = fcRows[0];
   if (!fc) return { ok: false, errors: ["Pronóstico no encontrado"] };
 
-  await query(
-    `INSERT INTO financial_events
-       (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, forecast_id, category, metadata)
-     VALUES ($1,$2,$3,$4,$5,false,'confirmed',$6,$7,'{"source":"forecast_actual"}'::jsonb)`,
-    [date, fc.event_type, fc.name, centavos, accountId, forecastId, fc.category]
+  // Si este pronóstico ya había generado un movimiento y sólo se desvinculó,
+  // se reutiliza en vez de crear otro: así marcar/desvincular no duplica.
+  const huerfano = await query<{ id: string }>(
+    `SELECT id FROM financial_events
+     WHERE is_forecast = false AND forecast_id IS NULL
+           AND (metadata->>'forecast_origin' = $1
+                OR (name = $2 AND event_type = $3 AND metadata->>'source' = 'forecast_actual'))
+     ORDER BY event_date DESC
+     LIMIT 1`,
+    [forecastId, fc.name, fc.event_type]
   );
+
+  if (huerfano[0]) {
+    await query(
+      `UPDATE financial_events
+         SET event_date=$1, amount_centavos=$2, account_id=$3, forecast_id=$4,
+             status='confirmed'
+       WHERE id=$5`,
+      [date, centavos, accountId, forecastId, huerfano[0].id]
+    );
+  } else {
+    await query(
+      `INSERT INTO financial_events
+         (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, forecast_id, category, metadata)
+       VALUES ($1,$2,$3,$4,$5,false,'confirmed',$6,$7,
+               jsonb_build_object('source','forecast_actual','forecast_origin',$8::text))`,
+      [date, fc.event_type, fc.name, centavos, accountId, forecastId, fc.category, forecastId]
+    );
+  }
   revalidate();
   return { ok: true, errors: [] };
 }
@@ -87,7 +110,13 @@ export async function linkActualAction(forecastId: string, eventId: string) {
   revalidate();
 }
 
-export async function unlinkActualAction(eventId: string) {
-  await query(`UPDATE financial_events SET forecast_id = NULL WHERE id = $1`, [eventId]);
+/** Desvincula el real de su pronóstico. Con `borrar`, además elimina el
+ *  movimiento, para dejar el pronóstico como si nunca se hubiera registrado. */
+export async function unlinkActualAction(eventId: string, borrar = false) {
+  if (borrar) {
+    await query(`DELETE FROM financial_events WHERE id = $1 AND is_forecast = false`, [eventId]);
+  } else {
+    await query(`UPDATE financial_events SET forecast_id = NULL WHERE id = $1`, [eventId]);
+  }
   revalidate();
 }
