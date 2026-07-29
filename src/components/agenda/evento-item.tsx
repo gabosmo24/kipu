@@ -4,9 +4,11 @@ import { useTransition } from "react";
 import { Clock, MapPin, Trash2 } from "lucide-react";
 import type { AgendaEvento } from "@/lib/agenda";
 import { borrarEventoAction } from "@/app/agenda/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function EventoItem({ evento }: { evento: AgendaEvento }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
 
   return (
     <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
@@ -27,7 +29,14 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       </div>
       <button
         type="button"
-        onClick={() => startTransition(() => borrarEventoAction(evento.id))}
+        onClick={() =>
+          confirmar({
+            mensaje: `¿Borrar "${evento.titulo}" de tu agenda?`,
+            peligro: true,
+            confirmLabel: "Borrar",
+            onConfirm: () => startTransition(() => borrarEventoAction(evento.id)),
+          })
+        }
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar"
       >

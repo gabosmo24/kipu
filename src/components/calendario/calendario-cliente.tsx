@@ -1,0 +1,379 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+} from "lucide-react";
+import type { CalendarItem } from "@/lib/agenda";
+import { mxn } from "@/lib/finanzas/dominio";
+
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const DOW = ["L", "M", "M", "J", "V", "S", "D"];
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+type Vista = "mes" | "dia" | "lista" | "anio";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const chipCls = (k: CalendarItem["kind"]) =>
+  k === "evento" ? "bg-accent-soft text-accent" : k === "inflow" ? "bg-success/10 text-success" : "bg-danger/10 text-danger";
+
+export default function CalendarioCliente({
+  items,
+  anio,
+  hoy,
+}: {
+  items: CalendarItem[];
+  anio: number;
+  hoy: string;
+}) {
+  const router = useRouter();
+  const hoyAnio = Number(hoy.slice(0, 4));
+  const hoyMes = Number(hoy.slice(5, 7)) - 1;
+  const [vista, setVista] = useState<Vista>("mes");
+  const [mes, setMes] = useState<number>(anio === hoyAnio ? hoyMes : 0);
+  const [diaSel, setDiaSel] = useState<string | null>(anio === hoyAnio ? hoy : null);
+
+  const byDay = useMemo(() => {
+    const m = new Map<string, CalendarItem[]>();
+    for (const it of items) {
+      if (!m.has(it.date)) m.set(it.date, []);
+      m.get(it.date)!.push(it);
+    }
+    return m;
+  }, [items]);
+
+  function irAnio(delta: number) {
+    router.push(`/calendario?anio=${anio + delta}`);
+  }
+  function irHoy() {
+    if (anio !== hoyAnio) {
+      router.push(`/calendario?anio=${hoyAnio}`);
+      return;
+    }
+    setMes(hoyMes);
+    setDiaSel(hoy);
+    setVista("mes");
+  }
+
+  return (
+    <div>
+      {/* Controles */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+          {(["dia", "mes", "anio", "lista"] as Vista[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setVista(v)}
+              className={`rounded-[6px] px-3 py-1 text-sm font-medium capitalize transition-colors ${
+                vista === v ? "bg-surface text-text shadow-sm" : "text-muted"
+              }`}
+            >
+              {v === "anio" ? "Año" : v}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={irHoy}
+          className="rounded-app border border-line px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          Hoy
+        </button>
+
+        <div className="ml-auto flex items-center gap-2">
+          {vista !== "anio" && (
+            <select
+              value={mes}
+              onChange={(e) => setMes(Number(e.target.value))}
+              className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
+            >
+              {MESES.map((m, i) => (
+                <option key={i} value={i}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => irAnio(-1)} className="grid h-8 w-8 place-items-center rounded-app border border-line hover:bg-surface-2" aria-label="Año anterior">
+              <ChevronLeft size={16} />
+            </button>
+            <span className="w-12 text-center text-sm font-semibold">{anio}</span>
+            <button type="button" onClick={() => irAnio(1)} className="grid h-8 w-8 place-items-center rounded-app border border-line hover:bg-surface-2" aria-label="Año siguiente">
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {vista === "mes" && (
+        <VistaMes anio={anio} mes={mes} byDay={byDay} hoy={hoy} diaSel={diaSel} onSelect={setDiaSel} />
+      )}
+      {vista === "dia" && (
+        <VistaDia
+          fecha={diaSel && diaSel.slice(0, 7) === `${anio}-${pad(mes + 1)}` ? diaSel : `${anio}-${pad(mes + 1)}-01`}
+          byDay={byDay}
+          hoy={hoy}
+          onShift={(f) => {
+            setDiaSel(f);
+            setMes(Number(f.slice(5, 7)) - 1);
+          }}
+        />
+      )}
+      {vista === "lista" && <VistaLista anio={anio} mes={mes} items={items} hoy={hoy} />}
+      {vista === "anio" && (
+        <VistaAnio
+          anio={anio}
+          byDay={byDay}
+          hoy={hoy}
+          onPickDay={(f) => {
+            setDiaSel(f);
+            setMes(Number(f.slice(5, 7)) - 1);
+            setVista("dia");
+          }}
+          onPickMonth={(mi) => {
+            setMes(mi);
+            setVista("mes");
+          }}
+        />
+      )}
+
+      <Leyenda />
+    </div>
+  );
+}
+
+function itemsOrdenados(list: CalendarItem[]): CalendarItem[] {
+  const orden = (k: CalendarItem["kind"]) => (k === "evento" ? 0 : 1);
+  return [...list].sort((a, b) => orden(a.kind) - orden(b.kind) || a.label.localeCompare(b.label));
+}
+
+function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, CalendarItem[]>; hoy: string }) {
+  const list = itemsOrdenados(byDay.get(fecha) ?? []);
+  const d = new Date(`${fecha}T00:00:00Z`);
+  const dia = DIAS[d.getUTCDay()];
+  const titulo = `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()].toLowerCase()}`;
+  return (
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <h3 className="mb-2 text-sm font-semibold">
+        {fecha === hoy ? "Hoy · " : ""}
+        {titulo}
+      </h3>
+      {list.length === 0 ? (
+        <p className="py-4 text-center text-xs text-muted">Nada este día.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {list.map((it, i) => (
+            <li key={i} className="flex items-center gap-2 text-sm">
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it.kind)}`}>
+                {it.kind === "evento" ? <CalendarClock size={13} /> : it.kind === "inflow" ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{it.label}</span>
+              {it.amount != null && (
+                <span className={`shrink-0 font-mono text-xs ${it.kind === "inflow" ? "text-success" : "text-danger"}`}>
+                  {it.kind === "inflow" ? "+" : "−"}
+                  {mxn(it.amount)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function VistaMes({
+  anio,
+  mes,
+  byDay,
+  hoy,
+  diaSel,
+  onSelect,
+}: {
+  anio: number;
+  mes: number;
+  byDay: Map<string, CalendarItem[]>;
+  hoy: string;
+  diaSel: string | null;
+  onSelect: (f: string) => void;
+}) {
+  const firstWeekday = (new Date(Date.UTC(anio, mes, 1)).getUTCDay() + 6) % 7;
+  const dias = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  const celdas = Math.ceil((firstWeekday + dias) / 7) * 7;
+  const selEnMes = diaSel && diaSel.slice(0, 7) === `${anio}-${pad(mes + 1)}` ? diaSel : null;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="grid grid-cols-7 gap-1">
+        {DOW.map((d, i) => (
+          <div key={i} className="pb-1 text-center text-[11px] font-medium text-muted">
+            {d}
+          </div>
+        ))}
+        {Array.from({ length: celdas }).map((_, idx) => {
+          const dn = idx - firstWeekday + 1;
+          const enMes = dn >= 1 && dn <= dias;
+          const fecha = `${anio}-${pad(mes + 1)}-${pad(dn)}`;
+          const list = enMes ? byDay.get(fecha) ?? [] : [];
+          const esHoy = fecha === hoy;
+          const sel = fecha === selEnMes;
+          return (
+            <button
+              key={idx}
+              type="button"
+              disabled={!enMes}
+              onClick={() => enMes && onSelect(fecha)}
+              className={`min-h-[84px] rounded-app border p-1.5 text-left transition-colors ${
+                enMes ? "border-line bg-surface hover:border-accent" : "border-transparent"
+              } ${sel ? "border-accent ring-1 ring-accent" : esHoy ? "ring-1 ring-accent/50" : ""}`}
+            >
+              {enMes && (
+                <>
+                  <div className={`mb-1 text-right text-[11px] ${esHoy ? "font-semibold text-accent" : "text-muted"}`}>{dn}</div>
+                  <div className="flex flex-col gap-0.5">
+                    {list.slice(0, 2).map((it, i) => (
+                      <div key={i} className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it.kind)}`}>
+                        {it.label}
+                      </div>
+                    ))}
+                    {list.length > 2 && <div className="px-1 text-[10px] text-muted">+{list.length - 2}</div>}
+                  </div>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {selEnMes && (
+        <div className="lg:sticky lg:top-6">
+          <DiaEventos fecha={selEnMes} byDay={byDay} hoy={hoy} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VistaDia({
+  fecha,
+  byDay,
+  hoy,
+  onShift,
+}: {
+  fecha: string;
+  byDay: Map<string, CalendarItem[]>;
+  hoy: string;
+  onShift: (f: string) => void;
+}) {
+  const shift = (delta: number) => {
+    const d = new Date(`${fecha}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + delta);
+    onShift(d.toISOString().slice(0, 10));
+  };
+  return (
+    <div className="mx-auto max-w-xl">
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" onClick={() => shift(-1)} className="grid h-8 w-8 place-items-center rounded-app border border-line hover:bg-surface-2" aria-label="Día anterior">
+          <ChevronLeft size={16} />
+        </button>
+        <span className="text-sm font-semibold">Día</span>
+        <button type="button" onClick={() => shift(1)} className="grid h-8 w-8 place-items-center rounded-app border border-line hover:bg-surface-2" aria-label="Día siguiente">
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <DiaEventos fecha={fecha} byDay={byDay} hoy={hoy} />
+    </div>
+  );
+}
+
+function VistaLista({ anio, mes, items, hoy }: { anio: number; mes: number; items: CalendarItem[]; hoy: string }) {
+  const prefijo = `${anio}-${pad(mes + 1)}`;
+  const delMes = items.filter((it) => it.date.slice(0, 7) === prefijo);
+  const groups: Array<{ date: string; items: CalendarItem[] }> = [];
+  for (const it of [...delMes].sort((a, b) => a.date.localeCompare(b.date))) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === it.date) last.items.push(it);
+    else groups.push({ date: it.date, items: [it] });
+  }
+  if (groups.length === 0) {
+    return <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">Sin nada este mes.</p>;
+  }
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      {groups.map((g) => (
+        <DiaEventos key={g.date} fecha={g.date} byDay={new Map([[g.date, g.items]])} hoy={hoy} />
+      ))}
+    </div>
+  );
+}
+
+function VistaAnio({
+  anio,
+  byDay,
+  hoy,
+  onPickDay,
+  onPickMonth,
+}: {
+  anio: number;
+  byDay: Map<string, CalendarItem[]>;
+  hoy: string;
+  onPickDay: (f: string) => void;
+  onPickMonth: (mi: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {MESES_C.map((mc, mi) => {
+        const firstWeekday = (new Date(Date.UTC(anio, mi, 1)).getUTCDay() + 6) % 7;
+        const dias = new Date(Date.UTC(anio, mi + 1, 0)).getUTCDate();
+        const celdas = Math.ceil((firstWeekday + dias) / 7) * 7;
+        return (
+          <div key={mi} className="rounded-xl border border-line bg-surface p-3">
+            <button type="button" onClick={() => onPickMonth(mi)} className="mb-2 text-sm font-semibold capitalize hover:text-accent">
+              {MESES[mi]}
+            </button>
+            <div className="grid grid-cols-7 gap-0.5">
+              {Array.from({ length: celdas }).map((_, idx) => {
+                const dn = idx - firstWeekday + 1;
+                const enMes = dn >= 1 && dn <= dias;
+                const fecha = `${anio}-${pad(mi + 1)}-${pad(dn)}`;
+                const tiene = enMes && byDay.has(fecha);
+                const esHoy = fecha === hoy;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={!enMes}
+                    onClick={() => enMes && onPickDay(fecha)}
+                    className={`grid aspect-square place-items-center rounded text-[10px] ${
+                      esHoy ? "bg-accent font-semibold text-accent-fg" : tiene ? "bg-accent-soft text-accent" : enMes ? "text-muted hover:bg-surface-2" : ""
+                    }`}
+                  >
+                    {enMes ? dn : ""}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Leyenda() {
+  return (
+    <div className="mt-4 flex gap-4 text-xs text-muted">
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-accent" /> Agenda</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" /> Ingresos</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-danger" /> Egresos</span>
+    </div>
+  );
+}

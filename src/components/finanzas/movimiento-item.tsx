@@ -1,30 +1,117 @@
 "use client";
 
-import { useTransition } from "react";
-import { ArrowDownLeft, ArrowUpRight, Trash2 } from "lucide-react";
-import type { Movimiento } from "@/lib/finanzas/types";
-import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
-import { deleteMovimientoAction } from "@/app/finanzas/actions";
+import { useRef, useState, useTransition } from "react";
+import { ArrowDownLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
+import { mxn, CATEGORIA_MAP, CATEGORIAS } from "@/lib/finanzas/dominio";
+import {
+  deleteMovimientoAction,
+  createMovimientoAction,
+} from "@/app/finanzas/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
-export default function MovimientoItem({ mov }: { mov: Movimiento }) {
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
+
+export default function MovimientoItem({
+  mov,
+  accounts = [],
+}: {
+  mov: Movimiento;
+  accounts?: FinancialAccount[];
+}) {
   const [pending, startTransition] = useTransition();
+  const [editando, setEditando] = useState(false);
+  const [tipo, setTipo] = useState<"inflow" | "outflow">(mov.event_type);
+  const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const confirmar = useConfirm();
   const inflow = mov.event_type === "inflow";
   const cat = mov.category ? CATEGORIA_MAP.get(mov.category) : null;
+  const puedeEditar = accounts.length >= 0; // edición disponible siempre
+
+  const cats = CATEGORIAS.filter(
+    (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
+  );
+
+  function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    const fd = new FormData(formRef.current!);
+    confirmar({
+      titulo: "Guardar cambios",
+      mensaje: "¿Guardar los cambios de este movimiento?",
+      confirmLabel: "Guardar",
+      onConfirm: () =>
+        startTransition(async () => {
+          const res = await createMovimientoAction({ ok: false, errors: [] }, fd);
+          if (res.ok) {
+            setEditando(false);
+            setError(null);
+          } else setError(res.errors.join("; "));
+        }),
+    });
+  }
+
+  if (editando) {
+    return (
+      <li className="rounded-app border border-accent/50 bg-surface p-3">
+        <form ref={formRef} onSubmit={guardar}>
+          <input type="hidden" name="id" value={mov.id} />
+          <input type="hidden" name="event_type" value={tipo} />
+          <div className="mb-2 flex gap-1 rounded-app bg-surface-2 p-1">
+            {(["outflow", "inflow"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTipo(t)}
+                className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium ${
+                  tipo === t ? "bg-surface text-text shadow-sm" : "text-muted"
+                }`}
+              >
+                {t === "outflow" ? "Egreso" : "Ingreso"}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input name="name" defaultValue={mov.name} required className={`${inputCls} col-span-2`} />
+            <input name="amount" type="number" step="0.01" defaultValue={(mov.amount ?? 0).toFixed(2)} className={inputCls} />
+            <input name="event_date" type="date" defaultValue={mov.event_date} className={inputCls} />
+            <select name="account_id" defaultValue={mov.account_id ?? ""} className={inputCls}>
+              <option value="">Sin cuenta</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <select name="category" defaultValue={mov.category ?? ""} className={inputCls}>
+              <option value="">Categoría (auto)</option>
+              {cats.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
+              Cancelar
+            </button>
+            <button type="submit" disabled={pending} className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50">
+              Guardar
+            </button>
+          </div>
+        </form>
+      </li>
+    );
+  }
 
   return (
-    <li
-      className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${
-        pending ? "opacity-50" : ""
-      }`}
-    >
-      <span
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
-          inflow ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
-        }`}
-      >
+    <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${inflow ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
         {inflow ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
       </span>
-
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{mov.name}</div>
         <div className="truncate text-xs text-muted">
@@ -33,22 +120,33 @@ export default function MovimientoItem({ mov }: { mov: Movimiento }) {
           {mov.account_name ? ` · ${mov.account_name}` : ""}
         </div>
       </div>
-
-      <div
-        className={`shrink-0 font-mono text-sm font-semibold ${
-          inflow ? "text-success" : "text-text"
-        }`}
-      >
+      <div className={`shrink-0 font-mono text-sm font-semibold ${inflow ? "text-success" : "text-text"}`}>
         {inflow ? "+" : "−"}
         {mxn(Math.abs(mov.amount ?? 0))}
       </div>
-
+      {puedeEditar && (
+        <button
+          type="button"
+          onClick={() => {
+            setTipo(mov.event_type);
+            setEditando(true);
+          }}
+          className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+          aria-label="Editar movimiento"
+        >
+          <Pencil size={15} />
+        </button>
+      )}
       <button
         type="button"
-        onClick={() => {
-          if (confirm(`¿Borrar "${mov.name}"?`))
-            startTransition(() => deleteMovimientoAction(mov.id));
-        }}
+        onClick={() =>
+          confirmar({
+            mensaje: `¿Borrar el movimiento "${mov.name}"?`,
+            peligro: true,
+            confirmLabel: "Borrar",
+            onConfirm: () => startTransition(() => deleteMovimientoAction(mov.id)),
+          })
+        }
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar movimiento"
       >

@@ -27,7 +27,7 @@ export default async function MovimientosPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {movimientos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
             ))}
           </ul>
         )}

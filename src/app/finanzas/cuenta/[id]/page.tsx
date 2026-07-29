@@ -22,7 +22,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
   if (!account) {
     return (
-      <div className="max-w-2xl">
+      <div className="max-w-4xl">
         <Link href="/finanzas" className="text-sm text-accent">
           ← Volver a Finanzas
         </Link>
@@ -38,7 +38,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <Link href="/finanzas" className="inline-flex items-center gap-1 text-sm text-accent">
         <ArrowLeft size={15} /> Cuentas
       </Link>
@@ -156,7 +156,10 @@ async function CardBody({ accountId }: { accountId: string }) {
 }
 
 async function MovementsBody({ accountId }: { accountId: string }) {
-  const movs = await getMovements({ accountId });
+  const [movs, accounts] = await Promise.all([
+    getMovements({ accountId }),
+    getFinancialAccounts(),
+  ]);
   return (
     <section className="mt-6">
       <div className="mb-2 flex items-center justify-between">
@@ -172,7 +175,7 @@ async function MovementsBody({ accountId }: { accountId: string }) {
       ) : (
         <ul className="space-y-2">
           {movs.map((m) => (
-            <MovimientoItem key={m.id} mov={m} />
+            <MovimientoItem key={m.id} mov={m} accounts={accounts} />
           ))}
         </ul>
       )}

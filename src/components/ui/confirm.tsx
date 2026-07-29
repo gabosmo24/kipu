@@ -1,0 +1,84 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { TriangleAlert } from "lucide-react";
+
+type Opts = {
+  mensaje: string;
+  titulo?: string;
+  confirmLabel?: string;
+  peligro?: boolean;
+  onConfirm: () => void;
+};
+
+const Ctx = createContext<(o: Opts) => void>(() => {});
+
+export function useConfirm() {
+  return useContext(Ctx);
+}
+
+export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const [opts, setOpts] = useState<Opts | null>(null);
+  const pedir = useCallback((o: Opts) => setOpts(o), []);
+  const cerrar = useCallback(() => setOpts(null), []);
+
+  useEffect(() => {
+    if (!opts) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cerrar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [opts, cerrar]);
+
+  return (
+    <Ctx.Provider value={pedir}>
+      {children}
+      {opts && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/40" onClick={cerrar} aria-hidden />
+          <div className="anim-in relative w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-lg">
+            <div className="flex items-start gap-3">
+              {opts.peligro && (
+                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-danger/10 text-danger">
+                  <TriangleAlert size={16} />
+                </span>
+              )}
+              <div>
+                <h2 className="text-sm font-semibold">{opts.titulo ?? "Confirmar"}</h2>
+                <p className="mt-1 text-sm text-muted">{opts.mensaje}</p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={cerrar}
+                className="rounded-app px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  opts.onConfirm();
+                  cerrar();
+                }}
+                className={`rounded-app px-4 py-2 text-sm font-medium text-white transition-colors ${
+                  opts.peligro ? "bg-danger hover:opacity-90" : "bg-accent text-accent-fg hover:bg-accent-hover"
+                }`}
+              >
+                {opts.confirmLabel ?? "Confirmar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Ctx.Provider>
+  );
+}

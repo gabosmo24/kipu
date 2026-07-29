@@ -5,9 +5,11 @@ import { Target, Trash2 } from "lucide-react";
 import type { GoalProgress } from "@/lib/finanzas/types";
 import { mxn, GOAL_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import { deleteGoalAction } from "@/app/finanzas/presupuesto/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function ObjetivoItem({ goal }: { goal: GoalProgress }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
   const pct = Math.round(goal.pct * 100);
 
   return (
@@ -27,8 +29,12 @@ export default function ObjetivoItem({ goal }: { goal: GoalProgress }) {
         <button
           type="button"
           onClick={() => {
-            if (confirm(`¿Borrar objetivo "${goal.name}"?`))
-              startTransition(() => deleteGoalAction(goal.id));
+            confirmar({
+              mensaje: `¿Borrar el objetivo "${goal.name}"?`,
+              peligro: true,
+              confirmLabel: "Borrar",
+              onConfirm: () => startTransition(() => deleteGoalAction(goal.id)),
+            });
           }}
           className="shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar objetivo"

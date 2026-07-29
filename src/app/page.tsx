@@ -6,6 +6,9 @@ import {
   CalendarClock,
   ArrowDownLeft,
   ArrowUpRight,
+  Sun,
+  Clock,
+  ListTodo,
 } from "lucide-react";
 import { NAV_LINKS } from "@/lib/nav";
 import {
@@ -17,6 +20,8 @@ import {
   getBudgetComparison,
 } from "@/lib/finanzas/queries";
 import { mxn, todayMx, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
+import { getProximosEventos } from "@/lib/agenda";
+import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
 
 export const dynamic = "force-dynamic";
@@ -60,15 +65,21 @@ function Kpi({
 }
 
 export default async function Home() {
-  const month = todayMx().slice(0, 7);
-  const [accounts, agenda, matrix, movimientos, cmp] = await Promise.all([
+  const hoy = todayMx();
+  const month = hoy.slice(0, 7);
+  const [accounts, agenda, matrix, movimientos, cmp, eventos, pendientes] = await Promise.all([
     getFinancialAccounts(),
     getPaymentsAgenda(30),
     getCashflowMatrix(),
     getMovements({ fromDays: 40, toDays: 0 }),
     getBudgetComparison(month),
+    getProximosEventos(),
+    query<{ id: number; titulo: string }>(
+      "SELECT id, titulo FROM pendientes WHERE hecho = false ORDER BY creado_en DESC LIMIT 4"
+    ),
   ]);
 
+  const eventosHoy = eventos.filter((e) => e.fecha === hoy);
   const ov = accountsOverview(accounts);
   const porPagar = agenda.items.reduce((s, i) => s + i.amount, 0);
   const proximos = agenda.items.slice(0, 5);
@@ -78,11 +89,73 @@ export default async function Home() {
   const shortcuts = NAV_LINKS.filter((l) => l.href !== "/");
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-6xl">
       <header className="mb-6 anim-in">
-        <h1 className="text-2xl font-semibold">Inicio</h1>
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="mt-1 text-sm text-muted">{hoyLabel()}</p>
       </header>
+
+      {/* Hoy: agenda + pendientes del día */}
+      <section className="mb-6 rounded-xl border border-line bg-surface p-5 anim-in">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+          <Sun size={16} className="text-accent" /> Hoy
+        </h2>
+        {eventosHoy.length === 0 && pendientes.length === 0 ? (
+          <div className="py-2 text-center">
+            <p className="text-sm font-medium">¡Hoy es un día tranquilo! ☀️</p>
+            <p className="mt-1 text-xs text-muted">
+              Agrega un pendiente si es que lo hay.{" "}
+              <Link href="/pendientes" className="text-accent">
+                Ir a pendientes →
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">En tu agenda</span>
+                <Link href="/calendario" className="text-xs text-accent">
+                  Ver →
+                </Link>
+              </div>
+              {eventosHoy.length === 0 ? (
+                <p className="text-xs text-muted">Nada agendado hoy.</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {eventosHoy.map((e) => (
+                    <li key={e.id} className="flex items-center gap-2 text-sm">
+                      <Clock size={13} className="shrink-0 text-accent" />
+                      {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
+                      <span className="min-w-0 truncate">{e.titulo}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">Pendientes abiertos</span>
+                <Link href="/pendientes" className="text-xs text-accent">
+                  Ver →
+                </Link>
+              </div>
+              {pendientes.length === 0 ? (
+                <p className="text-xs text-muted">Sin pendientes. 🎉</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {pendientes.map((p) => (
+                    <li key={p.id} className="flex items-center gap-2 text-sm">
+                      <ListTodo size={13} className="shrink-0 text-accent" />
+                      <span className="min-w-0 truncate">{p.titulo}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* KPIs */}
       <section className="mb-6 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">

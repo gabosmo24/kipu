@@ -14,7 +14,7 @@ export default async function PendientesPage() {
   const abiertos = pendientes.filter((p) => !p.hecho).length;
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <header className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <ListTodo size={24} className="text-accent" /> Pendientes

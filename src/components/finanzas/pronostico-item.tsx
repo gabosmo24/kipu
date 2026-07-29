@@ -11,6 +11,7 @@ import {
   unlinkActualAction,
   type ForecastState,
 } from "@/app/finanzas/pronosticos/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 const initial: ForecastState = { ok: false, errors: [] };
 
@@ -24,6 +25,7 @@ export default function PronosticoItem({
   const [mode, setMode] = useState<"none" | "real" | "link">("none");
   const [pending, startTransition] = useTransition();
   const [state, formAction, registering] = useActionState(registerActualAction, initial);
+  const confirmar = useConfirm();
   const linked = forecast.actual_id != null;
 
   // Colapsar al registrar con éxito (reacción a Server Action).
@@ -85,8 +87,12 @@ export default function PronosticoItem({
         <button
           type="button"
           onClick={() => {
-            if (confirm(`¿Borrar pronóstico "${forecast.name}"?`))
-              startTransition(() => deleteForecastAction(forecast.id));
+            confirmar({
+              mensaje: `¿Borrar el pronóstico "${forecast.name}"?`,
+              peligro: true,
+              confirmLabel: "Borrar",
+              onConfirm: () => startTransition(() => deleteForecastAction(forecast.id)),
+            });
           }}
           className="shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar"

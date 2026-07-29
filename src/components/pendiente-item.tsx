@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { alternarPendiente, borrarPendiente } from "@/app/pendientes/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export type Pendiente = {
   id: number;
@@ -12,6 +13,7 @@ export type Pendiente = {
 
 export default function PendienteItem({ pendiente }: { pendiente: Pendiente }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
 
   return (
     <li
@@ -48,7 +50,12 @@ export default function PendienteItem({ pendiente }: { pendiente: Pendiente }) {
         type="button"
         aria-label="Borrar"
         onClick={() =>
-          startTransition(() => borrarPendiente(pendiente.id))
+          confirmar({
+            mensaje: `¿Borrar el pendiente "${pendiente.titulo}"?`,
+            peligro: true,
+            confirmLabel: "Borrar",
+            onConfirm: () => startTransition(() => borrarPendiente(pendiente.id)),
+          })
         }
         className="text-muted hover:text-danger transition-colors"
       >

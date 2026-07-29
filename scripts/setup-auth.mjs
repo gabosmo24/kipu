@@ -38,6 +38,13 @@ await c.query(`
   )
 `);
 
+// 1b) Preferencias y plan en usuarios
+await c.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS moneda_base TEXT NOT NULL DEFAULT 'MXN'`);
+await c.query(
+  `ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS modulos JSONB NOT NULL DEFAULT '["finanzas","agenda","pendientes","calendario"]'::jsonb`
+);
+await c.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`);
+
 // 2) Usuario demo (no pisa el hash si ya existe)
 const demo = await c.query(
   `INSERT INTO usuarios (nombre, usuario, pass_hash) VALUES ($1,$2,$3)

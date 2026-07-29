@@ -6,9 +6,11 @@ import { Archive } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { mxn, ENTITY_LABEL } from "@/lib/finanzas/dominio";
 import { archiveAccountAction } from "@/app/finanzas/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function CuentaCard({ account }: { account: FinancialAccount }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
   const isDebt = account.kind === "credit_card" || account.kind === "loan";
   const usoPct =
     account.kind === "credit_card" && account.credit_limit
@@ -69,10 +71,14 @@ export default function CuentaCard({ account }: { account: FinancialAccount }) {
         </span>
         <button
           type="button"
-          onClick={() => {
-            if (confirm(`¿Archivar "${account.name}"?`))
-              startTransition(() => archiveAccountAction(account.id));
-          }}
+          onClick={() =>
+            confirmar({
+              mensaje: `¿Archivar la cuenta "${account.name}"? Dejará de mostrarse en tus finanzas.`,
+              peligro: true,
+              confirmLabel: "Archivar",
+              onConfirm: () => startTransition(() => archiveAccountAction(account.id)),
+            })
+          }
           className="text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
           aria-label="Archivar cuenta"
         >

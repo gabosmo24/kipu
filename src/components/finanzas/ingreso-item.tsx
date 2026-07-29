@@ -5,9 +5,11 @@ import { Banknote, Archive } from "lucide-react";
 import type { IncomeStream } from "@/lib/finanzas/types";
 import { mxn, INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import { archiveIncomeAction } from "@/app/finanzas/ingresos/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function IngresoItem({ income }: { income: IncomeStream }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
 
   return (
     <li
@@ -34,8 +36,12 @@ export default function IngresoItem({ income }: { income: IncomeStream }) {
       <button
         type="button"
         onClick={() => {
-          if (confirm(`¿Archivar "${income.name}"?`))
-            startTransition(() => archiveIncomeAction(income.id));
+          confirmar({
+            mensaje: `¿Archivar el ingreso "${income.name}"?`,
+            peligro: true,
+            confirmLabel: "Archivar",
+            onConfirm: () => startTransition(() => archiveIncomeAction(income.id)),
+          });
         }}
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Archivar ingreso"

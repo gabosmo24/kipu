@@ -28,7 +28,7 @@ export default async function AnalisisPage({
   const maxCat = Math.max(1, ...egresos.map((c) => c.outflow));
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <div className="mb-5 flex items-center justify-between">
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {[3, 6, 12].map((m) => (

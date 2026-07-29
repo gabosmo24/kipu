@@ -26,7 +26,7 @@ export default async function AgendaPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <header className="mb-6 anim-in">
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <NotebookPen size={24} className="text-accent" /> Agenda

@@ -5,9 +5,11 @@ import { Trash2 } from "lucide-react";
 import type { CardTransaction } from "@/lib/finanzas/types";
 import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
 import { deleteCardTxnAction } from "@/app/finanzas/cuenta/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
   const isCharge = txn.kind === "charge";
   const cat = txn.category ? CATEGORIA_MAP.get(txn.category) : null;
 
@@ -26,7 +28,14 @@ export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
       </div>
       <button
         type="button"
-        onClick={() => startTransition(() => deleteCardTxnAction(txn.id, txn.account_id))}
+        onClick={() =>
+          confirmar({
+            mensaje: `¿Borrar este ${isCharge ? "cargo" : "pago"} de la tarjeta?`,
+            peligro: true,
+            confirmLabel: "Borrar",
+            onConfirm: () => startTransition(() => deleteCardTxnAction(txn.id, txn.account_id)),
+          })
+        }
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar"
       >

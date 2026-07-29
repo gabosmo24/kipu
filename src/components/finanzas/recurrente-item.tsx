@@ -5,9 +5,11 @@ import { Repeat, Trash2 } from "lucide-react";
 import type { RecurringItem } from "@/lib/finanzas/types";
 import { mxn, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
 import { deleteRecurringAction } from "@/app/finanzas/recurrentes/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 export default function RecurrenteItem({ item }: { item: RecurringItem }) {
   const [pending, startTransition] = useTransition();
+  const confirmar = useConfirm();
   const inflow = item.flow === "inflow";
   const cat = CATEGORIA_MAP.get(item.category);
   const dias =
@@ -38,8 +40,12 @@ export default function RecurrenteItem({ item }: { item: RecurringItem }) {
       <button
         type="button"
         onClick={() => {
-          if (confirm(`¿Borrar "${item.name}"?`))
-            startTransition(() => deleteRecurringAction(item.id));
+          confirmar({
+            mensaje: `¿Borrar el recurrente "${item.name}"?`,
+            peligro: true,
+            confirmLabel: "Borrar",
+            onConfirm: () => startTransition(() => deleteRecurringAction(item.id)),
+          });
         }}
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar recurrente"

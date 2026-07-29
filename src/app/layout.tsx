@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Sidebar from "@/components/sidebar";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { getCurrentUser } from "@/lib/auth";
 
 const sans = Plus_Jakarta_Sans({
@@ -29,12 +30,14 @@ export default async function RootLayout({
     <html lang="es" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
         {user ? (
-          <div className="flex min-h-screen">
-            <Sidebar user={user} />
-            <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
-              {children}
-            </main>
-          </div>
+          <ConfirmProvider>
+            <div className="flex min-h-screen">
+              <Sidebar user={user} />
+              <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
+                {children}
+              </main>
+            </div>
+          </ConfirmProvider>
         ) : (
           children
         )}

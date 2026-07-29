@@ -9,6 +9,7 @@ import {
   deleteReceivableAction,
   type ReceivableState,
 } from "@/app/finanzas/cobrar/actions";
+import { useConfirm } from "@/components/ui/confirm";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -23,6 +24,7 @@ export default function CobrarItem({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
+  const confirmar = useConfirm();
 
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
   useEffect(() => {
@@ -56,8 +58,12 @@ export default function CobrarItem({
         <button
           type="button"
           onClick={() => {
-            if (confirm(`¿Borrar por cobrar de "${receivable.debtor_name}"?`))
-              startTransition(() => deleteReceivableAction(receivable.id));
+            confirmar({
+              mensaje: `¿Borrar el por-cobrar de "${receivable.debtor_name}"?`,
+              peligro: true,
+              confirmLabel: "Borrar",
+              onConfirm: () => startTransition(() => deleteReceivableAction(receivable.id)),
+            });
           }}
           className="shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar"

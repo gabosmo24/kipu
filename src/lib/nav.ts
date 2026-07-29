@@ -18,7 +18,7 @@ export type NavLink = {
 export const NAV_LINKS: NavLink[] = [
   {
     href: "/",
-    label: "Inicio",
+    label: "Dashboard",
     icon: LayoutDashboard,
     description: "Tu resumen del día",
   },
