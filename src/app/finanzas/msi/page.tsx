@@ -27,6 +27,10 @@ export default async function MsiPage() {
     0
   );
   const mensualTotal = activos.reduce((s, p) => s + p.monthly_amount, 0);
+  // Relación pagado / pendiente sobre el total contratado.
+  const pagadoTotal = activos.reduce((s, p) => s + p.installments_paid * p.monthly_amount, 0);
+  const contratado = pagadoTotal + deudaTotal;
+  const avanceTotal = contratado > 0 ? pagadoTotal / contratado : 0;
 
   if (activos.length === 0) {
     return (
@@ -50,7 +54,7 @@ export default async function MsiPage() {
           <MsiForm tarjetas={tarjetas} />
         </BotonModal>
       </PageHead>
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Deuda MSI</div>
           <div className="mt-1 font-mono text-lg font-semibold text-danger">{mxn(deudaTotal)}</div>
@@ -60,8 +64,30 @@ export default async function MsiPage() {
           <div className="mt-1 font-mono text-lg font-semibold">{mxn(mensualTotal)}</div>
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="text-xs text-muted">Ya pagado</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-success">{mxn(pagadoTotal)}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Planes activos</div>
           <div className="mt-1 font-mono text-lg font-semibold">{activos.length}</div>
+        </div>
+      </div>
+
+      {/* Avance global: cuánto llevas pagado de todo lo contratado a meses */}
+      <div className="mb-5 rounded-xl border border-line bg-surface p-4">
+        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+          <span className="text-muted">
+            Pagado <span className="font-mono text-success">{mxn(pagadoTotal)}</span> de{" "}
+            <span className="font-mono text-text">{mxn(contratado)}</span> ·{" "}
+            <span className="font-mono text-danger">{mxn(deudaTotal)}</span> por pagar
+          </span>
+          <span className="font-medium">{Math.round(avanceTotal * 100)}%</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-500"
+            style={{ width: `${Math.round(avanceTotal * 100)}%` }}
+          />
         </div>
       </div>
 

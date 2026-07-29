@@ -11,6 +11,7 @@ import { mxn, KIND_LABEL, ENTITY_LABEL, esLiquida } from "@/lib/finanzas/dominio
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
+import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
 import PagoButton from "@/components/finanzas/pago-button";
 
@@ -110,25 +111,67 @@ async function CardBody({ accountId }: { accountId: string }) {
     getInstallmentPlans(),
   ]);
   const myPlans = plans.filter((p) => p.account_id === accountId);
+  // Relación pagado / pendiente del total a meses de esta tarjeta.
+  const msiPagado = myPlans.reduce((s, p) => s + p.installments_paid * p.monthly_amount, 0);
+  const msiRestante = myPlans.reduce(
+    (s, p) => s + (p.installments_total - p.installments_paid) * p.monthly_amount,
+    0
+  );
+  const msiMensual = myPlans
+    .filter((p) => p.installments_total - p.installments_paid > 0)
+    .reduce((s, p) => s + p.monthly_amount, 0);
 
   return (
     <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
       <div className="md:order-1 space-y-6">
         {myPlans.length > 0 && (
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-muted">Compras a meses (MSI)</h2>
+            <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <h2 className="text-sm font-semibold text-muted">Compras a meses (MSI)</h2>
+              <span className="font-mono text-xs font-medium text-muted">
+                Pagado: <span className="text-success">{mxn(msiPagado)}</span>
+                {" · "}
+                Restan: <span className="text-danger">{mxn(msiRestante)}</span>
+                {" · "}
+                {mxn(msiMensual)}/mes
+              </span>
+            </div>
             <ul className="space-y-2">
-              {myPlans.map((p) => (
-                <li key={p.id} className="flex items-center justify-between rounded-app border border-line bg-surface px-3 py-2.5 text-sm">
-                  <div>
-                    <div className="font-medium">{p.plan_name}</div>
-                    <div className="text-xs text-muted">
-                      {p.installments_paid}/{p.installments_total} · {mxn(p.monthly_amount)}/mes
+              {myPlans.map((p) => {
+                const pagado = p.installments_paid * p.monthly_amount;
+                const restante = (p.installments_total - p.installments_paid) * p.monthly_amount;
+                const pct = p.installments_total
+                  ? Math.round((p.installments_paid / p.installments_total) * 100)
+                  : 0;
+                return (
+                  <li key={p.id} className="rounded-app border border-line bg-surface px-3 py-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium">{p.plan_name}</div>
+                        <div className="text-xs text-muted">
+                          {p.installments_paid}/{p.installments_total} pagadas ·{" "}
+                          {mxn(p.monthly_amount)}/mes
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-mono text-sm font-semibold text-danger">
+                          {mxn(restante)}
+                        </div>
+                        <div className="text-[11px] text-muted">por pagar</div>
+                      </div>
                     </div>
-                  </div>
-                  <span className="font-mono text-sm">{mxn(p.total_balance)}</span>
-                </li>
-              ))}
+                    <div className="mt-2.5">
+                      <div className="mb-1 flex justify-between text-[11px] text-muted">
+                        <span>
+                          Pagado {mxn(pagado)} de {mxn(p.total_balance)}
+                        </span>
+                        <span>{pct}%</span>
+                      </div>
+                      <SegmentedBar total={p.installments_total} paid={p.installments_paid} />
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
