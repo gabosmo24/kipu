@@ -14,11 +14,12 @@ function revalidate() {
   revalidatePath("/finanzas/movimientos");
 }
 
-// Crea un pronóstico (estimado). is_forecast=true, status='expected'.
+// Crea o edita un pronóstico (estimado). is_forecast=true, status='expected'.
 export async function createForecastAction(
   _prev: ForecastState,
   fd: FormData
 ): Promise<ForecastState> {
+  const editId = String(fd.get("id") ?? "").trim();
   const date = String(fd.get("event_date") ?? "").trim() || todayMx();
   const type = String(fd.get("event_type") ?? "outflow") === "inflow" ? "inflow" : "outflow";
   const name = String(fd.get("name") ?? "").trim();
@@ -33,12 +34,21 @@ export async function createForecastAction(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
   if (errors.length) return { ok: false, errors };
 
-  await query(
-    `INSERT INTO financial_events
-       (event_date, event_type, name, amount_centavos, is_recurring, status, is_forecast, category, metadata)
-     VALUES ($1,$2,$3,$4,false,'expected',true,$5,'{"source":"forecast"}'::jsonb)`,
-    [date, type, name, centavos, category]
-  );
+  if (editId) {
+    await query(
+      `UPDATE financial_events
+         SET event_date=$1, event_type=$2, name=$3, amount_centavos=$4, category=$5
+       WHERE id=$6 AND is_forecast = true`,
+      [date, type, name, centavos, category, editId]
+    );
+  } else {
+    await query(
+      `INSERT INTO financial_events
+         (event_date, event_type, name, amount_centavos, is_recurring, status, is_forecast, category, metadata)
+       VALUES ($1,$2,$3,$4,false,'expected',true,$5,'{"source":"forecast"}'::jsonb)`,
+      [date, type, name, centavos, category]
+    );
+  }
   revalidate();
   return { ok: true, errors: [] };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Link2Off, Trash2 } from "lucide-react";
+import { Link2Off, Pencil, Trash2 } from "lucide-react";
 import type { Forecast, Movimiento } from "@/lib/finanzas/types";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/app/finanzas/pronosticos/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
+import PronosticoForm from "./pronostico-form";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: ForecastState = { ok: false, errors: [] };
@@ -34,6 +35,7 @@ export default function PronosticoItem({
   const marcarLabel = esIngreso ? "Marcar como ingreso" : "Marcar como egreso";
   const [mode, setMode] = useState<"none" | "real" | "link">("none");
   const [desvincular, setDesvincular] = useState(false);
+  const [editar, setEditar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, registering] = useActionState(registerActualAction, initial);
   const confirmar = useConfirm();
@@ -97,6 +99,14 @@ export default function PronosticoItem({
         )}
         <button
           type="button"
+          onClick={() => setEditar(true)}
+          className="shrink-0 text-muted transition-colors hover:text-accent"
+          aria-label="Editar pronóstico"
+        >
+          <Pencil size={15} />
+        </button>
+        <button
+          type="button"
           onClick={() => {
             confirmar({
               mensaje: `¿Borrar el pronóstico "${forecast.name}"?`,
@@ -111,6 +121,10 @@ export default function PronosticoItem({
           <Trash2 size={15} />
         </button>
       </div>
+
+      <Modal open={editar} onClose={() => setEditar(false)} title="Editar pronóstico">
+        <PronosticoForm forecast={forecast} onDone={() => setEditar(false)} />
+      </Modal>
 
       <Modal
         open={desvincular && linked}
