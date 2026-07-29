@@ -1,10 +1,13 @@
 import {
   getArchivedIncomeStreams,
   getFinancialAccounts,
+  getForecasts,
   getIncomeStreams,
   getMovements,
   getReceivables,
+  getRecurringItems,
   getSubcategories,
+  getUnlinkedMovements,
 } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
 import IngresoForm from "@/components/finanzas/ingreso-form";
@@ -12,6 +15,10 @@ import IngresoItem from "@/components/finanzas/ingreso-item";
 import IngresosArchivados from "@/components/finanzas/ingresos-archivados";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
+import RecurrenteForm from "@/components/finanzas/recurrente-form";
+import RecurrenteItem from "@/components/finanzas/recurrente-item";
+import PronosticoForm from "@/components/finanzas/pronostico-form";
+import PronosticoItem from "@/components/finanzas/pronostico-item";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { ArrowDownLeft } from "lucide-react";
@@ -19,7 +26,17 @@ import { ArrowDownLeft } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function IngresosPage() {
-  const [incomes, recibidos, accounts, receivables, subcats, archivadas] = await Promise.all([
+  const [
+    incomes,
+    recibidos,
+    accounts,
+    receivables,
+    subcats,
+    archivadas,
+    recurrentes,
+    forecasts,
+    candidatos,
+  ] = await Promise.all([
     getIncomeStreams(),
     // Ingresos ya registrados: incluye los cobros hechos desde "Por cobrar".
     getMovements({ type: "inflow", fromDays: 120, toDays: 0 }),
@@ -27,7 +44,15 @@ export default async function IngresosPage() {
     getReceivables(),
     getSubcategories(),
     getArchivedIncomeStreams(),
+    getRecurringItems(),
+    getForecasts(),
+    getUnlinkedMovements("inflow"),
   ]);
+  // Esta pantalla es solo del lado positivo.
+  const recurrentesIn = recurrentes.filter((r) => r.flow === "inflow");
+  const pronosticosIn = forecasts.filter((f) => f.event_type === "inflow");
+  const totalRecurrente = recurrentesIn.reduce((s, r) => s + r.amount, 0);
+  const totalPronostico = pronosticosIn.reduce((s, f) => s + f.forecast_amount, 0);
   const totalMensual = incomes.reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
   const totalRecibido = recibidos.reduce((s, m) => s + (m.amount ?? 0), 0);
 
@@ -79,7 +104,19 @@ export default async function IngresosPage() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Fuentes de ingreso</h2>
+        <div className="mb-2 flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold">Fuentes de ingreso</h2>
+          {totalRecurrente > 0 && (
+            <span className="font-mono text-xs font-medium text-success">
+              +{mxn(totalRecurrente)} recurrente
+            </span>
+          )}
+          <span className="ml-auto">
+            <BotonModal label="Nuevo recurrente" title="Nuevo ingreso recurrente" variant="outline" wide>
+              <RecurrenteForm flowFijo="inflow" />
+            </BotonModal>
+          </span>
+        </div>
         {incomes.length === 0 ? (
           <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
             Sin fuentes de ingreso. Agrega la primera con “Nueva fuente”.
@@ -91,10 +128,45 @@ export default async function IngresosPage() {
             ))}
           </ul>
         )}
+        {recurrentesIn.length > 0 && (
+          <ul className="mt-2 flex flex-col gap-2">
+            {recurrentesIn.map((r) => (
+              <RecurrenteItem key={r.id} item={r} />
+            ))}
+          </ul>
+        )}
         {archivadas.length > 0 && (
           <div className="mt-4">
             <IngresosArchivados ingresos={archivadas} />
           </div>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <div className="mb-2 flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold">Pronóstico</h2>
+          {totalPronostico > 0 && (
+            <span className="font-mono text-xs font-medium text-success">
+              +{mxn(totalPronostico)}
+            </span>
+          )}
+          <span className="ml-auto">
+            <BotonModal label="Nuevo pronóstico" title="Nuevo ingreso pronosticado" variant="outline">
+              <PronosticoForm tipoFijo="inflow" />
+            </BotonModal>
+          </span>
+        </div>
+        {pronosticosIn.length === 0 ? (
+          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+            Sin ingresos pronosticados. Estima lo que esperas recibir y el flujo lo usa
+            hasta que registres el real.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {pronosticosIn.map((f) => (
+              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} />
+            ))}
+          </ul>
         )}
       </section>
     </div>

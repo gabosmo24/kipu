@@ -1,12 +1,20 @@
 import {
   getDeudores,
   getFinancialAccounts,
+  getForecasts,
   getMovements,
+  getRecurringItems,
   getSubcategories,
+  getUnlinkedMovements,
 } from "@/lib/finanzas/queries";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import TraspasoForm from "@/components/finanzas/traspaso-form";
+import RecurrenteForm from "@/components/finanzas/recurrente-form";
+import RecurrenteItem from "@/components/finanzas/recurrente-item";
+import PronosticoForm from "@/components/finanzas/pronostico-form";
+import PronosticoItem from "@/components/finanzas/pronostico-item";
+import { mxn } from "@/lib/finanzas/dominio";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { ArrowUpRight } from "lucide-react";
@@ -15,12 +23,21 @@ export const dynamic = "force-dynamic";
 
 export default async function MovimientosPage() {
   // Solo egresos: los ingresos viven en su propia sección.
-  const [accounts, movimientos, subcats, deudores] = await Promise.all([
-    getFinancialAccounts(),
-    getMovements({ type: "outflow" }),
-    getSubcategories(),
-    getDeudores(),
-  ]);
+  const [accounts, movimientos, subcats, deudores, recurrentes, forecasts, candidatos] =
+    await Promise.all([
+      getFinancialAccounts(),
+      getMovements({ type: "outflow" }),
+      getSubcategories(),
+      getDeudores(),
+      getRecurringItems(),
+      getForecasts(),
+      getUnlinkedMovements("outflow"),
+    ]);
+  // Esta pantalla es solo del lado negativo.
+  const recurrentesOut = recurrentes.filter((r) => r.flow === "outflow");
+  const pronosticosOut = forecasts.filter((f) => f.event_type === "outflow");
+  const totalRecurrente = recurrentesOut.reduce((s, r) => s + r.amount, 0);
+  const totalPronostico = pronosticosOut.reduce((s, f) => s + f.forecast_amount, 0);
 
   return (
     <div className="w-full">
@@ -33,17 +50,75 @@ export default async function MovimientosPage() {
         </BotonModal>
       </PageHead>
 
-      {movimientos.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-          Sin egresos todavía. Registra el primero con “Nuevo egreso”.
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {movimientos.map((m) => (
-            <MovimientoItem key={m.id} mov={m} accounts={accounts} />
-          ))}
-        </ul>
-      )}
+      <section className="mb-8">
+        {movimientos.length === 0 ? (
+          <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+            Sin egresos todavía. Registra el primero con “Nuevo egreso”.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2 stagger">
+            {movimientos.map((m) => (
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mb-8">
+        <div className="mb-2 flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold">Gastos recurrentes</h2>
+          {totalRecurrente > 0 && (
+            <span className="font-mono text-xs font-medium text-danger">
+              −{mxn(totalRecurrente)} al mes
+            </span>
+          )}
+          <span className="ml-auto">
+            <BotonModal label="Nuevo recurrente" title="Nuevo gasto recurrente" variant="outline" wide>
+              <RecurrenteForm flowFijo="outflow" />
+            </BotonModal>
+          </span>
+        </div>
+        {recurrentesOut.length === 0 ? (
+          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+            Sin gastos recurrentes. Agrega renta, internet, suscripciones… y el flujo los
+            proyecta cada mes.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {recurrentesOut.map((r) => (
+              <RecurrenteItem key={r.id} item={r} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <div className="mb-2 flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold">Pronóstico</h2>
+          {totalPronostico > 0 && (
+            <span className="font-mono text-xs font-medium text-danger">
+              −{mxn(totalPronostico)}
+            </span>
+          )}
+          <span className="ml-auto">
+            <BotonModal label="Nuevo pronóstico" title="Nuevo egreso pronosticado" variant="outline">
+              <PronosticoForm tipoFijo="outflow" />
+            </BotonModal>
+          </span>
+        </div>
+        {pronosticosOut.length === 0 ? (
+          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+            Sin egresos pronosticados. Estima lo que viene y el flujo lo usa hasta que
+            registres el real.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {pronosticosOut.map((f) => (
+              <PronosticoItem key={f.id} forecast={f} candidates={candidatos} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

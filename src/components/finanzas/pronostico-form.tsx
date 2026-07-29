@@ -11,8 +11,15 @@ const initial: ForecastState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
-export default function PronosticoForm({ onDone }: { onDone?: () => void }) {
-  const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
+export default function PronosticoForm({
+  tipoFijo,
+  onDone,
+}: {
+  /** Fija el tipo y oculta el selector (secciones de Ingresos / Egresos). */
+  tipoFijo?: "outflow" | "inflow";
+  onDone?: () => void;
+}) {
+  const [tipo, setTipo] = useState<"outflow" | "inflow">(tipoFijo ?? "outflow");
   const [state, formAction, pending] = useActionState(createForecastAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
@@ -27,6 +34,7 @@ export default function PronosticoForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction}>
       <input type="hidden" name="event_type" value={tipo} />
+      {!tipoFijo && (
       <div className="mb-3 flex gap-2">
         <button
           type="button"
@@ -47,6 +55,7 @@ export default function PronosticoForm({ onDone }: { onDone?: () => void }) {
           <ArrowDownLeft size={16} /> Ingreso
         </button>
       </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <input name="name" required placeholder="Concepto estimado" autoComplete="off" className={inputCls} />

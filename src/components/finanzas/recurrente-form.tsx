@@ -17,13 +17,16 @@ const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function RecurrenteForm({
   item,
+  flowFijo,
   onDone,
 }: {
   /** Si viene, el formulario edita ese recurrente. */
   item?: RecurringItem;
+  /** Fija ingreso/egreso y oculta el selector. */
+  flowFijo?: "outflow" | "inflow";
   onDone?: () => void;
 }) {
-  const [flow, setFlow] = useState<"outflow" | "inflow">(item?.flow ?? "outflow");
+  const [flow, setFlow] = useState<"outflow" | "inflow">(item?.flow ?? flowFijo ?? "outflow");
   const [cadence, setCadence] = useState<"monthly" | "biweekly">(item?.cadence ?? "monthly");
   const [state, formAction, pending] = useActionState(saveRecurringAction, initial);
   const cerrarModal = useModalClose();
@@ -48,7 +51,8 @@ export default function RecurrenteForm({
       <input type="hidden" name="flow" value={flow} />
       <input type="hidden" name="cadence" value={cadence} />
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className={`mb-3 grid gap-2 ${flowFijo ? "grid-cols-1" : "grid-cols-2"}`}>
+        {!flowFijo && (
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {(["outflow", "inflow"] as const).map((f) => (
             <button
@@ -63,6 +67,7 @@ export default function RecurrenteForm({
             </button>
           ))}
         </div>
+        )}
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {(["monthly", "biweekly"] as const).map((c) => (
             <button
