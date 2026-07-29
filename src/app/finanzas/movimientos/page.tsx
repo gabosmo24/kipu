@@ -98,7 +98,7 @@ export default async function MovimientosPage() {
           <h2 className="text-sm font-semibold">Pronóstico</h2>
           {totalPronostico > 0 && (
             <span className="font-mono text-xs font-medium text-muted">
-              Pronóstico: {mxn(totalPronostico)}
+              Pronóstico: −{mxn(totalPronostico)}
               {totalPronosticoReal > 0 && (
                 <>
                   {" · "}

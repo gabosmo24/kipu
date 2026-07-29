@@ -38,7 +38,8 @@ function Seccion({
         </h2>
         {total > 0 && (
           <span className="font-mono text-xs font-medium text-muted">
-            Pronóstico: {mxn(total)}
+            Pronóstico: {tone === "in" ? "+" : "−"}
+            {mxn(total)}
             {real > 0 && (
               <>
                 {" · "}
