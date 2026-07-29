@@ -1,15 +1,18 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive } from "lucide-react";
+import { Archive, Pencil } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { money, ENTITY_LABEL } from "@/lib/finanzas/dominio";
 import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import Modal from "@/components/ui/modal";
+import EditarCuentaForm from "./editar-cuenta-form";
 
 export default function CuentaCard({ account, base = "MXN" }: { account: FinancialAccount; base?: string }) {
   const [pending, startTransition] = useTransition();
+  const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
   const isDebt = account.kind === "credit_card" || account.kind === "loan";
   const foranea = account.currency !== base;
@@ -68,10 +71,18 @@ export default function CuentaCard({ account, base = "MXN" }: { account: Financi
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-[11px] text-muted">
+      <div className="mt-3 flex items-center gap-2">
+        <span className="flex-1 text-[11px] text-muted">
           {account.derived ? "Saldo derivado" : "Saldo capturado"}
         </span>
+        <button
+          type="button"
+          onClick={() => setEditar(true)}
+          className="text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+          aria-label="Editar cuenta"
+        >
+          <Pencil size={15} />
+        </button>
         <button
           type="button"
           onClick={() =>
@@ -88,6 +99,9 @@ export default function CuentaCard({ account, base = "MXN" }: { account: Financi
           <Archive size={15} />
         </button>
       </div>
+      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${account.name}`} wide>
+        <EditarCuentaForm account={account} onDone={() => setEditar(false)} />
+      </Modal>
     </div>
   );
 }

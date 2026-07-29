@@ -1,0 +1,141 @@
+"use client";
+
+import { useActionState, useEffect } from "react";
+import { Users } from "lucide-react";
+import { updateAccountAction, type CuentaState } from "@/app/finanzas/actions";
+import { MONEDAS } from "@/lib/finanzas/dominio";
+import type { FinancialAccount } from "@/lib/finanzas/types";
+import { useModalClose } from "@/components/ui/modal";
+
+const initial: CuentaState = { ok: false, errors: [] };
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+const labelCls = "mb-1 block text-xs font-medium text-muted";
+
+export default function EditarCuentaForm({
+  account,
+  onDone,
+}: {
+  account: FinancialAccount;
+  onDone?: () => void;
+}) {
+  const [state, formAction, pending] = useActionState(updateAccountAction, initial);
+  const cerrarModal = useModalClose();
+
+  useEffect(() => {
+    if (state.ok) {
+      onDone?.();
+      cerrarModal();
+    }
+  }, [state, onDone, cerrarModal]);
+
+  const esTarjeta = account.kind === "credit_card";
+  const esDeuda = esTarjeta || account.kind === "loan";
+
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="id" value={account.id} />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <label className={labelCls}>Nombre</label>
+          <input name="name" required defaultValue={account.name} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>Institución</label>
+          <input name="institution" defaultValue={account.institution ?? ""} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>Divisa</label>
+          <select name="currency" defaultValue={account.currency} className={inputCls}>
+            {MONEDAS.map((m) => (
+              <option key={m.code} value={m.code}>
+                {m.code}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="col-span-2">
+          <label className={labelCls}>Últimos 4 dígitos (opcional)</label>
+          <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={inputCls} />
+        </div>
+
+        {esTarjeta && (
+          <>
+            <div className="col-span-2">
+              <label className={labelCls}>Línea de crédito</label>
+              <input
+                name="credit_limit"
+                type="number"
+                step="0.01"
+                defaultValue={account.credit_limit != null ? account.credit_limit.toFixed(2) : ""}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Día de corte</label>
+              <input name="cut_day" type="number" min="1" max="31" defaultValue={account.cut_day ?? ""} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>Día de pago</label>
+              <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
+            </div>
+          </>
+        )}
+
+        {account.kind === "loan" && (
+          <div className="col-span-2">
+            <label className={labelCls}>Día de pago</label>
+            <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
+          </div>
+        )}
+
+        {esDeuda && (
+          <>
+            <div>
+              <label className={labelCls}>Próximo vencimiento</label>
+              <input name="next_due_date" type="date" defaultValue={account.next_due_date ?? ""} className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>Monto a pagar</label>
+              <input
+                name="next_due_amount"
+                type="number"
+                step="0.01"
+                defaultValue={account.next_due_amount != null ? account.next_due_amount.toFixed(2) : ""}
+                className={inputCls}
+              />
+            </div>
+
+            <div className="col-span-2 rounded-app border border-line p-3">
+              <label className={`${labelCls} flex items-center gap-1.5`}>
+                <Users size={13} className="text-accent" /> Deuda espejo
+              </label>
+              <input
+                name="mirror_holder"
+                defaultValue={account.mirror_holder ?? ""}
+                placeholder="¿Quién paga realmente esta deuda?"
+                className={inputCls}
+              />
+              <p className="mt-1 text-[11px] text-muted">
+                Déjalo vacío si la pagas tú. Si la paga alguien más (le prestaste la tarjeta,
+                sacaste el crédito para esa persona), escribe su nombre y la deuda dejará de
+                restar de tu patrimonio.
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+
+      {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <div className="mt-4 flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+        >
+          {pending ? "Guardando…" : "Guardar cambios"}
+        </button>
+      </div>
+    </form>
+  );
+}

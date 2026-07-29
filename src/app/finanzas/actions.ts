@@ -203,3 +203,55 @@ export async function transferAction(
   revalidatePath("/finanzas/movimientos");
   return { ok: true, errors: [] };
 }
+
+/* ---- Editar una cuenta (incluye datos de tarjeta y deuda espejo) ---- */
+
+export type CuentaState = { ok: boolean; errors: string[] };
+
+export async function updateAccountAction(
+  _prev: CuentaState,
+  fd: FormData
+): Promise<CuentaState> {
+  const id = String(fd.get("id") ?? "").trim();
+  const name = String(fd.get("name") ?? "").trim();
+  if (!id || !name) return { ok: false, errors: ["Datos inválidos"] };
+
+  const institution = String(fd.get("institution") ?? "").trim() || null;
+  const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
+  const account_mask = String(fd.get("account_mask") ?? "").trim() || null;
+  // Deuda espejo: quién paga realmente esta deuda (vacío = la pagas tú).
+  const mirror_holder = String(fd.get("mirror_holder") ?? "").trim() || null;
+
+  const creditLimit = fd.get("credit_limit")
+    ? Math.round((Number(String(fd.get("credit_limit")).replace(/[^0-9.]/g, "")) || 0) * 100) || null
+    : null;
+  const cutDay = intOrNull(fd.get("cut_day") as string | null);
+  const dueDay = intOrNull(fd.get("due_day") as string | null);
+  const nextDueRaw = String(fd.get("next_due_date") ?? "").trim();
+  const nextDueDate = /^\d{4}-\d{2}-\d{2}$/.test(nextDueRaw) ? nextDueRaw : null;
+  const nextDueAmount = fd.get("next_due_amount")
+    ? Math.round((Number(String(fd.get("next_due_amount")).replace(/[^0-9.]/g, "")) || 0) * 100) || null
+    : null;
+
+  try {
+    await query(
+      `UPDATE financial_accounts
+         SET name=$1, institution=$2, currency=$3, account_mask=$4, mirror_holder=$5,
+             credit_limit_centavos=$6, cut_day=$7, due_day=$8,
+             next_due_date=$9, next_due_amount_centavos=$10
+       WHERE id=$11`,
+      [
+        name, institution, currency, account_mask, mirror_holder,
+        creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, id,
+      ]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/tarjetas");
+  revalidatePath("/finanzas/creditos");
+  revalidatePath(`/finanzas/cuenta/${id}`);
+  return { ok: true, errors: [] };
+}
