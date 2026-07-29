@@ -11,7 +11,7 @@ import type { Usuario } from "@/lib/auth";
 type Badges = { pendientes: number; agendaHoy: number };
 
 // Módulos de primer nivel que NO son finanzas (finanzas se despliega en grupos).
-const SUELTOS = ["/", "/agenda", "/pendientes", "/calendario"];
+const SUELTOS = ["/", "/agenda", "/pendientes", "/proyectos", "/calendario"];
 
 export default function Sidebar({ user, badges }: { user: Usuario; badges: Badges }) {
   const pathname = usePathname();
@@ -53,7 +53,10 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
 
   const activos = new Set(user.modulos);
   const sueltos = NAV_LINKS.filter(
-    (l) => SUELTOS.includes(l.href) && (l.href === "/" || activos.has(l.href.replace(/^\//, "")))
+    (l) =>
+      SUELTOS.includes(l.href) &&
+      (l.href === "/" ||
+        activos.has((l.href === "/proyectos" ? "/pendientes" : l.href).replace(/^\//, "")))
   );
   const conFinanzas = activos.has("finanzas");
 

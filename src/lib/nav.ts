@@ -4,6 +4,7 @@ import {
   NotebookPen,
   ListTodo,
   CalendarDays,
+  FolderKanban,
   CreditCard,
   Landmark,
   CalendarClock,
@@ -32,6 +33,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: "/finanzas", label: "Finanzas", icon: Wallet, description: "Ingresos, gastos y balance" },
   { href: "/agenda", label: "Agenda", icon: NotebookPen, description: "Citas y compromisos" },
   { href: "/pendientes", label: "Pendientes", icon: ListTodo, description: "Tareas y proyectos" },
+  { href: "/proyectos", label: "Proyectos", icon: FolderKanban, description: "Agrupa tus pendientes" },
   { href: "/calendario", label: "Calendario", icon: CalendarDays, description: "Vista mensual de todo" },
 ];
 

@@ -96,61 +96,62 @@ export default async function Home() {
         <p className="mt-1 text-sm text-muted">{hoyLabel()}</p>
       </header>
 
-      {/* Hoy: agenda + pendientes del día */}
-      <section className="mb-6 rounded-xl border border-line bg-surface p-5 anim-in">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-          <Sun size={16} className="text-accent" /> Hoy
-        </h2>
-        {eventosHoy.length === 0 && pendientes.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-2 text-center">
-            <p className="text-sm font-medium">¡Hoy es un día tranquilo! ☀️</p>
-            <AgregarPendienteBoton label="Agrega un pendiente" variant="button" />
+      {/* Hoy: dos tarjetas separadas (agenda y pendientes) */}
+      <section className="mb-6 grid gap-4 md:grid-cols-2">
+        {/* Agenda de hoy */}
+        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Sun size={16} className="text-accent" /> Hoy en tu agenda
+            </h2>
+            <Link href="/agenda" className="text-xs text-accent">
+              Ver →
+            </Link>
           </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-muted">En tu agenda</span>
-                <Link href="/calendario" className="text-xs text-accent">
-                  Ver →
-                </Link>
-              </div>
-              {eventosHoy.length === 0 ? (
-                <p className="text-xs text-muted">Nada agendado hoy.</p>
-              ) : (
-                <ul className="flex flex-col gap-1.5">
-                  {eventosHoy.map((e) => (
-                    <li key={e.id} className="flex items-center gap-2 text-sm">
-                      <Clock size={13} className="shrink-0 text-accent" />
-                      {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
-                      <span className="min-w-0 truncate">{e.titulo}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-muted">Pendientes abiertos</span>
-                <Link href="/pendientes" className="text-xs text-accent">
-                  Ver →
-                </Link>
-              </div>
-              {pendientes.length === 0 ? (
-                <p className="text-xs text-muted">Sin pendientes. 🎉</p>
-              ) : (
-                <ul className="flex flex-col gap-1.5">
-                  {pendientes.map((p) => (
-                    <li key={p.id} className="flex items-center gap-2 text-sm">
-                      <ListTodo size={13} className="shrink-0 text-accent" />
-                      <span className="min-w-0 truncate">{p.titulo}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          {eventosHoy.length === 0 ? (
+            <p className="py-3 text-center text-sm text-muted">
+              Nada agendado hoy. ¡Día despejado! ☀️
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {eventosHoy.map((e) => (
+                <li key={e.id} className="flex items-center gap-2 text-sm">
+                  <Clock size={14} className="shrink-0 text-accent" />
+                  {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
+                  <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
+                  {e.lugar && <span className="shrink-0 text-[11px] text-muted">{e.lugar}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Pendientes abiertos */}
+        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <ListTodo size={16} className="text-accent" /> Pendientes abiertos
+            </h2>
+            <Link href="/pendientes" className="text-xs text-accent">
+              Ver →
+            </Link>
           </div>
-        )}
+          {pendientes.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-2 text-center">
+              <p className="text-sm text-muted">Sin pendientes. 🎉</p>
+              <AgregarPendienteBoton label="Agrega un pendiente" variant="button" />
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {pendientes.map((p) => (
+                <li key={p.id} className="flex items-center gap-2 text-sm">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0 truncate">{p.titulo}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       {/* KPIs */}

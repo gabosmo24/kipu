@@ -4,9 +4,7 @@ import { getProyectos, getTareas } from "@/lib/tareas";
 import { todayMx } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
 import TareaForm from "@/components/pendientes/tarea-form";
-import ProyectoForm from "@/components/pendientes/proyecto-form";
 import BotonModal from "@/components/ui/boton-modal";
-import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +20,6 @@ export default async function PendientesPage({
 
   const abiertas = tareas.filter((t) => t.estado === "abierta");
   const hechas = tareas.filter((t) => t.estado === "hecha");
-  const proyectoActivo = proyectos.find((p) => p.id === proyectoSel);
 
   return (
     <div className="w-full">
@@ -36,9 +33,6 @@ export default async function PendientesPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <BotonModal label="Nuevo proyecto" title="Nuevo proyecto" variant="outline">
-            <ProyectoForm/>
-          </BotonModal>
           <BotonModal label="Nuevo pendiente" title="Nuevo pendiente" wide>
             <TareaForm proyectos={proyectos} proyectoInicial={proyectoSel}/>
           </BotonModal>
@@ -68,7 +62,6 @@ export default async function PendientesPage({
             {p.abiertas > 0 && <span className="text-xs opacity-70">{p.abiertas}</span>}
           </Link>
         ))}
-        {proyectoActivo && <BorrarProyectoBoton id={proyectoActivo.id} nombre={proyectoActivo.nombre} />}
       </div>
 
       {tareas.length === 0 ? (
