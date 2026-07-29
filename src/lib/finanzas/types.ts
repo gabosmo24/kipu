@@ -313,6 +313,8 @@ export type Movimiento = {
   added_by_app: boolean;
   /** Traspaso: id que hermana las dos patas (salida y entrada). */
   pair_id: string | null;
+  /** Traspaso: cuenta de la otra pata (destino si esta es la salida). */
+  pair_account_id: string | null;
 };
 
 /* Agenda de pagos (/finanzas/pagos) — desembolsos comprometidos */

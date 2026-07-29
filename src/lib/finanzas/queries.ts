@@ -230,6 +230,7 @@ type MovimientoRow = {
   account_id: string | null;
   metadata: { source?: string; pair?: string } | null;
   account_name: string | null;
+  pair_account_id?: string | null;
 };
 
 export async function getMovements(
@@ -266,9 +267,15 @@ export async function getMovements(
   const rows = await query<MovimientoRow>(
     `SELECT e.id, e.event_date, e.event_type, e.name, e.amount_centavos,
             e.category, e.subcategory, e.is_recurring, e.status, e.account_id, e.metadata,
-            a.name AS account_name
+            a.name AS account_name,
+            -- Traspaso: la cuenta de la otra pata, para poder editarlo completo.
+            par.account_id AS pair_account_id
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
+     LEFT JOIN financial_events par
+            ON par.metadata->>'pair' = e.metadata->>'pair'
+           AND e.metadata->>'pair' IS NOT NULL
+           AND par.id <> e.id
      WHERE ${where.join(" AND ")}
      ORDER BY e.event_date DESC, e.created_at DESC`,
     binds
@@ -288,6 +295,7 @@ export async function getMovements(
     account_name: r.account_name,
     added_by_app: r.metadata?.source === "claudio",
     pair_id: r.metadata?.pair ?? null,
+    pair_account_id: r.pair_account_id ?? null,
   }));
 }
 
@@ -1930,6 +1938,7 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
     account_name: r.account_name,
     added_by_app: r.metadata?.source === "claudio",
     pair_id: r.metadata?.pair ?? null,
+    pair_account_id: r.pair_account_id ?? null,
   }));
 }
 

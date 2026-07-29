@@ -34,10 +34,6 @@ export default function MovimientoItem({
   // Traspaso entre cuentas propias: ni ingreso ni egreso, se edita distinto.
   const esTraspaso = mov.category === "traspaso" && !!mov.pair_id;
   const propias = accounts.filter((a) => esActivo(a.kind));
-  // En la pata de salida la cuenta es el origen; en la de entrada, el destino.
-  const otraCuenta = accounts.find(
-    (a) => a.id !== mov.account_id && mov.name.includes(a.name)
-  );
   const catMap = useCategoriaMap();
   const catalogo = useCategorias();
   const cat = mov.category ? catMap.get(mov.category) : null;
@@ -70,8 +66,10 @@ export default function MovimientoItem({
   }
 
   if (editando && esTraspaso) {
-    const origen = inflow ? otraCuenta?.id ?? "" : mov.account_id ?? "";
-    const destino = inflow ? mov.account_id ?? "" : otraCuenta?.id ?? "";
+    // En la pata de entrada la cuenta propia es el destino; en la de salida,
+    // el origen. La contraparte viene resuelta por el par.
+    const origen = (inflow ? mov.pair_account_id : mov.account_id) ?? "";
+    const destino = (inflow ? mov.account_id : mov.pair_account_id) ?? "";
     return (
       <li className="rounded-app border border-warning/50 bg-surface p-3">
         <form ref={formRef} onSubmit={guardar}>

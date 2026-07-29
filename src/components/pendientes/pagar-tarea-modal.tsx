@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { Wallet, CreditCard } from "lucide-react";
 import { pagarTareaAction, type PagoTareaState } from "@/app/pendientes/actions";
-import { todayMx, money, KIND_LABEL } from "@/lib/finanzas/dominio";
+import { todayMx, money, KIND_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 
 const initial: PagoTareaState = { ok: false, errors: [] };
@@ -34,7 +34,7 @@ export default function PagarTareaModal({
     if (state.ok) onClose();
   }, [state, onClose]);
 
-  const debito = cuentas.filter((c) => c.kind === "debit" || c.kind === "investment");
+  const debito = cuentas.filter((c) => esActivo(c.kind));
   const tarjetas = cuentas.filter((c) => c.kind === "credit_card");
 
   return (
