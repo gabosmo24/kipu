@@ -25,6 +25,7 @@ export default function MovimientoForm({
   receivables = [],
   deudores = [],
   tipoFijo,
+  accountId,
   onDone,
 }: {
   accounts: FinancialAccount[];
@@ -35,6 +36,8 @@ export default function MovimientoForm({
   deudores?: string[];
   /** Fija el tipo y oculta el selector (Egresos / Ingresos). */
   tipoFijo?: "outflow" | "inflow";
+  /** Cuenta preseleccionada (al capturar desde el detalle de una cuenta). */
+  accountId?: string;
   onDone?: () => void;
 }) {
   const [tipo, setTipo] = useState<"outflow" | "inflow">(tipoFijo ?? "outflow");
@@ -141,7 +144,7 @@ export default function MovimientoForm({
           </label>
         <select
           name="account_id"
-          defaultValue=""
+          defaultValue={accountId ?? ""}
           required={esCobro}
           className={inputCls}
         >

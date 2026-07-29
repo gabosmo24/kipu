@@ -94,6 +94,12 @@
   --radius-app: var(--radius);
 }
 
+/* El hueco de la barra de scroll se reserva siempre: así el contenido no se
+   recorre cuando una página crece y aparece el scroll. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--bg);
   color: var(--text);

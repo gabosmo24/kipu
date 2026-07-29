@@ -6,9 +6,11 @@ import {
   getMovements,
   getCardTransactions,
   getInstallmentPlans,
+  getSubcategories,
 } from "@/lib/finanzas/queries";
 import { mxn, KIND_LABEL, ENTITY_LABEL, esLiquida } from "@/lib/finanzas/dominio";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
+import MovimientoForm from "@/components/finanzas/movimiento-form";
 import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
 import SegmentedBar from "@/components/ui/segmented-bar";
@@ -260,17 +262,47 @@ async function CardBody({ accountId }: { accountId: string }) {
 }
 
 async function MovementsBody({ accountId }: { accountId: string }) {
-  const [movs, accounts] = await Promise.all([
+  const [movs, accounts, subcats] = await Promise.all([
     getMovements({ accountId }),
     getFinancialAccounts(),
+    getSubcategories(),
   ]);
   return (
     <section className="mt-6">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-muted">Movimientos</h2>
-        <Link href="/finanzas/movimientos" className="text-xs text-accent">
-          + Registrar
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <BotonModal
+            label="Ingreso"
+            title="Registrar ingreso"
+            icon="in"
+            variant="outline"
+            size="sm"
+            wide
+          >
+            <MovimientoForm
+              accounts={accounts}
+              subcats={subcats}
+              tipoFijo="inflow"
+              accountId={accountId}
+            />
+          </BotonModal>
+          <BotonModal
+            label="Egreso"
+            title="Registrar egreso"
+            icon="out"
+            variant="outline"
+            size="sm"
+            wide
+          >
+            <MovimientoForm
+              accounts={accounts}
+              subcats={subcats}
+              tipoFijo="outflow"
+              accountId={accountId}
+            />
+          </BotonModal>
+        </div>
       </div>
       {movs.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
