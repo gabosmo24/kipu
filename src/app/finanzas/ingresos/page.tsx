@@ -68,7 +68,14 @@ export default async function IngresosPage() {
             : "Lo que entra: cobros y fuentes."
         }
       >
-        <BotonModal label="Registrar ingreso" title="Registrar ingreso" icon="in" tone="success" wide>
+        <BotonModal
+          label="Registrar ingreso"
+          title="Registrar ingreso"
+          icon="in"
+          tone="success"
+          variant="outline"
+          wide
+        >
           <MovimientoForm
             accounts={accounts}
             subcats={subcats}

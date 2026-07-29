@@ -8,9 +8,10 @@ import {
   getInstallmentPlans,
   getSubcategories,
 } from "@/lib/finanzas/queries";
-import { mxn, KIND_LABEL, ENTITY_LABEL, esLiquida } from "@/lib/finanzas/dominio";
+import { mxn, KIND_LABEL, ENTITY_LABEL, esLiquida, esActivo } from "@/lib/finanzas/dominio";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
+import TraspasoForm from "@/components/finanzas/traspaso-form";
 import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
 import SegmentedBar from "@/components/ui/segmented-bar";
@@ -123,7 +124,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
       {isCard ? (
         <CardBody accountId={account.id} />
       ) : (
-        <MovementsBody accountId={account.id} />
+        <MovementsBody accountId={account.id} kind={account.kind} />
       )}
     </div>
   );
@@ -266,7 +267,7 @@ async function CardBody({ accountId }: { accountId: string }) {
   );
 }
 
-async function MovementsBody({ accountId }: { accountId: string }) {
+async function MovementsBody({ accountId, kind }: { accountId: string; kind: string }) {
   const [movs, accounts, subcats] = await Promise.all([
     getMovements({ accountId }),
     getFinancialAccounts(),
@@ -309,6 +310,17 @@ async function MovementsBody({ accountId }: { accountId: string }) {
               accountId={accountId}
             />
           </BotonModal>
+          {esActivo(kind) && (
+          <BotonModal
+            label="Traspaso"
+            title="Traspaso entre cuentas"
+            icon="cuenta"
+            variant="outline"
+            size="sm"
+          >
+            <TraspasoForm accounts={accounts} />
+          </BotonModal>
+          )}
         </div>
       </div>
       {movs.length === 0 ? (

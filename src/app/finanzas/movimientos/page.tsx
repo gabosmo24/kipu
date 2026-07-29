@@ -43,7 +43,14 @@ export default async function MovimientosPage() {
   return (
     <div className="w-full">
       <PageHead icon={ArrowUpRight} title="Egresos" sub="Gastos registrados.">
-        <BotonModal label="Nuevo egreso" title="Nuevo egreso" icon="out" tone="danger" wide>
+        <BotonModal
+          label="Nuevo egreso"
+          title="Nuevo egreso"
+          icon="out"
+          tone="danger"
+          variant="outline"
+          wide
+        >
           <MovimientoForm accounts={accounts} subcats={subcats} deudores={deudores} tipoFijo="outflow" />
         </BotonModal>
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" icon="cuenta" variant="outline">
