@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef } from "react";
 import { agregarEventoAction, type EventoState } from "@/app/agenda/actions";
 
@@ -9,16 +11,18 @@ const inputCls =
 
 export default function EventoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(agregarEventoAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <input name="titulo" required placeholder="¿Qué tienes?" autoComplete="off" className={inputCls} />

@@ -95,7 +95,7 @@ await acc({
 // --- Ingresos (catálogo) ---
 for (const i of [
   { name: "Nómina GFC", income_type: "fixed", amount_monthly_centavos: p(35000), source: "GFC" },
-  { name: "Trese (freelance)", income_type: "variable", amount_monthly_centavos: p(15000), source: "Trese" },
+  { name: "Koma (freelance)", income_type: "variable", amount_monthly_centavos: p(15000), source: "Koma" },
   { name: "Reembolsos gastos", income_type: "reimbursement", amount_monthly_centavos: null, source: "GFC" },
 ]) {
   await c.query(
@@ -146,7 +146,7 @@ const ev = (date, type, name, amount, cat, aid) =>
     `INSERT INTO financial_events (event_date,event_type,name,amount_centavos,account_id,status,category,metadata) VALUES ($1,$2,$3,$4,$5,'confirmed',$6,'{"source":"claudio"}'::jsonb)`,
     [date, type, name, p(amount), aid, cat]
   );
-await ev("2026-07-10", "inflow", "Pago Trese proyecto", 12000, "freelance", bbva);
+await ev("2026-07-10", "inflow", "Pago Koma proyecto", 12000, "freelance", bbva);
 await ev("2026-07-15", "inflow", "Nómina 1ª quincena", 17500, "salario", bbva);
 await ev("2026-07-16", "outflow", "Súper Costco", 1800, "comida", bbva);
 await ev("2026-07-18", "outflow", "Gasolina", 900, "transporte", bbva);
@@ -187,7 +187,7 @@ for (const g of [
 // --- Por cobrar ---
 for (const rc of [
   { debtor: "Juan Pérez", concept: "Préstamo personal", amount: 5000, type: "liquid" },
-  { debtor: "Trese", concept: "Factura pendiente", amount: 12000, type: "liquid" },
+  { debtor: "Koma", concept: "Factura pendiente", amount: 12000, type: "liquid" },
 ]) {
   await c.query(
     `INSERT INTO receivables (debtor_name,concept,amount_centavos,receivable_type,status) VALUES ($1,$2,$3,$4,'open')`,
@@ -206,7 +206,7 @@ await c.query(`UPDATE card_transactions SET subcategory='comida-super' WHERE mer
 
 // --- Agenda ---
 for (const ev of [
-  { titulo: "Junta Trese", fecha: "2026-07-28", hora: "16:30", lugar: "Oficina" },
+  { titulo: "Junta Koma", fecha: "2026-07-28", hora: "16:30", lugar: "Oficina" },
   { titulo: "Dentista", fecha: "2026-07-30", hora: "10:00", lugar: "Polanco" },
   { titulo: "Cumple mamá", fecha: "2026-08-05", hora: null, lugar: null },
   { titulo: "Pago de predial", fecha: "2026-08-12", hora: null, lugar: null },

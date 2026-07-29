@@ -22,7 +22,7 @@ export default async function IngresosPage() {
           <span />
         )}
         <BotonModal label="Nuevo ingreso" title="Nuevo ingreso">
-          {(close) => <IngresoForm onDone={close} />}
+          <IngresoForm/>
         </BotonModal>
       </div>
 

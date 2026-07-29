@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -32,14 +34,16 @@ export default function TareaForm({
   );
   const [subtareas, setSubtareas] = useState<string[]>([]);
   const [sub, setSub] = useState("");
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   function addSub() {
     const v = sub.trim();

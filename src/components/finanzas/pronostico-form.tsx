@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { createForecastAction, type ForecastState } from "@/app/finanzas/pronosticos/actions";
@@ -12,16 +14,18 @@ const inputCls =
 export default function PronosticoForm({ onDone }: { onDone?: () => void }) {
   const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
   const [state, formAction, pending] = useActionState(createForecastAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
       <input type="hidden" name="event_type" value={tipo} />
       <div className="mb-3 flex gap-2">
         <button

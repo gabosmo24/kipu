@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef } from "react";
 import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
 import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
@@ -10,16 +12,18 @@ const inputCls =
 
 export default function CobrarForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <input name="debtor_name" required placeholder="¿Quién te debe?" autoComplete="off" className={inputCls} />
         <input name="amount" type="number" step="0.01" placeholder="Monto (MXN)" className={inputCls} />

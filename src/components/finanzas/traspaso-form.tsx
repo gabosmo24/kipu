@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef } from "react";
 import { transferAction, type TransferState } from "@/app/finanzas/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
@@ -17,13 +19,15 @@ export default function TraspasoForm({
   onDone?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(transferAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   const propias = accounts.filter((a) => a.kind === "debit" || a.kind === "investment");
 

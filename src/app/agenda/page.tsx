@@ -36,7 +36,7 @@ export default async function AgendaPage() {
           <p className="mt-1 text-sm text-muted">Tus citas y compromisos próximos.</p>
         </div>
         <BotonModal label="Nueva cita" title="Nueva cita">
-          {(close) => <EventoForm onDone={close} />}
+          <EventoForm/>
         </BotonModal>
       </header>
 

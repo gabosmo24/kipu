@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef } from "react";
 import { saveIncomeAction, type IngresoState } from "@/app/finanzas/ingresos/actions";
 import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
@@ -10,20 +12,22 @@ const inputCls =
 
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(saveIncomeAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <input name="name" required placeholder="Nombre (ej. Nómina, Trese…)" autoComplete="off" className={inputCls} />
+          <input name="name" required placeholder="Nombre (ej. Nómina, Koma…)" autoComplete="off" className={inputCls} />
         </div>
         <input name="amount_monthly" type="number" step="0.01" placeholder="Mensual (MXN)" className={inputCls} />
         <select name="income_type" defaultValue="fixed" className={inputCls}>

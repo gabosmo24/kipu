@@ -13,7 +13,7 @@ export default async function RecurrentesPage() {
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm text-muted">Gastos e ingresos que se repiten cada mes o quincena.</p>
         <BotonModal label="Nuevo recurrente" title="Nuevo recurrente" wide>
-          {(close) => <RecurrenteForm onDone={close} />}
+          <RecurrenteForm/>
         </BotonModal>
       </div>
 

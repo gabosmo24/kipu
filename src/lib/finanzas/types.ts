@@ -3,7 +3,7 @@
 
 export type FinancialAccount = {
   id: string;
-  entity: "personal" | "trese" | "propaily" | "norlna" | "gfc";
+  entity: "personal" | "koma" | "propaily" | "norlna" | "gfc";
   kind: "debit" | "credit_card" | "loan" | "investment";
   name: string;
   institution: string | null;

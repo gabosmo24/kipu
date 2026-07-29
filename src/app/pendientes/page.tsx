@@ -37,10 +37,10 @@ export default async function PendientesPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <BotonModal label="Nuevo proyecto" title="Nuevo proyecto" variant="outline">
-            {(close) => <ProyectoForm onDone={close} />}
+            <ProyectoForm/>
           </BotonModal>
           <BotonModal label="Nuevo pendiente" title="Nuevo pendiente" wide>
-            {(close) => <TareaForm proyectos={proyectos} proyectoInicial={proyectoSel} onDone={close} />}
+            <TareaForm proyectos={proyectos} proyectoInicial={proyectoSel}/>
           </BotonModal>
         </div>
       </header>

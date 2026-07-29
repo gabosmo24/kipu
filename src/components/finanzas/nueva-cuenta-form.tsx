@@ -7,7 +7,7 @@ import { ENTITY_LABEL, KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 
 const KINDS = ["debit", "credit_card", "loan", "investment"] as const;
-const ENTITIES = ["personal", "trese", "propaily", "norlna", "gfc"] as const;
+const ENTITIES = ["personal", "koma", "propaily", "norlna", "gfc"] as const;
 
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";

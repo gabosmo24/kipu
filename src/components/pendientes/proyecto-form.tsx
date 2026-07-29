@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef } from "react";
 import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/actions";
 
@@ -12,13 +14,15 @@ const COLORES = ["#0d9488", "#2563ff", "#e0408a", "#f5a524", "#16a34a", "#dc2626
 
 export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(crearProyectoAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   return (
     <form ref={formRef} action={formAction} className="space-y-3">

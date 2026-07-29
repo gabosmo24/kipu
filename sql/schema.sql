@@ -41,13 +41,13 @@ CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, ho
 
 -- ===========================================================================
 -- FINANZAS (portado de hermes-pt · SQLite/D1 -> PostgreSQL)
--- Entidades del usuario: personal, trese, propaily, norlna, gfc
+-- Entidades del usuario: personal, koma, propaily, norlna, gfc
 -- ===========================================================================
 
 -- 1) Cuentas financieras (débito, tarjeta de crédito, préstamo, inversión)
 CREATE TABLE IF NOT EXISTS financial_accounts (
   id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  entity                      TEXT NOT NULL CHECK (entity IN ('personal','trese','propaily','norlna','gfc')),
+  entity                      TEXT NOT NULL CHECK (entity IN ('personal','koma','propaily','norlna','gfc')),
   kind                        TEXT NOT NULL CHECK (kind IN ('debit','credit_card','loan','investment')),
   name                        TEXT NOT NULL,
   institution                 TEXT,

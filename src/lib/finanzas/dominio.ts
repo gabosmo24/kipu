@@ -18,7 +18,7 @@ export const CATEGORIAS: Array<{
   tone: "in" | "out";
 }> = [
   { key: "salario", label: "Salario", grupo: "ingresos", tone: "in" },
-  { key: "freelance", label: "Freelance / Trese", grupo: "ingresos", tone: "in" },
+  { key: "freelance", label: "Freelance / Koma", grupo: "ingresos", tone: "in" },
   { key: "reembolsos", label: "Reembolsos", grupo: "ingresos", tone: "in" },
   { key: "ventas", label: "Ventas / Otros", grupo: "ingresos", tone: "in" },
   { key: "vivienda", label: "Vivienda", grupo: "fijos", tone: "out" },
@@ -48,7 +48,7 @@ export function guessCategory(name: string, eventType: string): string {
     return "creditos";
   }
   if (/(sueldo|nomina|nómina|salario)/.test(t)) return "salario";
-  if (/(trese|freelance|proyecto|consultor)/.test(t)) return "freelance";
+  if (/(koma|freelance|proyecto|consultor)/.test(t)) return "freelance";
   if (/(reembolso|comision)/.test(t)) return "reembolsos";
   if (/(venta|mercadopago|mp)/.test(t)) return "ventas";
   if (/(renta|hipoteca|casa|departamento)/.test(t)) return "vivienda";
@@ -243,7 +243,7 @@ export const KIND_LABEL: Record<string, string> = {
 
 export const ENTITY_LABEL: Record<string, string> = {
   personal: "Personal",
-  trese: "Trese",
+  koma: "Koma",
   propaily: "Propaily",
   norlna: "Nórlna",
   gfc: "GFC",

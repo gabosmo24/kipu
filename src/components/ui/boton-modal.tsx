@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import Modal from "./modal";
 
-// Botón "+ …" que abre un formulario en un modal centrado. El render-prop recibe
-// `close` para cerrar al guardar con éxito.
+// Botón "+ …" que abre un formulario en un modal centrado.
+// `children` es JSX normal (no una función), para poder usarse desde Server
+// Components. El formulario de dentro se cierra solo con useModalClose().
 export default function BotonModal({
   label,
   title,
@@ -17,7 +18,7 @@ export default function BotonModal({
   title: string;
   wide?: boolean;
   variant?: "primary" | "outline";
-  children: (close: () => void) => React.ReactNode;
+  children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const cls =
@@ -34,7 +35,7 @@ export default function BotonModal({
         <Plus size={16} /> {label}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={title} wide={wide}>
-        {children(() => setOpen(false))}
+        {children}
       </Modal>
     </>
   );

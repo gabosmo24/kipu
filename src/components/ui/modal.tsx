@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
 import { X } from "lucide-react";
+
+// Cualquier formulario dentro de un Modal puede cerrarlo con useModalClose().
+const ModalCloseCtx = createContext<() => void>(() => {});
+export function useModalClose() {
+  return useContext(ModalCloseCtx);
+}
 
 // Modal centrado (overlay). Aparece sobre la pantalla sin empujar el contenido.
 export default function Modal({
@@ -42,7 +48,7 @@ export default function Modal({
             <X size={18} />
           </button>
         </div>
-        {children}
+        <ModalCloseCtx.Provider value={onClose}>{children}</ModalCloseCtx.Provider>
       </div>
     </div>
   );

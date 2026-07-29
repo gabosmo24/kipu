@@ -28,7 +28,7 @@ export default async function CobrarPage() {
           <span />
         )}
         <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar">
-          {(close) => <CobrarForm onDone={close} />}
+          <CobrarForm/>
         </BotonModal>
       </div>
 

@@ -20,7 +20,7 @@ export default async function PronosticosPage() {
           real, y aquí comparas la diferencia. Es tu <strong>pronóstico de finanzas</strong>.
         </p>
         <BotonModal label="Nuevo pronóstico" title="Nuevo pronóstico">
-          {(close) => <PronosticoForm onDone={close} />}
+          <PronosticoForm/>
         </BotonModal>
       </div>
 

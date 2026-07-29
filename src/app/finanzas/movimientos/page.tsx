@@ -21,10 +21,10 @@ export default async function MovimientosPage() {
     <div className="w-full">
       <div className="mb-4 flex flex-wrap gap-2">
         <BotonModal label="Nuevo movimiento" title="Nuevo movimiento" wide>
-          {(close) => <MovimientoForm accounts={accounts} subcats={subcats} onDone={close} />}
+          <MovimientoForm accounts={accounts} subcats={subcats}/>
         </BotonModal>
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
-          {(close) => <TraspasoForm accounts={accounts} onDone={close} />}
+          <TraspasoForm accounts={accounts}/>
         </BotonModal>
       </div>
 

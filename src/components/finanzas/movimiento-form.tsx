@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import {
@@ -28,6 +30,7 @@ export default function MovimientoForm({
     createMovimientoAction,
     initial
   );
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
   // Al guardar con éxito, limpiar el formulario.
@@ -37,8 +40,9 @@ export default function MovimientoForm({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoria("");
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   const cats = CATEGORIAS.filter(
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
@@ -49,7 +53,7 @@ export default function MovimientoForm({
     <form
       ref={formRef}
       action={formAction}
-      className="rounded-xl border border-line bg-surface p-4"
+     
     >
       <input type="hidden" name="event_type" value={tipo} />
 

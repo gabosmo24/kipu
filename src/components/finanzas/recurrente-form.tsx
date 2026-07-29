@@ -1,5 +1,7 @@
 "use client";
 
+import { useModalClose } from "@/components/ui/modal";
+
 import { useActionState, useEffect, useRef, useState } from "react";
 import {
   saveRecurringAction,
@@ -16,21 +18,23 @@ export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
   const [flow, setFlow] = useState<"outflow" | "inflow">("outflow");
   const [cadence, setCadence] = useState<"monthly" | "biweekly">("monthly");
   const [state, formAction, pending] = useActionState(saveRecurringAction, initial);
+  const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
       onDone?.();
+      cerrarModal();
     }
-  }, [state, onDone]);
+  }, [state, onDone, cerrarModal]);
 
   const cats = CATEGORIAS.filter(
     (c) => c.tone === (flow === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
       <input type="hidden" name="flow" value={flow} />
       <input type="hidden" name="cadence" value={cadence} />
 
