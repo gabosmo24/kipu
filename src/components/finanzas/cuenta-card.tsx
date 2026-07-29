@@ -114,7 +114,13 @@ export default function CuentaCard({
           <Archive size={15} />
         </button>
       </div>
-      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${account.name}`} wide>
+      <Modal
+        open={editar}
+        onClose={() => setEditar(false)}
+        title={`Editar ${account.name}`}
+        icon="editar"
+        wide
+      >
         <EditarCuentaForm account={account} frentes={frentes} onDone={() => setEditar(false)} />
       </Modal>
     </div>

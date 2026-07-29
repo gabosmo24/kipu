@@ -195,6 +195,7 @@ export default function MsiEditar({
         open={abierto}
         onClose={() => setAbierto(false)}
         title={`Editar ${plan.plan_name}`}
+        icon="editar"
         wide
       >
         <Form plan={plan} tarjetas={tarjetas} onDone={() => setAbierto(false)} />

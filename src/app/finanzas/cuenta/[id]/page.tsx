@@ -184,7 +184,7 @@ async function CardBody({ accountId }: { accountId: string }) {
                 {mxn(msiMensual)}/mes
               </span>
               <span className="ml-auto">
-                <BotonModal label="Nuevo MSI" title="Nueva compra a meses" variant="outline">
+                <BotonModal label="Nuevo MSI" title="Nueva compra a meses" icon="tarjeta" variant="outline">
                   <MsiForm accountId={accountId} />
                 </BotonModal>
               </span>
@@ -239,7 +239,12 @@ async function CardBody({ accountId }: { accountId: string }) {
           <div className="mb-2 flex items-baseline gap-2">
             <h2 className="text-sm font-semibold text-muted">Movimientos de la tarjeta</h2>
             <span className="ml-auto">
-              <BotonModal label="Nuevo movimiento" title="Cargo o pago de la tarjeta" variant="outline">
+              <BotonModal
+                label="Nuevo movimiento"
+                title="Cargo o pago de la tarjeta"
+                icon="tarjeta"
+                variant="outline"
+              >
                 <CardTxnForm accountId={accountId} />
               </BotonModal>
             </span>
@@ -276,6 +281,7 @@ async function MovementsBody({ accountId }: { accountId: string }) {
             label="Ingreso"
             title="Registrar ingreso"
             icon="in"
+            tone="success"
             variant="outline"
             size="sm"
             wide
@@ -291,6 +297,7 @@ async function MovementsBody({ accountId }: { accountId: string }) {
             label="Egreso"
             title="Registrar egreso"
             icon="out"
+            tone="danger"
             variant="outline"
             size="sm"
             wide

@@ -102,7 +102,7 @@ async function ObjetivosView({ month }: { month: string }) {
   return (
     <div>
       <div className="mb-3 flex justify-end">
-        <BotonModal label="Crear objetivo" title="Nuevo objetivo" wide>
+        <BotonModal label="Crear objetivo" title="Nuevo objetivo" icon="objetivo" wide>
           <ObjetivoForm accounts={accounts} />
         </BotonModal>
       </div>

@@ -147,7 +147,12 @@ export default function PronosticoItem({
         </button>
       </div>
 
-      <Modal open={editar} onClose={() => setEditar(false)} title="Editar pronóstico">
+      <Modal
+        open={editar}
+        onClose={() => setEditar(false)}
+        title="Editar pronóstico"
+        icon="editar"
+      >
         <PronosticoForm forecast={forecast} onDone={() => setEditar(false)} />
       </Modal>
 
@@ -198,6 +203,8 @@ export default function PronosticoItem({
         open={mode === "real" && !linked}
         onClose={() => setMode("none")}
         title={marcarLabel}
+        icon={esIngreso ? "in" : "out"}
+        tone={esIngreso ? "success" : "danger"}
       >
         <form action={formAction}>
           <input type="hidden" name="forecast_id" value={forecast.id} />

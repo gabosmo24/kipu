@@ -1,7 +1,45 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
-import { X } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CreditCard,
+  HandCoins,
+  LineChart,
+  Pencil,
+  Plus,
+  Repeat,
+  Target,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
+
+// Íconos por nombre: el Modal es Client Component y no puede recibir funciones
+// desde un Server Component.
+export const MODAL_ICONS = {
+  plus: Plus,
+  in: ArrowDownLeft,
+  out: ArrowUpRight,
+  cobrar: HandCoins,
+  espejo: Users,
+  recurrente: Repeat,
+  pronostico: LineChart,
+  tarjeta: CreditCard,
+  cuenta: Wallet,
+  objetivo: Target,
+  editar: Pencil,
+} as const;
+
+export type ModalIcon = keyof typeof MODAL_ICONS;
+export type ModalTone = "accent" | "success" | "danger";
+
+const TONO: Record<ModalTone, string> = {
+  accent: "bg-accent-soft text-accent",
+  success: "bg-success/10 text-success",
+  danger: "bg-danger/10 text-danger",
+};
 
 // Cualquier formulario dentro de un Modal puede cerrarlo con useModalClose().
 const ModalCloseCtx = createContext<() => void>(() => {});
@@ -16,12 +54,17 @@ export default function Modal({
   title,
   children,
   wide = false,
+  icon,
+  tone = "accent",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   wide?: boolean;
+  /** Ícono a la izquierda del título, para ubicar de un vistazo qué se captura. */
+  icon?: ModalIcon;
+  tone?: ModalTone;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -42,8 +85,18 @@ export default function Modal({
       <div
         className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-2xl border border-line bg-surface p-5 shadow-lg`}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold">{title}</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2.5 text-base font-semibold">
+            {icon && (
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONO[tone]}`}>
+                {(() => {
+                  const Icon = MODAL_ICONS[icon];
+                  return <Icon size={16} />;
+                })()}
+              </span>
+            )}
+            {title}
+          </h2>
           <button type="button" onClick={onClose} className="text-muted hover:text-text" aria-label="Cerrar">
             <X size={18} />
           </button>

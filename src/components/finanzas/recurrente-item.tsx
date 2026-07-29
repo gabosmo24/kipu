@@ -71,7 +71,12 @@ export default function RecurrenteItem({
       >
         <Trash2 size={15} />
       </button>
-      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${item.name}`}>
+      <Modal
+        open={editar}
+        onClose={() => setEditar(false)}
+        title={`Editar ${item.name}`}
+        icon="editar"
+      >
         <RecurrenteForm item={item} accounts={accounts} onDone={() => setEditar(false)} />
       </Modal>
     </li>

@@ -234,6 +234,7 @@ export default function CobrarItem({
         open={editar}
         onClose={() => setEditar(false)}
         title={`Editar ${receivable.debtor_name}`}
+        icon="editar"
       >
         <CobrarForm
           receivable={receivable}

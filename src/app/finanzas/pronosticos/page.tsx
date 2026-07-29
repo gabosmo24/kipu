@@ -85,7 +85,7 @@ export default async function PronosticosPage() {
         title="Pronósticos"
         sub="Estima ingresos y egresos por venir; el flujo los usa hasta que registras el real."
       >
-        <BotonModal label="Nuevo pronóstico" title="Nuevo pronóstico">
+        <BotonModal label="Nuevo pronóstico" title="Nuevo pronóstico" icon="pronostico">
           <PronosticoForm />
         </BotonModal>
       </PageHead>

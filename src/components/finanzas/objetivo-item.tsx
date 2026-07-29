@@ -91,7 +91,13 @@ export default function ObjetivoItem({
         )}
       </div>
 
-      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${goal.name}`} wide>
+      <Modal
+        open={editar}
+        onClose={() => setEditar(false)}
+        title={`Editar ${goal.name}`}
+        icon="editar"
+        wide
+      >
         <ObjetivoForm accounts={accounts} goal={goal} onDone={() => setEditar(false)} />
       </Modal>
     </div>

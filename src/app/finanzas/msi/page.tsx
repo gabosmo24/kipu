@@ -37,7 +37,7 @@ export default async function MsiPage() {
     return (
       <div className="w-full">
         <PageHead icon={CalendarClock} title="MSI" sub="Compras a meses sin intereses.">
-          <BotonModal label="Nuevo MSI" title="Nueva compra a meses">
+          <BotonModal label="Nuevo MSI" title="Nueva compra a meses" icon="tarjeta">
             <MsiForm tarjetas={tarjetas} />
           </BotonModal>
         </PageHead>

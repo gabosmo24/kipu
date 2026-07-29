@@ -13,7 +13,7 @@ export default async function RecurrentesPage() {
   return (
     <div className="w-full">
       <PageHead icon={Repeat} title="Recurrentes" sub="Gastos e ingresos que se repiten cada mes o quincena.">
-        <BotonModal label="Nuevo recurrente" title="Nuevo recurrente" wide><RecurrenteForm accounts={accounts} /></BotonModal>
+        <BotonModal label="Nuevo recurrente" title="Nuevo recurrente" icon="recurrente" wide><RecurrenteForm accounts={accounts} /></BotonModal>
       </PageHead>
 
       {items.length === 0 ? (

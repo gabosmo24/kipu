@@ -85,7 +85,7 @@ export default async function CobrarPage() {
         title="Por cobrar"
         sub={receivables.length > 0 ? `Total por cobrar: ${mxn(total)}` : "Lo que te deben."}
       >
-        <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar">
+        <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar" icon="cobrar" tone="success">
           <CobrarForm deudores={deudores} />
         </BotonModal>
       </PageHead>

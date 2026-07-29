@@ -68,7 +68,7 @@ export default async function IngresosPage() {
             : "Lo que entra: cobros y fuentes."
         }
       >
-        <BotonModal label="Registrar ingreso" title="Registrar ingreso" wide>
+        <BotonModal label="Registrar ingreso" title="Registrar ingreso" icon="in" tone="success" wide>
           <MovimientoForm
             accounts={accounts}
             subcats={subcats}
@@ -76,7 +76,7 @@ export default async function IngresosPage() {
             tipoFijo="inflow"
           />
         </BotonModal>
-        <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
+        <BotonModal label="Traspaso" title="Traspaso entre cuentas" icon="cuenta" variant="outline">
           <TraspasoForm accounts={accounts} />
         </BotonModal>
       </PageHead>
@@ -113,7 +113,13 @@ export default async function IngresosPage() {
             </span>
           )}
           <span className="ml-auto">
-            <BotonModal label="Nuevo recurrente" title="Nuevo ingreso recurrente" variant="outline" wide>
+            <BotonModal
+              label="Nuevo recurrente"
+              title="Nuevo ingreso recurrente"
+              icon="recurrente"
+              variant="outline"
+              wide
+            >
               <RecurrenteForm flowFijo="inflow" accounts={accounts} />
             </BotonModal>
           </span>
@@ -159,7 +165,12 @@ export default async function IngresosPage() {
             recibido.
           </span>
           <span className="ml-auto">
-            <BotonModal label="Nuevo pronóstico" title="Nuevo ingreso pronosticado" variant="outline">
+            <BotonModal
+              label="Nuevo pronóstico"
+              title="Nuevo ingreso pronosticado"
+              icon="pronostico"
+              variant="outline"
+            >
               <PronosticoForm tipoFijo="inflow" />
             </BotonModal>
           </span>

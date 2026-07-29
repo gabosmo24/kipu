@@ -43,10 +43,10 @@ export default async function MovimientosPage() {
   return (
     <div className="w-full">
       <PageHead icon={ArrowUpRight} title="Egresos" sub="Gastos registrados.">
-        <BotonModal label="Nuevo egreso" title="Nuevo egreso" wide>
+        <BotonModal label="Nuevo egreso" title="Nuevo egreso" icon="out" tone="danger" wide>
           <MovimientoForm accounts={accounts} subcats={subcats} deudores={deudores} tipoFijo="outflow" />
         </BotonModal>
-        <BotonModal label="Traspaso" title="Traspaso entre cuentas" variant="outline">
+        <BotonModal label="Traspaso" title="Traspaso entre cuentas" icon="cuenta" variant="outline">
           <TraspasoForm accounts={accounts}/>
         </BotonModal>
       </PageHead>
@@ -74,7 +74,13 @@ export default async function MovimientosPage() {
             </span>
           )}
           <span className="ml-auto">
-            <BotonModal label="Nuevo recurrente" title="Nuevo gasto recurrente" variant="outline" wide>
+            <BotonModal
+              label="Nuevo recurrente"
+              title="Nuevo gasto recurrente"
+              icon="recurrente"
+              variant="outline"
+              wide
+            >
               <RecurrenteForm flowFijo="outflow" accounts={accounts} />
             </BotonModal>
           </span>
@@ -112,7 +118,12 @@ export default async function MovimientosPage() {
             pagado.
           </span>
           <span className="ml-auto">
-            <BotonModal label="Nuevo pronóstico" title="Nuevo egreso pronosticado" variant="outline">
+            <BotonModal
+              label="Nuevo pronóstico"
+              title="Nuevo egreso pronosticado"
+              icon="pronostico"
+              variant="outline"
+            >
               <PronosticoForm tipoFijo="outflow" />
             </BotonModal>
           </span>
