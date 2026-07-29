@@ -246,3 +246,11 @@ export const INCOME_TYPE_LABEL: Record<string, string> = {
   compensatory: "Compensatorio",
   eventual: "Eventual",
 };
+
+export const GOAL_TYPE_LABEL: Record<string, string> = {
+  ahorro: "Ahorrar",
+  fondo_emergencia: "Fondo de emergencia",
+  compra: "Compra / meta",
+  pagar_deuda: "Pagar deuda",
+  reducir_gasto: "Reducir gasto",
+};

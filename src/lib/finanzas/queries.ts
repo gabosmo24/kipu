@@ -21,6 +21,9 @@ import type {
   BudgetComparison,
   BudgetComparisonRow,
   BudgetAlert,
+  Goal,
+  GoalProgress,
+  GoalsProgress,
 } from "./types";
 import {
   nowMx,
@@ -1370,6 +1373,97 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
     },
     alerts,
   };
+}
+
+/* ============================================================
+   Objetivos / metas
+   ============================================================ */
+
+type GoalRow = {
+  id: string;
+  name: string;
+  goal_type: string;
+  target_centavos: number;
+  target_date: string | null;
+  category: string | null;
+  account_id: string | null;
+  baseline_centavos: number | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+};
+
+export async function getGoals(): Promise<Goal[]> {
+  const rows = await query<GoalRow>(
+    `SELECT id, name, goal_type, target_centavos, target_date, category,
+            account_id, baseline_centavos, active, notes, created_at
+     FROM goals WHERE active = true ORDER BY created_at`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    goal_type: r.goal_type as Goal["goal_type"],
+    target: c2p(r.target_centavos),
+    target_date: r.target_date,
+    category: r.category,
+    account_id: r.account_id,
+    baseline: c2pn(r.baseline_centavos),
+    active: r.active,
+    notes: r.notes,
+    created_at: r.created_at,
+  }));
+}
+
+function monthsUntil(iso: string): number {
+  const today = todayMx();
+  const m =
+    (Number(iso.slice(0, 4)) - Number(today.slice(0, 4))) * 12 +
+    (Number(iso.slice(5, 7)) - Number(today.slice(5, 7)));
+  return Math.max(1, m);
+}
+
+export async function getGoalsProgress(month: string): Promise<GoalsProgress> {
+  const [goals, accounts, comparison] = await Promise.all([
+    getGoals(),
+    getFinancialAccounts(),
+    getBudgetComparison(month),
+  ]);
+  const ov = accountsOverview(accounts);
+  const capAhorro = Math.max(0, comparison.income.cap_ahorro);
+  const amortMensual = accounts
+    .filter((a) => a.kind === "loan" && !a.mirror_holder && Number(a.next_due_amount ?? 0) > 0)
+    .reduce((s, a) => s + Number(a.next_due_amount), 0);
+  const balanceById = new Map(accounts.map((a) => [a.id, Number(a.balance) || 0]));
+  const realByCat = new Map(comparison.rows.map((r) => [r.category, r.real]));
+
+  const out: GoalProgress[] = goals.map((g) => {
+    let actual: number;
+    if (g.goal_type === "pagar_deuda") {
+      actual = g.account_id ? balanceById.get(g.account_id) ?? 0 : ov.pasivos;
+    } else if (g.goal_type === "reducir_gasto") {
+      actual = g.category ? realByCat.get(g.category) ?? 0 : 0;
+    } else {
+      actual = g.account_id ? balanceById.get(g.account_id) ?? 0 : ov.activos;
+    }
+
+    const baseline_eff = g.baseline ?? actual;
+    const avance =
+      g.goal_type === "ahorro" || g.goal_type === "fondo_emergencia" || g.goal_type === "compra"
+        ? Math.max(0, actual - baseline_eff)
+        : Math.max(0, baseline_eff - actual);
+    const target = g.target > 0 ? g.target : g.goal_type === "pagar_deuda" ? baseline_eff : 0;
+    const restante = Math.max(0, target - avance);
+    const pct = target > 0 ? Math.min(1, avance / target) : 0;
+    const ritmo = g.goal_type === "pagar_deuda" ? capAhorro + amortMensual : capAhorro;
+    const eta_months = restante <= 0 ? 0 : ritmo > 0 ? Math.ceil(restante / ritmo) : null;
+    const requerido_mensual =
+      g.target_date && restante > 0 ? restante / monthsUntil(g.target_date) : null;
+    const alcanza = requerido_mensual == null ? null : requerido_mensual <= ritmo;
+
+    return { ...g, actual, baseline_eff, avance, restante, pct, ritmo, eta_months, requerido_mensual, alcanza };
+  });
+
+  return { month, goals: out, cap_ahorro: capAhorro, amort_mensual: amortMensual };
 }
 
 export type AccountsOverview = {

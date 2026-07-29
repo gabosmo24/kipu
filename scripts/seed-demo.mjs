@@ -156,6 +156,17 @@ for (const b of [
   );
 }
 
+// --- Objetivos ---
+for (const g of [
+  { name: "Fondo de emergencia", goal_type: "fondo_emergencia", target: 100000, baseline: 50000 },
+  { name: "Liquidar tarjetas", goal_type: "pagar_deuda", target: 0, baseline: 20000 },
+]) {
+  await c.query(
+    `INSERT INTO goals (name,goal_type,target_centavos,baseline_centavos) VALUES ($1,$2,$3,$4)`,
+    [g.name, g.goal_type, p(g.target), p(g.baseline)]
+  );
+}
+
 const n = async (t) => (await c.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n;
 console.log("Demo sembrado:");
 for (const t of ["financial_accounts", "income_streams", "recurring_items", "installment_plans", "card_transactions", "financial_events", "budgets"]) {

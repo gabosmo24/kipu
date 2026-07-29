@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { getFinancialAccounts, accountsOverview } from "@/lib/finanzas/queries";
 
 export type BudgetState = { ok: boolean; updated: number; errors: string[] };
 
@@ -56,4 +57,71 @@ export async function saveBudgetsAction(
   revalidatePath("/finanzas/flujo");
   revalidatePath("/finanzas/presupuesto");
   return { ok: errors.length === 0, updated, errors };
+}
+
+/* ---- Objetivos / metas ---- */
+
+export type GoalState = { ok: boolean; errors: string[] };
+const GOAL_TYPES = new Set(["ahorro", "reducir_gasto", "pagar_deuda", "fondo_emergencia", "compra"]);
+
+export async function saveGoalAction(_prev: GoalState, fd: FormData): Promise<GoalState> {
+  const editId = String(fd.get("id") ?? "").trim();
+  const name = String(fd.get("name") ?? "").trim();
+  const typeRaw = String(fd.get("goal_type") ?? "").trim();
+  const goalType = GOAL_TYPES.has(typeRaw) ? typeRaw : "ahorro";
+  const targetRaw = String(fd.get("target") ?? "").replace(/[^0-9.]/g, "").trim();
+  const target = Math.round((Number(targetRaw) || 0) * 100);
+  const targetDateRaw = String(fd.get("target_date") ?? "").trim();
+  const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(targetDateRaw) ? targetDateRaw : null;
+  const accountId = String(fd.get("account_id") ?? "").trim() || null;
+  const category = String(fd.get("category") ?? "").trim() || null;
+  const notes = String(fd.get("notes") ?? "").trim() || null;
+
+  const errors: string[] = [];
+  if (!name) errors.push("Nombre requerido");
+  if (goalType !== "pagar_deuda" && target <= 0) errors.push("Monto objetivo requerido");
+  if (goalType === "reducir_gasto" && !category)
+    errors.push("Categoría requerida para reducir gasto");
+  if (errors.length) return { ok: false, errors };
+
+  // Baseline = snapshot del valor actual al CREAR (fijo).
+  let baselineFinal: number | null = null;
+  if (!editId && goalType !== "reducir_gasto") {
+    const accounts = await getFinancialAccounts();
+    const ov = accountsOverview(accounts);
+    if (accountId) {
+      const acc = accounts.find((a) => a.id === accountId);
+      baselineFinal = acc ? Math.round(Number(acc.balance) * 100) : null;
+    } else if (goalType === "pagar_deuda") {
+      baselineFinal = Math.round(ov.pasivos * 100);
+    } else {
+      baselineFinal = Math.round(ov.activos * 100);
+    }
+  }
+
+  try {
+    if (editId) {
+      await query(
+        `UPDATE goals SET name=$1, goal_type=$2, target_centavos=$3, target_date=$4,
+                          category=$5, account_id=$6, notes=$7 WHERE id=$8`,
+        [name, goalType, target, targetDate, category, accountId, notes, editId]
+      );
+    } else {
+      await query(
+        `INSERT INTO goals (name, goal_type, target_centavos, target_date, category, account_id, baseline_centavos, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [name, goalType, target, targetDate, category, accountId, baselineFinal, notes]
+      );
+    }
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidatePath("/finanzas/presupuesto");
+  return { ok: true, errors: [] };
+}
+
+export async function deleteGoalAction(id: string) {
+  await query(`DELETE FROM goals WHERE id = $1`, [id]);
+  revalidatePath("/finanzas/presupuesto");
 }

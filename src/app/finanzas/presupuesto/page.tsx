@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { TriangleAlert, Info } from "lucide-react";
-import { getBudgetComparison, getEffectiveBudgets } from "@/lib/finanzas/queries";
+import {
+  getBudgetComparison,
+  getEffectiveBudgets,
+  getGoalsProgress,
+  getFinancialAccounts,
+} from "@/lib/finanzas/queries";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import type { BudgetStatus, SpendClass } from "@/lib/finanzas/types";
 import PresupuestoForm, {
   type BudgetPrefill,
 } from "@/components/finanzas/presupuesto-form";
+import ObjetivoForm from "@/components/finanzas/objetivo-form";
+import ObjetivoItem from "@/components/finanzas/objetivo-item";
 
 export const dynamic = "force-dynamic";
 
@@ -41,37 +48,67 @@ export default async function PresupuestoPage({
 }) {
   const sp = await searchParams;
   const month = sp.mes ?? todayMx().slice(0, 7);
-  const configurar = sp.vista === "configurar";
+  const vista = sp.vista === "configurar" || sp.vista === "objetivos" ? sp.vista : "comparativo";
+
+  const tabs = [
+    { key: "comparativo", label: "Comparativo", href: "/finanzas/presupuesto" },
+    { key: "configurar", label: "Configurar", href: "/finanzas/presupuesto?vista=configurar" },
+    { key: "objetivos", label: "Objetivos", href: "/finanzas/presupuesto?vista=objetivos" },
+  ];
 
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
-          <Link
-            href="/finanzas/presupuesto"
-            className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
-              !configurar ? "bg-surface text-text shadow-sm" : "text-muted"
-            }`}
-          >
-            Comparativo
-          </Link>
-          <Link
-            href="/finanzas/presupuesto?vista=configurar"
-            className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
-              configurar ? "bg-surface text-text shadow-sm" : "text-muted"
-            }`}
-          >
-            Configurar
-          </Link>
+          {tabs.map((t) => (
+            <Link
+              key={t.key}
+              href={t.href}
+              className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
+                vista === t.key ? "bg-surface text-text shadow-sm" : "text-muted"
+              }`}
+            >
+              {t.label}
+            </Link>
+          ))}
         </div>
         <span className="text-sm text-muted">{month}</span>
       </div>
 
-      {configurar ? (
+      {vista === "configurar" ? (
         <ConfigurarView month={month} />
+      ) : vista === "objetivos" ? (
+        <ObjetivosView month={month} />
       ) : (
         <ComparativoView month={month} />
       )}
+    </div>
+  );
+}
+
+async function ObjetivosView({ month }: { month: string }) {
+  const [progress, accounts] = await Promise.all([
+    getGoalsProgress(month),
+    getFinancialAccounts(),
+  ]);
+  return (
+    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+      <div className="md:order-1">
+        {progress.goals.length === 0 ? (
+          <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+            Sin objetivos aún. Crea el primero →
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {progress.goals.map((g) => (
+              <ObjetivoItem key={g.id} goal={g} />
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="md:order-2 md:sticky md:top-6">
+        <ObjetivoForm accounts={accounts} />
+      </div>
     </div>
   );
 }

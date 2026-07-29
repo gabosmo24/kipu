@@ -98,6 +98,41 @@ export type Budget = {
   notes: string | null;
 };
 
+export type GoalType = "ahorro" | "reducir_gasto" | "pagar_deuda" | "fondo_emergencia" | "compra";
+
+export type Goal = {
+  id: string;
+  name: string;
+  goal_type: GoalType;
+  target: number;
+  target_date: string | null;
+  category: string | null;
+  account_id: string | null;
+  baseline: number | null;
+  active: boolean;
+  notes: string | null;
+  created_at: string;
+};
+
+export type GoalProgress = Goal & {
+  actual: number;
+  baseline_eff: number;
+  avance: number;
+  restante: number;
+  pct: number;
+  ritmo: number;
+  eta_months: number | null;
+  requerido_mensual: number | null;
+  alcanza: boolean | null;
+};
+
+export type GoalsProgress = {
+  month: string;
+  goals: GoalProgress[];
+  cap_ahorro: number;
+  amort_mensual: number;
+};
+
 export type Subcategory = {
   id: string;
   category: string;
