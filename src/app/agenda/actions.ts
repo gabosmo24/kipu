@@ -2,35 +2,115 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { COLOR_AGENDA_MAP, type RepetirTipo } from "@/lib/agenda-ui";
 
 export type EventoState = { ok: boolean; errors: string[] };
 
-export async function agregarEventoAction(
+const TIPOS = new Set(["evento", "recordatorio"]);
+const REPETIR_TIPOS = new Set(["no", "diario", "semanal", "mensual", "anual"]);
+const HORA = /^\d{2}:\d{2}$/;
+
+function revalidar() {
+  revalidatePath("/agenda");
+  revalidatePath("/calendario");
+  revalidatePath("/", "layout"); // el badge de la barra lateral
+}
+
+/** Crea o edita un evento o un recordatorio de la agenda. */
+export async function guardarAgendaAction(
   _prev: EventoState,
   fd: FormData
 ): Promise<EventoState> {
+  const editId = String(fd.get("id") ?? "").trim();
   const titulo = String(fd.get("titulo") ?? "").trim();
+  const tipoRaw = String(fd.get("tipo") ?? "evento");
+  const tipo = TIPOS.has(tipoRaw) ? tipoRaw : "evento";
+  const esRecordatorio = tipo === "recordatorio";
+
   const fecha = String(fd.get("fecha") ?? "").trim();
-  const hora = String(fd.get("hora") ?? "").trim() || null;
-  const lugar = String(fd.get("lugar") ?? "").trim() || null;
-  const notas = String(fd.get("notas") ?? "").trim() || null;
+  const todoElDia = String(fd.get("todo_el_dia") ?? "") === "1";
+  const horaRaw = String(fd.get("hora") ?? "").trim();
+  const horaFinRaw = String(fd.get("hora_fin") ?? "").trim();
+  const hora = !todoElDia && HORA.test(horaRaw) ? horaRaw : null;
+  const horaFin = !todoElDia && HORA.test(horaFinRaw) ? horaFinRaw : null;
+
+  // Color, ubicación y notas son de evento; el recordatorio va sobrio.
+  const colorRaw = String(fd.get("color") ?? "indigo");
+  const color = esRecordatorio ? "ambar" : COLOR_AGENDA_MAP.has(colorRaw) ? colorRaw : "indigo";
+  const lugar = esRecordatorio ? null : String(fd.get("lugar") ?? "").trim() || null;
+  const notas = esRecordatorio ? null : String(fd.get("notas") ?? "").trim() || null;
+
+  const alertaRaw = String(fd.get("alerta_minutos") ?? "").trim();
+  const alerta = alertaRaw === "" ? null : Math.max(0, Math.trunc(Number(alertaRaw) || 0));
+
+  const repetirRaw = String(fd.get("repetir_tipo") ?? "no");
+  const repetirTipo = (REPETIR_TIPOS.has(repetirRaw) ? repetirRaw : "no") as RepetirTipo;
+  const cadaRaw = Number(String(fd.get("repetir_cada") ?? "1"));
+  const repetirCada =
+    repetirTipo === "no" ? 1 : Math.min(99, Math.max(1, Math.trunc(cadaRaw) || 1));
+  const dias = fd
+    .getAll("repetir_dias")
+    .map((d) => Math.trunc(Number(d)))
+    .filter((d) => d >= 0 && d <= 6);
+  const repetirDias = repetirTipo === "semanal" && dias.length > 0 ? dias : null;
+
+  const huso = String(fd.get("huso_horario") ?? "").trim() || null;
 
   const errors: string[] = [];
   if (!titulo) errors.push("Título requerido");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) errors.push("Fecha requerida");
+  if (!todoElDia && horaRaw && !HORA.test(horaRaw)) errors.push("Hora inválida");
+  if (hora && horaFin && horaFin < hora)
+    errors.push("La hora de fin debe ir después de la de inicio");
+  if (repetirTipo === "semanal" && !repetirDias)
+    errors.push("Elige al menos un día de la semana");
   if (errors.length) return { ok: false, errors };
 
-  await query(
-    `INSERT INTO agenda_eventos (titulo, fecha, hora, lugar, notas) VALUES ($1,$2,$3,$4,$5)`,
-    [titulo, fecha, hora, lugar, notas]
-  );
-  revalidatePath("/agenda");
-  revalidatePath("/calendario");
+  const valores = [
+    titulo,
+    tipo,
+    color,
+    fecha,
+    hora,
+    horaFin,
+    todoElDia,
+    lugar,
+    alerta,
+    repetirTipo,
+    repetirCada,
+    repetirDias,
+    huso,
+    notas,
+  ];
+
+  try {
+    if (editId) {
+      await query(
+        `UPDATE agenda_eventos
+            SET titulo=$1, tipo=$2, color=$3, fecha=$4, hora=$5, hora_fin=$6,
+                todo_el_dia=$7, lugar=$8, alerta_minutos=$9, repetir_tipo=$10,
+                repetir_cada=$11, repetir_dias=$12, huso_horario=$13, notas=$14
+          WHERE id=$15`,
+        [...valores, Number(editId)]
+      );
+    } else {
+      await query(
+        `INSERT INTO agenda_eventos
+           (titulo, tipo, color, fecha, hora, hora_fin, todo_el_dia, lugar,
+            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, huso_horario, notas)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+        valores
+      );
+    }
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidar();
   return { ok: true, errors: [] };
 }
 
 export async function borrarEventoAction(id: number) {
   await query(`DELETE FROM agenda_eventos WHERE id = $1`, [id]);
-  revalidatePath("/agenda");
-  revalidatePath("/calendario");
+  revalidar();
 }

@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect } from "react";
 import {
   ArrowDownLeft,
+  CalendarPlus,
+  Bell,
   ArrowUpRight,
   CreditCard,
   HandCoins,
@@ -30,6 +32,8 @@ export const MODAL_ICONS = {
   cuenta: Wallet,
   objetivo: Target,
   editar: Pencil,
+  agenda: CalendarPlus,
+  recordatorio: Bell,
 } as const;
 
 export type ModalIcon = keyof typeof MODAL_ICONS;

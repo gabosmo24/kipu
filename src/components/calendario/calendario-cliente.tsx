@@ -8,9 +8,14 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CalendarClock,
+  CalendarPlus,
+  Bell,
 } from "lucide-react";
 import type { CalendarItem } from "@/lib/agenda";
 import { mxn } from "@/lib/finanzas/dominio";
+import { colorAgenda } from "@/lib/agenda-ui";
+import AgendarForm from "@/components/agenda/agendar-form";
+import Modal from "@/components/ui/modal";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -20,8 +25,12 @@ const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "
 type Vista = "mes" | "dia" | "lista" | "anio";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const chipCls = (k: CalendarItem["kind"]) =>
-  k === "evento" ? "bg-accent-soft text-accent" : k === "inflow" ? "bg-success/10 text-success" : "bg-danger/10 text-danger";
+function chipCls(it: CalendarItem): string {
+  if (it.kind === "inflow") return "bg-success/10 text-success";
+  if (it.kind === "outflow") return "bg-danger/10 text-danger";
+  if (it.kind === "recordatorio") return colorAgenda("ambar").chip;
+  return colorAgenda(it.color).chip;
+}
 
 export default function CalendarioCliente({
   items,
@@ -38,6 +47,7 @@ export default function CalendarioCliente({
   const [vista, setVista] = useState<Vista>("mes");
   const [mes, setMes] = useState<number>(anio === hoyAnio ? hoyMes : 0);
   const [diaSel, setDiaSel] = useState<string | null>(anio === hoyAnio ? hoy : null);
+  const [agendar, setAgendar] = useState(false);
 
   const byDay = useMemo(() => {
     const m = new Map<string, CalendarItem[]>();
@@ -88,6 +98,14 @@ export default function CalendarioCliente({
           Hoy
         </button>
 
+        <button
+          type="button"
+          onClick={() => setAgendar(true)}
+          className="flex items-center gap-1.5 rounded-app bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover active:scale-[0.98]"
+        >
+          <CalendarPlus size={15} /> Agendar
+        </button>
+
         <div className="ml-auto flex items-center gap-2">
           {vista !== "anio" && (
             <select
@@ -113,6 +131,19 @@ export default function CalendarioCliente({
           </div>
         </div>
       </div>
+
+      <Modal
+        open={agendar}
+        onClose={() => setAgendar(false)}
+        title="Nuevo en tu agenda"
+        icon="agenda"
+        wide
+      >
+        <AgendarForm
+          fechaInicial={diaSel ?? hoy}
+          onDone={() => setAgendar(false)}
+        />
+      </Modal>
 
       {vista === "mes" && (
         <VistaMes anio={anio} mes={mes} byDay={byDay} hoy={hoy} diaSel={diaSel} onSelect={setDiaSel} />
@@ -173,8 +204,16 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
         <ul className="flex flex-col gap-1.5">
           {list.map((it, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it.kind)}`}>
-                {it.kind === "evento" ? <CalendarClock size={13} /> : it.kind === "inflow" ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it)}`}>
+                {it.kind === "recordatorio" ? (
+                  <Bell size={13} />
+                ) : it.kind === "evento" ? (
+                  <CalendarClock size={13} />
+                ) : it.kind === "inflow" ? (
+                  <ArrowDownLeft size={13} />
+                ) : (
+                  <ArrowUpRight size={13} />
+                )}
               </span>
               <span className="min-w-0 flex-1 truncate">{it.label}</span>
               {it.amount != null && (
@@ -254,7 +293,7 @@ function VistaMes({
                 {list.slice(0, 2).map((it, i) => (
                   <div
                     key={i}
-                    className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it.kind)} ${
+                    className={`truncate rounded px-1 py-0.5 text-[10px] ${chipCls(it)} ${
                       enMes ? "" : "opacity-70"
                     }`}
                   >
@@ -388,7 +427,8 @@ function VistaAnio({
 function Leyenda() {
   return (
     <div className="mt-4 flex gap-4 text-xs text-muted">
-      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-accent" /> Agenda</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-indigo-500" /> Eventos</span>
+      <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Recordatorios</span>
       <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" /> Ingresos</span>
       <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-danger" /> Egresos</span>
     </div>

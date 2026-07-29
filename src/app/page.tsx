@@ -25,6 +25,7 @@ import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
 import AgregarPendienteBoton from "@/components/pendientes/agregar-pendiente-boton";
+import AgendarBoton from "@/components/agenda/agendar-boton";
 
 export const dynamic = "force-dynamic";
 
@@ -140,9 +141,10 @@ export default async function Home() {
             </Link>
           </div>
           {proximosEventos.length === 0 ? (
-            <p className="py-3 text-center text-sm text-muted">
-              Nada más por ahora. Agenda algo cuando surja. 🗓️
-            </p>
+            <div className="flex flex-col items-center gap-2 py-2 text-center">
+              <p className="text-sm text-muted">Nada más por ahora. 🗓️</p>
+              <AgendarBoton label="Agrega un evento o recordatorio" />
+            </div>
           ) : (
             <ul className="flex flex-col gap-2">
               {proximosEventos.map((e) => (

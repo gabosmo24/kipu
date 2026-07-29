@@ -27,16 +27,27 @@ CREATE TABLE IF NOT EXISTS pendientes (
 );
 CREATE INDEX IF NOT EXISTS pendientes_hecho_idx ON pendientes (hecho, creado_en DESC);
 
--- Agenda · citas y compromisos con fecha (y hora opcional)
+-- Agenda · eventos y recordatorios
 CREATE TABLE IF NOT EXISTS agenda_eventos (
-  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  titulo     TEXT        NOT NULL,
-  fecha      DATE        NOT NULL,
-  hora       TIME,
-  lugar      TEXT,
-  notas      TEXT,
-  creado_en  TIMESTAMPTZ NOT NULL DEFAULT now()
+  id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  titulo       TEXT        NOT NULL,
+  tipo         TEXT        NOT NULL DEFAULT 'evento' CHECK (tipo IN ('evento','recordatorio')),
+  color        TEXT        NOT NULL DEFAULT 'indigo',
+  fecha        DATE        NOT NULL,
+  hora         TIME,
+  hora_fin     TIME,
+  todo_el_dia  BOOLEAN     NOT NULL DEFAULT FALSE,
+  lugar        TEXT,
+  -- minutos de antelación del aviso; NULL = sin alerta, 0 = a la hora
+  alerta_minutos INTEGER,
+  repetir_tipo TEXT        NOT NULL DEFAULT 'no' CHECK (repetir_tipo IN ('no','diario','semanal','mensual','anual')),
+  repetir_cada INTEGER     NOT NULL DEFAULT 1 CHECK (repetir_cada BETWEEN 1 AND 99),
+  repetir_dias INTEGER[],   -- días de la semana (0=domingo) si repetir_tipo='semanal'
+  huso_horario TEXT,
+  notas        TEXT,
+  creado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS agenda_eventos_tipo_idx ON agenda_eventos (tipo, fecha);
 CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, hora);
 
 -- ===========================================================================

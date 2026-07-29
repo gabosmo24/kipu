@@ -4,15 +4,31 @@ import { todayMx } from "@/lib/finanzas/dominio";
 export type AgendaEvento = {
   id: number;
   titulo: string;
+  tipo: "evento" | "recordatorio";
+  color: string;
   fecha: string;
   hora: string | null;
+  hora_fin: string | null;
+  todo_el_dia: boolean;
   lugar: string | null;
+  alerta_minutos: number | null;
+  repetir_tipo: "no" | "diario" | "semanal" | "mensual" | "anual";
+  repetir_cada: number;
+  repetir_dias: number[] | null;
+  huso_horario: string | null;
   notas: string | null;
 };
 
+// Columnas de la agenda tal como las consumen los componentes.
+const CAMPOS = `id, titulo, tipo, color, fecha,
+            to_char(hora,'HH24:MI') AS hora,
+            to_char(hora_fin,'HH24:MI') AS hora_fin,
+            todo_el_dia, lugar, alerta_minutos,
+            repetir_tipo, repetir_cada, repetir_dias, huso_horario, notas`;
+
 export async function getProximosEventos(): Promise<AgendaEvento[]> {
   return query<AgendaEvento>(
-    `SELECT id, titulo, fecha, to_char(hora,'HH24:MI') AS hora, lugar, notas
+    `SELECT ${CAMPOS}
      FROM agenda_eventos
      WHERE fecha >= $1
      ORDER BY fecha ASC, hora ASC NULLS FIRST`,
@@ -22,7 +38,7 @@ export async function getProximosEventos(): Promise<AgendaEvento[]> {
 
 export async function getEventosDelMes(ym: string): Promise<AgendaEvento[]> {
   return query<AgendaEvento>(
-    `SELECT id, titulo, fecha, to_char(hora,'HH24:MI') AS hora, lugar, notas
+    `SELECT ${CAMPOS}
      FROM agenda_eventos
      WHERE to_char(fecha,'YYYY-MM') = $1
      ORDER BY fecha ASC, hora ASC NULLS FIRST`,
@@ -32,9 +48,10 @@ export async function getEventosDelMes(ym: string): Promise<AgendaEvento[]> {
 
 export type CalendarItem = {
   date: string;
-  kind: "evento" | "inflow" | "outflow";
+  kind: "evento" | "recordatorio" | "inflow" | "outflow";
   label: string;
   amount: number | null;
+  color?: string | null;
 };
 
 // Combina eventos de agenda + movimientos financieros de un rango, para el
@@ -42,7 +59,7 @@ export type CalendarItem = {
 async function calendarItems(likeParam: string, fmt: string): Promise<CalendarItem[]> {
   const [eventos, fin] = await Promise.all([
     query<AgendaEvento>(
-      `SELECT id, titulo, fecha, to_char(hora,'HH24:MI') AS hora, lugar, notas
+      `SELECT ${CAMPOS}
        FROM agenda_eventos WHERE to_char(fecha,$1) = $2 ORDER BY fecha ASC, hora ASC NULLS FIRST`,
       [fmt, likeParam]
     ),
@@ -59,9 +76,10 @@ async function calendarItems(likeParam: string, fmt: string): Promise<CalendarIt
 
   const items: CalendarItem[] = eventos.map((e) => ({
     date: e.fecha,
-    kind: "evento" as const,
-    label: e.hora ? `${e.hora} · ${e.titulo}` : e.titulo,
+    kind: e.tipo === "recordatorio" ? ("recordatorio" as const) : ("evento" as const),
+    label: e.hora && !e.todo_el_dia ? `${e.hora} · ${e.titulo}` : e.titulo,
     amount: null,
+    color: e.color,
   }));
   for (const f of fin) {
     items.push({

@@ -1,7 +1,7 @@
 import { NotebookPen } from "lucide-react";
 import { getProximosEventos, type AgendaEvento } from "@/lib/agenda";
 import { todayMx } from "@/lib/finanzas/dominio";
-import EventoForm from "@/components/agenda/evento-form";
+import AgendarForm from "@/components/agenda/agendar-form";
 import EventoItem from "@/components/agenda/evento-item";
 import BotonModal from "@/components/ui/boton-modal";
 
@@ -33,16 +33,16 @@ export default async function AgendaPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
             <NotebookPen size={24} className="text-accent" /> Agenda
           </h1>
-          <p className="mt-1 text-sm text-muted">Tus citas y compromisos próximos.</p>
+          <p className="mt-1 text-sm text-muted">Tus eventos y recordatorios próximos.</p>
         </div>
-        <BotonModal label="Nueva cita" title="Nueva cita">
-          <EventoForm/>
+        <BotonModal label="Agendar" title="Nuevo en tu agenda" icon="agenda" wide>
+          <AgendarForm />
         </BotonModal>
       </header>
 
       {groups.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-          Nada agendado. Agrega tu primera cita con “Nueva cita”.
+          Nada agendado. Crea tu primer evento o recordatorio con “Agendar”.
         </p>
       ) : (
         <div className="space-y-5">
