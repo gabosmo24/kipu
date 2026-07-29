@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UserRound, LogOut, Sliders, ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -34,9 +35,12 @@ export default async function PerfilPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-lg font-semibold">{user.nombre}</span>
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium uppercase text-accent">
+            <Link
+              href="/planes"
+              className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium uppercase text-accent transition-opacity hover:opacity-80"
+            >
               {user.plan}
-            </span>
+            </Link>
           </div>
           <div className="text-sm text-muted">@{user.usuario}</div>
         </div>

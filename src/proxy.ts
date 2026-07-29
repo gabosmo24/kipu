@@ -30,16 +30,16 @@ async function firmaValida(token: string): Promise<boolean> {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const enLogin = pathname === "/login";
+  const publica = pathname === "/login" || pathname === "/registro";
   const token = req.cookies.get("kipu_sesion")?.value;
   const conSesion = token ? await firmaValida(token) : false;
 
-  if (!conSesion && !enLogin) {
+  if (!conSesion && !publica) {
     const res = NextResponse.redirect(new URL("/login", req.url));
     if (token) res.cookies.delete("kipu_sesion"); // limpia cookie inválida
     return res;
   }
-  if (conSesion && enLogin) {
+  if (conSesion && publica) {
     return NextResponse.redirect(new URL("/", req.url));
   }
   return NextResponse.next();

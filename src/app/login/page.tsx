@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import LoginForm from "@/components/auth/login-form";
 
 export const metadata: Metadata = { title: "Entrar · Kipu" };
@@ -28,6 +29,13 @@ export default function LoginPage() {
         <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
           <LoginForm />
         </div>
+
+        <p className="mt-4 text-center text-sm text-muted">
+          ¿No tienes cuenta?{" "}
+          <Link href="/registro" className="font-medium text-accent hover:underline">
+            Regístrate
+          </Link>
+        </p>
       </div>
     </div>
   );
