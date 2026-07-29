@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { createAccountAction } from "@/app/finanzas/actions";
 import { ENTITY_LABEL, KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
+import Modal from "@/components/ui/modal";
 
 const KINDS = ["debit", "credit_card", "loan", "investment"] as const;
 const ENTITIES = ["personal", "trese", "propaily", "norlna", "gfc"] as const;
@@ -17,8 +18,11 @@ export default function NuevaCuentaForm() {
   const [kind, setKind] = useState<(typeof KINDS)[number]>("debit");
   const [pending, startTransition] = useTransition();
 
-  if (!open) {
-    return (
+  const isCard = kind === "credit_card";
+  const isLoan = kind === "loan";
+
+  return (
+    <>
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -26,35 +30,17 @@ export default function NuevaCuentaForm() {
       >
         <Plus size={16} /> Nueva cuenta
       </button>
-    );
-  }
 
-  const isCard = kind === "credit_card";
-  const isLoan = kind === "loan";
-
-  return (
-    <form
-      action={(fd) =>
-        startTransition(async () => {
-          await createAccountAction(fd);
-          setOpen(false);
-        })
-      }
-      className="rounded-xl border border-line bg-surface p-4"
-    >
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Nueva cuenta</h3>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-muted hover:text-text"
-          aria-label="Cerrar"
+      <Modal open={open} onClose={() => setOpen(false)} title="Nueva cuenta" wide>
+        <form
+          action={(fd) =>
+            startTransition(async () => {
+              await createAccountAction(fd);
+              setOpen(false);
+            })
+          }
         >
-          <X size={16} />
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={labelCls}>Tipo</label>
           <select
@@ -137,22 +123,24 @@ export default function NuevaCuentaForm() {
         )}
       </div>
 
-      <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-app px-3 py-2 text-sm text-muted hover:bg-surface-2"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
-        >
-          {pending ? "Guardando…" : "Guardar cuenta"}
-        </button>
-      </div>
-    </form>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-app px-3 py-2 text-sm text-muted hover:bg-surface-2"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={pending}
+              className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+            >
+              {pending ? "Guardando…" : "Guardar cuenta"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </>
   );
 }

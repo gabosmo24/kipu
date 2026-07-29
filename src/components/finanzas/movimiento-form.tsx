@@ -16,9 +16,11 @@ const inputCls =
 export default function MovimientoForm({
   accounts,
   subcats = [],
+  onDone,
 }: {
   accounts: FinancialAccount[];
   subcats?: Subcategory[];
+  onDone?: () => void;
 }) {
   const [tipo, setTipo] = useState<"outflow" | "inflow">("outflow");
   const [categoria, setCategoria] = useState("");
@@ -34,8 +36,9 @@ export default function MovimientoForm({
       formRef.current?.reset();
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoria("");
+      onDone?.();
     }
-  }, [state]);
+  }, [state, onDone]);
 
   const cats = CATEGORIAS.filter(
     (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"

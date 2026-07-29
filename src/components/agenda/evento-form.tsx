@@ -7,12 +7,15 @@ const initial: EventoState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
-export default function EventoForm() {
+export default function EventoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(agregarEventoAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
+    if (state.ok) {
+      formRef.current?.reset();
+      onDone?.();
+    }
+  }, [state, onDone]);
 
   return (
     <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">

@@ -3,6 +3,7 @@ import { getProximosEventos, type AgendaEvento } from "@/lib/agenda";
 import { todayMx } from "@/lib/finanzas/dominio";
 import EventoForm from "@/components/agenda/evento-form";
 import EventoItem from "@/components/agenda/evento-item";
+import BotonModal from "@/components/ui/boton-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -27,40 +28,38 @@ export default async function AgendaPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-6 anim-in">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <NotebookPen size={24} className="text-accent" /> Agenda
-        </h1>
-        <p className="mt-1 text-sm text-muted">Tus citas y compromisos próximos.</p>
+      <header className="mb-6 flex items-center justify-between gap-3 anim-in">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold">
+            <NotebookPen size={24} className="text-accent" /> Agenda
+          </h1>
+          <p className="mt-1 text-sm text-muted">Tus citas y compromisos próximos.</p>
+        </div>
+        <BotonModal label="Nueva cita" title="Nueva cita">
+          {(close) => <EventoForm onDone={close} />}
+        </BotonModal>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
-        <div className="md:order-1">
-          {groups.length === 0 ? (
-            <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-              Nada agendado. Agrega tu primera cita →
-            </p>
-          ) : (
-            <div className="space-y-5">
-              {groups.map((g) => (
-                <section key={g.date}>
-                  <h2 className={`mb-2 text-xs font-semibold capitalize ${g.date === today ? "text-accent" : "text-muted"}`}>
-                    {fechaLabel(g.date, today)}
-                  </h2>
-                  <ul className="flex flex-col gap-2">
-                    {g.items.map((e) => (
-                      <EventoItem key={e.id} evento={e} />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
+      {groups.length === 0 ? (
+        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+          Nada agendado. Agrega tu primera cita con “Nueva cita”.
+        </p>
+      ) : (
+        <div className="space-y-5">
+          {groups.map((g) => (
+            <section key={g.date}>
+              <h2 className={`mb-2 text-xs font-semibold capitalize ${g.date === today ? "text-accent" : "text-muted"}`}>
+                {fechaLabel(g.date, today)}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {g.items.map((e) => (
+                  <EventoItem key={e.id} evento={e} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
-        <div className="md:order-2 md:sticky md:top-6">
-          <EventoForm />
-        </div>
-      </div>
+      )}
     </div>
   );
 }

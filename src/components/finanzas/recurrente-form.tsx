@@ -12,15 +12,18 @@ const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export default function RecurrenteForm() {
+export default function RecurrenteForm({ onDone }: { onDone?: () => void }) {
   const [flow, setFlow] = useState<"outflow" | "inflow">("outflow");
   const [cadence, setCadence] = useState<"monthly" | "biweekly">("monthly");
   const [state, formAction, pending] = useActionState(saveRecurringAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
+    if (state.ok) {
+      formRef.current?.reset();
+      onDone?.();
+    }
+  }, [state, onDone]);
 
   const cats = CATEGORIAS.filter(
     (c) => c.tone === (flow === "inflow" ? "in" : "out") && c.key !== "traspaso"
