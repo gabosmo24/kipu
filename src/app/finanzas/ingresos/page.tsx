@@ -55,7 +55,10 @@ export default async function IngresosPage() {
   const totalPronostico = pronosticosIn.reduce((s, f) => s + f.forecast_amount, 0);
   const totalPronosticoReal = pronosticosIn.reduce((s, f) => s + (f.actual_amount ?? 0), 0);
   const totalMensual = incomes.reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
-  const totalRecibido = recibidos.reduce((s, m) => s + (m.amount ?? 0), 0);
+  // Los traspasos entre cuentas propias van aparte: no son ingreso.
+  const ingresos = recibidos.filter((m) => m.category !== "traspaso");
+  const traspasos = recibidos.filter((m) => m.category === "traspaso");
+  const totalRecibido = ingresos.reduce((s, m) => s + (m.amount ?? 0), 0);
 
   return (
     <div className="w-full">
@@ -97,19 +100,35 @@ export default async function IngresosPage() {
             </span>
           )}
         </h2>
-        {recibidos.length === 0 ? (
+        {ingresos.length === 0 ? (
           <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
             Aún no hay ingresos registrados. Usa “Registrar ingreso”; si es el pago de algo
             que te deben, márcalo como cobro y se descuenta de Por cobrar.
           </p>
         ) : (
           <ul className="flex flex-col gap-2 stagger">
-            {recibidos.map((m) => (
+            {ingresos.map((m) => (
               <MovimientoItem key={m.id} mov={m} accounts={accounts} />
             ))}
           </ul>
         )}
       </section>
+
+      {traspasos.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+            Traspasos
+            <span className="text-[11px] font-normal text-muted">
+              Dinero movido entre tus cuentas: no cuenta como ingreso.
+            </span>
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {traspasos.map((m) => (
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <div className="mb-2 flex items-baseline gap-2">

@@ -36,7 +36,11 @@ export default async function MovimientosPage() {
   // Esta pantalla es solo del lado negativo.
   const recurrentesOut = recurrentes.filter((r) => r.flow === "outflow");
   const pronosticosOut = forecasts.filter((f) => f.event_type === "outflow");
-  const totalEgresos = movimientos.reduce((s, m) => s + (m.amount ?? 0), 0);
+  // Los traspasos son dinero que se mueve entre cuentas propias: van aparte y
+  // no suman al total de egresos.
+  const egresos = movimientos.filter((m) => m.category !== "traspaso");
+  const traspasos = movimientos.filter((m) => m.category === "traspaso");
+  const totalEgresos = egresos.reduce((s, m) => s + (m.amount ?? 0), 0);
   const totalRecurrente = recurrentesOut.reduce((s, r) => s + r.amount, 0);
   const totalPronostico = pronosticosOut.reduce((s, f) => s + f.forecast_amount, 0);
   const totalPronosticoReal = pronosticosOut.reduce((s, f) => s + (f.actual_amount ?? 0), 0);
@@ -68,18 +72,34 @@ export default async function MovimientosPage() {
             </span>
           )}
         </h2>
-        {movimientos.length === 0 ? (
+        {egresos.length === 0 ? (
           <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
             Sin egresos todavía. Registra el primero con “Nuevo egreso”.
           </p>
         ) : (
           <ul className="flex flex-col gap-2 stagger">
-            {movimientos.map((m) => (
+            {egresos.map((m) => (
               <MovimientoItem key={m.id} mov={m} accounts={accounts} />
             ))}
           </ul>
         )}
       </section>
+
+      {traspasos.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+            Traspasos
+            <span className="text-[11px] font-normal text-muted">
+              Dinero movido entre tus cuentas: no cuenta como gasto.
+            </span>
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {traspasos.map((m) => (
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mb-8">
         <div className="mb-2 flex items-baseline gap-2">
