@@ -1,12 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, ChevronRight, Pencil, Trash2, CalendarClock } from "lucide-react";
+import { Check, ChevronRight, Pencil, Trash2, CalendarClock, Wallet } from "lucide-react";
 import type { Proyecto, Tarea } from "@/lib/tareas";
-import { alternarTarea, alternarSubtarea, borrarTarea } from "@/app/pendientes/actions";
+import {
+  alternarTarea,
+  alternarSubtarea,
+  borrarTarea,
+  revertirPagoTarea,
+} from "@/app/pendientes/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
+import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
+import { money } from "@/lib/finanzas/dominio";
 
 const PRIO: Record<string, { label: string; cls: string }> = {
   alta: { label: "Alta", cls: "text-danger" },
@@ -29,10 +36,21 @@ function Checkbox({ checked, onClick, small = false }: { checked: boolean; onCli
   );
 }
 
-export default function TareaItem({ tarea, proyectos, hoy }: { tarea: Tarea; proyectos: Proyecto[]; hoy: string }) {
+export default function TareaItem({
+  tarea,
+  proyectos,
+  hoy,
+  cuentas = [],
+}: {
+  tarea: Tarea;
+  proyectos: Proyecto[];
+  hoy: string;
+  cuentas?: CuentaPago[];
+}) {
   const [pending, startTransition] = useTransition();
   const [abierto, setAbierto] = useState(false);
   const [editar, setEditar] = useState(false);
+  const [pagando, setPagando] = useState(false);
   const confirmar = useConfirm();
   const hecha = tarea.estado === "hecha";
   const prio = PRIO[tarea.prioridad];
@@ -42,7 +60,25 @@ export default function TareaItem({ tarea, proyectos, hoy }: { tarea: Tarea; pro
   return (
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
       <div className="flex items-center gap-3">
-        <Checkbox checked={hecha} onClick={() => startTransition(() => alternarTarea(tarea.id, !hecha))} />
+        <Checkbox
+          checked={hecha}
+          onClick={() => {
+            const esPago = tarea.monto != null;
+            if (!hecha && esPago) {
+              setPagando(true);
+            } else if (hecha && tarea.pagado) {
+              confirmar({
+                titulo: "Reabrir pendiente",
+                mensaje: "Se borrará el movimiento que se registró en Finanzas. ¿Continuar?",
+                peligro: true,
+                confirmLabel: "Reabrir y borrar",
+                onConfirm: () => startTransition(() => revertirPagoTarea(tarea.id)),
+              });
+            } else {
+              startTransition(() => alternarTarea(tarea.id, !hecha));
+            }
+          }}
+        />
         <div className="min-w-0 flex-1">
           <div className={`truncate text-sm ${hecha ? "text-muted line-through" : "font-medium"}`}>{tarea.titulo}</div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
@@ -50,6 +86,11 @@ export default function TareaItem({ tarea, proyectos, hoy }: { tarea: Tarea; pro
               <span className="inline-flex items-center gap-1 text-muted">
                 <span className="h-2 w-2 rounded-full" style={{ background: tarea.proyecto_color ?? "var(--accent)" }} />
                 {tarea.proyecto_nombre}
+              </span>
+            )}
+            {tarea.monto != null && (
+              <span className="inline-flex items-center gap-0.5 font-mono text-accent">
+                <Wallet size={11} /> {money(tarea.monto)}
               </span>
             )}
             {tarea.prioridad !== "media" && <span className={prio.cls}>{prio.label}</span>}
@@ -99,6 +140,15 @@ export default function TareaItem({ tarea, proyectos, hoy }: { tarea: Tarea; pro
       <Modal open={editar} onClose={() => setEditar(false)} title="Editar pendiente">
         <TareaForm proyectos={proyectos} tarea={tarea} onDone={() => setEditar(false)} />
       </Modal>
+
+      <PagarTareaModal
+        open={pagando}
+        onClose={() => setPagando(false)}
+        tareaId={tarea.id}
+        titulo={tarea.titulo}
+        monto={tarea.monto}
+        cuentas={cuentas}
+      />
     </li>
   );
 }

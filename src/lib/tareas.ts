@@ -22,6 +22,9 @@ export type Tarea = {
   estado: "abierta" | "hecha";
   prioridad: Prioridad;
   fecha_limite: string | null;
+  monto: number | null;        // si es un pago, su importe
+  categoria: string | null;    // categoría del pago
+  pagado: boolean;             // ya generó el movimiento en finanzas
   subtareas: Tarea[];
 };
 
@@ -48,6 +51,10 @@ type TareaRow = {
   estado: "abierta" | "hecha";
   prioridad: Prioridad;
   fecha_limite: string | null;
+  monto_centavos: number | null;
+  categoria: string | null;
+  pago_evento_id: string | null;
+  pago_card_txn_id: string | null;
 };
 
 // Tareas raíz con sus subtareas anidadas. Ordena por estado, prioridad y fecha.
@@ -60,7 +67,8 @@ export async function getTareas(proyectoId?: string): Promise<Tarea[]> {
   }
   const rows = await query<TareaRow>(
     `SELECT t.id, t.proyecto_id, p.nombre AS proyecto_nombre, p.color AS proyecto_color,
-            t.tarea_padre_id, t.titulo, t.notas, t.estado, t.prioridad, t.fecha_limite
+            t.tarea_padre_id, t.titulo, t.notas, t.estado, t.prioridad, t.fecha_limite,
+            t.monto_centavos, t.categoria, t.pago_evento_id, t.pago_card_txn_id
      FROM tareas t
      LEFT JOIN proyectos p ON p.id = t.proyecto_id
      WHERE 1=1 ${filtro}
@@ -82,6 +90,9 @@ export async function getTareas(proyectoId?: string): Promise<Tarea[]> {
       estado: r.estado,
       prioridad: r.prioridad,
       fecha_limite: r.fecha_limite,
+      monto: r.monto_centavos == null ? null : Number(r.monto_centavos) / 100,
+      categoria: r.categoria,
+      pagado: r.pago_evento_id != null || r.pago_card_txn_id != null,
       subtareas: [],
     });
   }

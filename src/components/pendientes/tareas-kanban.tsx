@@ -4,9 +4,12 @@ import { useState, useTransition } from "react";
 import { Check, CalendarClock, Inbox, CalendarDays, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Proyecto, Tarea } from "@/lib/tareas";
-import { alternarTarea } from "@/app/pendientes/actions";
+import { alternarTarea, revertirPagoTarea } from "@/app/pendientes/actions";
+import { money } from "@/lib/finanzas/dominio";
+import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
+import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -33,13 +36,17 @@ export default function TareasKanban({
   tareas,
   proyectos,
   hoy,
+  cuentas = [],
 }: {
   tareas: Tarea[];
   proyectos: Proyecto[];
   hoy: string;
+  cuentas?: CuentaPago[];
 }) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState<Tarea | null>(null);
+  const [pagando, setPagando] = useState<Tarea | null>(null);
+  const confirmar = useConfirm();
 
   const porColumna = new Map<ColId, Tarea[]>(COLS.map((c) => [c.id, []]));
   for (const t of tareas) porColumna.get(clasificar(t, hoy))!.push(t);
@@ -78,7 +85,18 @@ export default function TareasKanban({
                           <button
                             type="button"
                             aria-label={hecha ? "Reabrir" : "Completar"}
-                            onClick={() => startTransition(() => alternarTarea(t.id, !hecha))}
+                            onClick={() => {
+                              if (!hecha && t.monto != null) setPagando(t);
+                              else if (hecha && t.pagado)
+                                confirmar({
+                                  titulo: "Reabrir pendiente",
+                                  mensaje: "Se borrará el movimiento registrado en Finanzas. ¿Continuar?",
+                                  peligro: true,
+                                  confirmLabel: "Reabrir y borrar",
+                                  onConfirm: () => startTransition(() => revertirPagoTarea(t.id)),
+                                });
+                              else startTransition(() => alternarTarea(t.id, !hecha));
+                            }}
                             className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border transition-colors ${
                               hecha ? "border-accent bg-accent text-accent-fg" : "border-line hover:border-accent"
                             }`}
@@ -104,6 +122,11 @@ export default function TareasKanban({
                                 style={{ background: t.proyecto_color ?? "var(--accent)" }}
                               />
                               {t.proyecto_nombre}
+                            </span>
+                          )}
+                          {t.monto != null && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                              {money(t.monto)}
                             </span>
                           )}
                           {t.prioridad !== "media" && (
@@ -140,6 +163,17 @@ export default function TareasKanban({
       <Modal open={editar !== null} onClose={() => setEditar(null)} title="Editar pendiente">
         {editar && <TareaForm proyectos={proyectos} tarea={editar} onDone={() => setEditar(null)} />}
       </Modal>
+
+      {pagando && (
+        <PagarTareaModal
+          open
+          onClose={() => setPagando(null)}
+          tareaId={pagando.id}
+          titulo={pagando.titulo}
+          monto={pagando.monto}
+          cuentas={cuentas}
+        />
+      )}
     </>
   );
 }

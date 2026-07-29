@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListTodo, List, LayoutGrid } from "lucide-react";
 import { getProyectos, getTareas } from "@/lib/tareas";
+import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import { todayMx } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
 import TareaForm from "@/components/pendientes/tarea-form";
@@ -17,7 +18,15 @@ export default async function PendientesPage({
   const sp = await searchParams;
   const proyectoSel = sp.proyecto;
   const kanban = sp.vista === "kanban";
-  const [proyectos, tareas] = await Promise.all([getProyectos(), getTareas(proyectoSel)]);
+  const [proyectos, tareas, cuentasFull] = await Promise.all([
+    getProyectos(),
+    getTareas(proyectoSel),
+    getFinancialAccounts(),
+  ]);
+  // Cuentas y tarjetas disponibles para registrar el pago de un pendiente.
+  const cuentas = cuentasFull
+    .filter((a) => a.kind !== "loan")
+    .map((a) => ({ id: a.id, name: a.name, kind: a.kind, currency: a.currency, balance: a.balance }));
   const hoy = todayMx();
 
   const abiertas = tareas.filter((t) => t.estado === "abierta");
@@ -107,7 +116,7 @@ export default async function PendientesPage({
           Nada aún. Agrega tu primer pendiente con “Nuevo pendiente”.
         </p>
       ) : kanban ? (
-        <TareasKanban tareas={tareas} proyectos={proyectos} hoy={hoy} />
+        <TareasKanban tareas={tareas} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
       ) : (
         <div className="space-y-6">
           {abiertas.length > 0 && (
@@ -115,7 +124,7 @@ export default async function PendientesPage({
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Por hacer</h2>
               <ul className="flex flex-col gap-2">
                 {abiertas.map((t) => (
-                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} />
+                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
                 ))}
               </ul>
             </section>
@@ -125,7 +134,7 @@ export default async function PendientesPage({
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Completadas</h2>
               <ul className="flex flex-col gap-2">
                 {hechas.map((t) => (
-                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} />
+                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
                 ))}
               </ul>
             </section>

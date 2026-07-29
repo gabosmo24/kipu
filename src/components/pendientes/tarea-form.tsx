@@ -3,7 +3,8 @@
 import { useModalClose } from "@/components/ui/modal";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X, Wallet } from "lucide-react";
+import { CATEGORIAS } from "@/lib/finanzas/dominio";
 import {
   crearTareaAction,
   editarTareaAction,
@@ -32,6 +33,7 @@ export default function TareaForm({
     editar ? editarTareaAction : crearTareaAction,
     initial
   );
+  const [esPago, setEsPago] = useState(tarea?.monto != null);
   const [subtareas, setSubtareas] = useState<string[]>([]);
   const [sub, setSub] = useState("");
   const cerrarModal = useModalClose();
@@ -90,6 +92,48 @@ export default function TareaForm({
         <div>
           <label className={labelCls}>Fecha límite (opcional)</label>
           <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={inputCls} />
+        </div>
+
+        {/* Pendiente que es un pago: se registrará en finanzas al completarlo */}
+        <div className="rounded-app border border-line p-3">
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              name="es_pago"
+              value="1"
+              checked={esPago}
+              onChange={(e) => setEsPago(e.target.checked)}
+              className="h-4 w-4 accent-[var(--accent)]"
+            />
+            <Wallet size={14} className="text-accent" />
+            <span className="text-sm font-medium">Es un pago</span>
+            <span className="text-xs text-muted">se registra en Finanzas al completarlo</span>
+          </label>
+          {esPago && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Monto (MXN)</label>
+                <input
+                  name="monto"
+                  type="number"
+                  step="0.01"
+                  defaultValue={tarea?.monto != null ? tarea.monto.toFixed(2) : ""}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Categoría</label>
+                <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={inputCls}>
+                  <option value="">Automática</option>
+                  {CATEGORIAS.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
         </div>
 
         {!editar && (

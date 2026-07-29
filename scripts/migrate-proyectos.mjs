@@ -49,6 +49,13 @@ await c.query(`
     creado_en      TIMESTAMPTZ NOT NULL DEFAULT now()
   )
 `);
+// Pendientes que son un pago: monto/categoría y el movimiento que generaron al
+// completarse (para poder revertirlo si se reabre la tarea).
+await c.query(`ALTER TABLE tareas ADD COLUMN IF NOT EXISTS monto_centavos BIGINT`);
+await c.query(`ALTER TABLE tareas ADD COLUMN IF NOT EXISTS categoria TEXT`);
+await c.query(`ALTER TABLE tareas ADD COLUMN IF NOT EXISTS pago_evento_id UUID`);
+await c.query(`ALTER TABLE tareas ADD COLUMN IF NOT EXISTS pago_card_txn_id UUID`);
+
 await c.query(`CREATE INDEX IF NOT EXISTS tareas_estado_idx ON tareas (estado, fecha_limite)`);
 await c.query(`CREATE INDEX IF NOT EXISTS tareas_padre_idx ON tareas (tarea_padre_id)`);
 await c.query(`CREATE INDEX IF NOT EXISTS tareas_proyecto_idx ON tareas (proyecto_id)`);

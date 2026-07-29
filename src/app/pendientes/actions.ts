@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
 
 function revalidar() {
   revalidatePath("/pendientes");
@@ -22,12 +23,13 @@ export async function crearTareaAction(_prev: TareaState, fd: FormData): Promise
   const fechaRaw = String(fd.get("fecha_limite") ?? "").trim();
   const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
   const notas = String(fd.get("notas") ?? "").trim() || null;
+  const { montoCentavos, categoria } = leerPago(fd);
   const subtareas = fd.getAll("subtarea").map((s) => String(s).trim()).filter(Boolean);
 
   const rows = await query<{ id: number }>(
-    `INSERT INTO tareas (titulo, proyecto_id, prioridad, fecha_limite, notas)
-     VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-    [titulo, proyecto_id, prioridad, fecha_limite, notas]
+    `INSERT INTO tareas (titulo, proyecto_id, prioridad, fecha_limite, notas, monto_centavos, categoria)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+    [titulo, proyecto_id, prioridad, fecha_limite, notas, montoCentavos, categoria]
   );
   const padre = rows[0].id;
   for (const st of subtareas.slice(0, 20)) {
@@ -49,9 +51,11 @@ export async function editarTareaAction(_prev: TareaState, fd: FormData): Promis
   const fechaRaw = String(fd.get("fecha_limite") ?? "").trim();
   const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
   const notas = String(fd.get("notas") ?? "").trim() || null;
+  const { montoCentavos, categoria } = leerPago(fd);
   await query(
-    `UPDATE tareas SET titulo=$1, proyecto_id=$2, prioridad=$3, fecha_limite=$4, notas=$5 WHERE id=$6`,
-    [titulo, proyecto_id, prioridad, fecha_limite, notas, id]
+    `UPDATE tareas SET titulo=$1, proyecto_id=$2, prioridad=$3, fecha_limite=$4, notas=$5,
+            monto_centavos=$6, categoria=$7 WHERE id=$8`,
+    [titulo, proyecto_id, prioridad, fecha_limite, notas, montoCentavos, categoria, id]
   );
   revalidar();
   return { ok: true, errors: [] };
@@ -109,4 +113,106 @@ export async function borrarProyectoAction(id: string) {
   // Las tareas quedan sin proyecto (FK ON DELETE SET NULL).
   await query(`DELETE FROM proyectos WHERE id = $1`, [id]);
   revalidar();
+}
+
+/* ---- Pendientes que son un pago ---- */
+
+// Lee los campos de pago del formulario (monto en pesos -> centavos).
+function leerPago(fd: FormData): { montoCentavos: number | null; categoria: string | null } {
+  const esPago = String(fd.get("es_pago") ?? "") === "1";
+  if (!esPago) return { montoCentavos: null, categoria: null };
+  const raw = String(fd.get("monto") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = raw ? Math.round(Number(raw) * 100) : null;
+  const categoria = String(fd.get("categoria") ?? "").trim() || null;
+  return { montoCentavos: centavos && centavos > 0 ? centavos : null, categoria };
+}
+
+export type PagoTareaState = { ok: boolean; errors: string[] };
+
+/**
+ * Completa un pendiente-pago registrando el movimiento real en finanzas:
+ * - cuenta de débito/inversión -> egreso confirmado (baja el saldo derivado)
+ * - tarjeta de crédito        -> cargo en el ledger (sube la deuda)
+ */
+export async function pagarTareaAction(
+  _prev: PagoTareaState,
+  fd: FormData
+): Promise<PagoTareaState> {
+  const id = Number(fd.get("id"));
+  const accountId = String(fd.get("account_id") ?? "").trim();
+  const fechaRaw = String(fd.get("fecha") ?? "").trim();
+  const fecha = fechaOk(fechaRaw) ? fechaRaw : todayMx();
+  const montoRaw = String(fd.get("monto") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = Math.round((Number(montoRaw) || 0) * 100);
+
+  if (!id) return { ok: false, errors: ["Pendiente inválido"] };
+  if (!accountId) return { ok: false, errors: ["Elige la cuenta o tarjeta"] };
+  if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
+
+  const tareas = await query<{ titulo: string; categoria: string | null }>(
+    `SELECT titulo, categoria FROM tareas WHERE id = $1`,
+    [id]
+  );
+  const tarea = tareas[0];
+  if (!tarea) return { ok: false, errors: ["Pendiente no encontrado"] };
+
+  const cuentas = await query<{ kind: string; name: string }>(
+    `SELECT kind, name FROM financial_accounts WHERE id = $1`,
+    [accountId]
+  );
+  const cuenta = cuentas[0];
+  if (!cuenta) return { ok: false, errors: ["Cuenta no encontrada"] };
+
+  const categoria = tarea.categoria || guessCategory(tarea.titulo, "outflow");
+  const meta = JSON.stringify({ source: "pendiente", tarea_id: id });
+
+  try {
+    if (cuenta.kind === "credit_card") {
+      const r = await query<{ id: string }>(
+        `INSERT INTO card_transactions (account_id, txn_date, kind, amount_centavos, category, merchant, metadata)
+         VALUES ($1,$2,'charge',$3,$4,$5,$6::jsonb) RETURNING id`,
+        [accountId, fecha, centavos, categoria, tarea.titulo, meta]
+      );
+      await query(
+        `UPDATE tareas SET estado='hecha', completada_en=now(), pago_card_txn_id=$1, monto_centavos=$2 WHERE id=$3`,
+        [r[0].id, centavos, id]
+      );
+    } else {
+      const r = await query<{ id: string }>(
+        `INSERT INTO financial_events
+           (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, category, metadata)
+         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed',$5,$6::jsonb) RETURNING id`,
+        [fecha, tarea.titulo, centavos, accountId, categoria, meta]
+      );
+      await query(
+        `UPDATE tareas SET estado='hecha', completada_en=now(), pago_evento_id=$1, monto_centavos=$2 WHERE id=$3`,
+        [r[0].id, centavos, id]
+      );
+    }
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidar();
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
+  return { ok: true, errors: [] };
+}
+
+/** Reabre un pendiente-pago y borra el movimiento que había generado. */
+export async function revertirPagoTarea(id: number) {
+  const rows = await query<{ pago_evento_id: string | null; pago_card_txn_id: string | null }>(
+    `SELECT pago_evento_id, pago_card_txn_id FROM tareas WHERE id = $1`,
+    [id]
+  );
+  const t = rows[0];
+  if (t?.pago_evento_id) await query(`DELETE FROM financial_events WHERE id = $1`, [t.pago_evento_id]);
+  if (t?.pago_card_txn_id) await query(`DELETE FROM card_transactions WHERE id = $1`, [t.pago_card_txn_id]);
+  await query(
+    `UPDATE tareas SET estado='abierta', completada_en=NULL, pago_evento_id=NULL, pago_card_txn_id=NULL WHERE id=$1`,
+    [id]
+  );
+  revalidar();
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
 }
