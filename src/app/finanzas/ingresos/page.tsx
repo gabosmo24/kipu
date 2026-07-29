@@ -10,7 +10,6 @@ import {
   getUnlinkedMovements,
 } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
-import IngresoForm from "@/components/finanzas/ingreso-form";
 import IngresoItem from "@/components/finanzas/ingreso-item";
 import IngresosArchivados from "@/components/finanzas/ingresos-archivados";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
@@ -75,9 +74,6 @@ export default async function IngresosPage() {
             receivables={receivables}
             tipoFijo="inflow"
           />
-        </BotonModal>
-        <BotonModal label="Nueva fuente" title="Nueva fuente de ingreso" variant="outline">
-          <IngresoForm />
         </BotonModal>
       </PageHead>
 
