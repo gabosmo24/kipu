@@ -76,7 +76,7 @@ export default async function Home() {
     getBudgetComparison(month),
     getProximosEventos(),
     query<{ id: number; titulo: string }>(
-      "SELECT id, titulo FROM pendientes WHERE hecho = false ORDER BY creado_en DESC LIMIT 4"
+      "SELECT id, titulo FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL ORDER BY creado_en DESC LIMIT 4"
     ),
   ]);
 

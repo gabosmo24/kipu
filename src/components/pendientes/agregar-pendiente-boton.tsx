@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
-import { agregarPendiente } from "@/app/pendientes/actions";
+import { agregarTareaRapida } from "@/app/pendientes/actions";
 
 export default function AgregarPendienteBoton({
   label = "Agrega un pendiente",
@@ -22,7 +22,7 @@ export default function AgregarPendienteBoton({
     const fd = new FormData();
     fd.set("titulo", titulo);
     startTransition(async () => {
-      await agregarPendiente(fd);
+      await agregarTareaRapida(fd);
       setOpen(false);
     });
   }

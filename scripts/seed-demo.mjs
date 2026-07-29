@@ -39,8 +39,10 @@ for (const t of [
   "financial_accounts",
   "agenda_eventos",
   "subcategories",
+  "tareas",
+  "proyectos",
 ]) {
-  await c.query(`DELETE FROM ${t}`);
+  await c.query(`DELETE FROM ${t}`).catch(() => {});
 }
 
 const p = (pesos) => Math.round(pesos * 100); // pesos -> centavos
@@ -213,6 +215,24 @@ for (const ev of [
     `INSERT INTO agenda_eventos (titulo,fecha,hora,lugar) VALUES ($1,$2,$3,$4)`,
     [ev.titulo, ev.fecha, ev.hora, ev.lugar]
   );
+}
+
+// --- Proyectos + tareas ---
+{
+  const pr = (
+    await c.query(`INSERT INTO proyectos (nombre,color) VALUES ('Casa nueva','#2563ff') RETURNING id`)
+  ).rows[0].id;
+  const t = (
+    await c.query(
+      `INSERT INTO tareas (titulo,proyecto_id,prioridad,fecha_limite) VALUES ('Cotizar mudanza',$1,'alta','2026-08-01') RETURNING id`,
+      [pr]
+    )
+  ).rows[0].id;
+  await c.query(
+    `INSERT INTO tareas (titulo,proyecto_id,tarea_padre_id) VALUES ('Pedir 3 presupuestos',$1,$2),('Reservar fecha',$1,$2)`,
+    [pr, t]
+  );
+  await c.query(`INSERT INTO tareas (titulo,prioridad) VALUES ('Comprar despensa','media'),('Renovar licencia','baja')`);
 }
 
 const n = async (t) => (await c.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n;

@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:setup": "node scripts/db-setup.mjs",
     "db:seed": "node scripts/seed-demo.mjs",
-    "db:auth": "node scripts/setup-auth.mjs"
+    "db:auth": "node scripts/setup-auth.mjs",
+    "db:migrate": "node scripts/migrate-proyectos.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.27.0",
