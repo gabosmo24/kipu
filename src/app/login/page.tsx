@@ -28,11 +28,6 @@ export default function LoginPage() {
         <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
           <LoginForm />
         </div>
-
-        <p className="mt-4 text-center text-xs text-muted">
-          Demo: <span className="font-mono text-text">gabo2495</span> ·{" "}
-          <span className="font-mono text-text">12345</span>
-        </p>
       </div>
     </div>
   );
