@@ -53,6 +53,13 @@ export default function CalendarioCliente({
   const [mes, setMes] = useState<number>(anio === hoyAnio ? hoyMes : 0);
   const [diaSel, setDiaSel] = useState<string | null>(anio === hoyAnio ? hoy : null);
   const [agendar, setAgendar] = useState(false);
+  const [fechaAgendar, setFechaAgendar] = useState<string | null>(null);
+
+  // Doble clic en un día del mes: abre el pop-up ya con esa fecha.
+  function abrirAgendar(fecha?: string) {
+    setFechaAgendar(fecha ?? diaSel ?? hoy);
+    setAgendar(true);
+  }
 
   const byDay = useMemo(() => {
     const m = new Map<string, CalendarItem[]>();
@@ -105,7 +112,7 @@ export default function CalendarioCliente({
 
         <button
           type="button"
-          onClick={() => setAgendar(true)}
+          onClick={() => abrirAgendar()}
           className="flex items-center gap-1.5 rounded-app bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover active:scale-[0.98]"
         >
           <CalendarPlus size={15} /> Agendar
@@ -145,13 +152,21 @@ export default function CalendarioCliente({
         wide
       >
         <AgendarForm
-          fechaInicial={diaSel ?? hoy}
+          fechaInicial={fechaAgendar ?? diaSel ?? hoy}
           onDone={() => setAgendar(false)}
         />
       </Modal>
 
       {vista === "mes" && (
-        <VistaMes anio={anio} mes={mes} byDay={byDay} hoy={hoy} diaSel={diaSel} onSelect={setDiaSel} />
+        <VistaMes
+          anio={anio}
+          mes={mes}
+          byDay={byDay}
+          hoy={hoy}
+          diaSel={diaSel}
+          onSelect={setDiaSel}
+          onAgendar={abrirAgendar}
+        />
       )}
       {vista === "dia" && (
         <VistaDia
@@ -245,6 +260,7 @@ function VistaMes({
   hoy,
   diaSel,
   onSelect,
+  onAgendar,
 }: {
   anio: number;
   mes: number;
@@ -252,6 +268,8 @@ function VistaMes({
   hoy: string;
   diaSel: string | null;
   onSelect: (f: string) => void;
+  /** Doble clic en el día: abrir el pop-up de agendar con esa fecha. */
+  onAgendar: (f: string) => void;
 }) {
   const firstWeekday = (new Date(Date.UTC(anio, mes, 1)).getUTCDay() + 6) % 7;
   const dias = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
@@ -284,7 +302,9 @@ function VistaMes({
               key={idx}
               type="button"
               onClick={() => onSelect(fecha)}
-              className={`min-h-[84px] rounded-app border p-1.5 text-left transition-colors ${
+              onDoubleClick={() => onAgendar(fecha)}
+              title="Doble clic para agendar"
+              className={`min-h-[84px] select-none rounded-app border p-1.5 text-left transition-colors ${
                 enMes
                   ? "border-line bg-surface hover:border-accent"
                   : "border-line/60 bg-surface-2/40 opacity-60 hover:opacity-100"
