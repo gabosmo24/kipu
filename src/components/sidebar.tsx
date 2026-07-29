@@ -69,22 +69,23 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
   const esActivo = (href: string) =>
     href === "/" ? pathname === "/" : href === "/finanzas" ? pathname === "/finanzas" : pathname === href;
 
-  const Item = ({ link, sub = false }: { link: NavLink; sub?: boolean }) => {
+  // Mismo tamaño de texto e ícono en todos los niveles (consistencia visual).
+  const Item = ({ link }: { link: NavLink }) => {
     const { href, label, icon: Icon } = link;
     const on = esActivo(href);
     const badge = badgeDe(href);
     return (
       <Link
         href={href}
-        className={`flex items-center gap-2.5 rounded-app px-3 text-sm transition-colors ${
-          sub ? "py-1.5 text-[13px]" : "py-2"
-        } ${on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+        className={`flex items-center gap-2.5 rounded-app px-3 py-1.5 text-[13px] transition-colors ${
+          on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
+        }`}
       >
-        <Icon size={sub ? 15 : 18} strokeWidth={2} />
+        <Icon size={15} strokeWidth={2} />
         <span className="flex-1 truncate">{label}</span>
         {badge !== null && (
           <span
-            className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold ${
+            className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
               on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
             }`}
           >
@@ -129,7 +130,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 {abierto && (
                   <div className="flex flex-col gap-0.5">
                     {g.items.map((l) => (
-                      <Item key={l.href} link={l} sub />
+                      <Item key={l.href} link={l} />
                     ))}
                   </div>
                 )}
