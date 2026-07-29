@@ -239,13 +239,25 @@ export function mxn(pesos: number): string {
 /** Formatea un monto en cualquier divisa (para carteras multi-divisa). */
 export function money(amount: number, currency: string = "MXN"): string {
   try {
+    // narrowSymbol: $ para USD/MXN, € para EUR, ¥ para JPY… en vez de "USD 1,500".
     return amount.toLocaleString("es-MX", {
       style: "currency",
       currency,
+      currencyDisplay: "narrowSymbol",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
   } catch {
+    try {
+      return amount.toLocaleString("es-MX", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    } catch {
+      /* divisa desconocida → cae al formato simple de abajo */
+    }
     return `${amount.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
   }
 }
