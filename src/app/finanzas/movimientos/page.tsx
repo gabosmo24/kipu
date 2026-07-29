@@ -36,6 +36,7 @@ export default async function MovimientosPage() {
   // Esta pantalla es solo del lado negativo.
   const recurrentesOut = recurrentes.filter((r) => r.flow === "outflow");
   const pronosticosOut = forecasts.filter((f) => f.event_type === "outflow");
+  const totalEgresos = movimientos.reduce((s, m) => s + (m.amount ?? 0), 0);
   const totalRecurrente = recurrentesOut.reduce((s, r) => s + r.amount, 0);
   const totalPronostico = pronosticosOut.reduce((s, f) => s + f.forecast_amount, 0);
   const totalPronosticoReal = pronosticosOut.reduce((s, f) => s + (f.actual_amount ?? 0), 0);
@@ -59,6 +60,14 @@ export default async function MovimientosPage() {
       </PageHead>
 
       <section className="mb-8">
+        <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold">
+          Egresos registrados
+          {totalEgresos > 0 && (
+            <span className="font-mono text-xs font-medium text-danger">
+              −{mxn(totalEgresos)}
+            </span>
+          )}
+        </h2>
         {movimientos.length === 0 ? (
           <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
             Sin egresos todavía. Registra el primero con “Nuevo egreso”.
