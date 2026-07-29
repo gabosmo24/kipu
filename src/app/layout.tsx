@@ -4,6 +4,8 @@ import "./globals.css";
 import Sidebar from "@/components/sidebar";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { getCurrentUser } from "@/lib/auth";
+import { query } from "@/lib/db";
+import { todayMx } from "@/lib/finanzas/dominio";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -26,13 +28,32 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
+
+  // Micro-información contextual para la barra lateral (consultas ligeras).
+  let badges = { pendientes: 0, agendaHoy: 0 };
+  if (user) {
+    try {
+      const [t, a] = await Promise.all([
+        query<{ n: number }>(
+          "SELECT count(*)::int n FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL"
+        ),
+        query<{ n: number }>("SELECT count(*)::int n FROM agenda_eventos WHERE fecha = $1", [
+          todayMx(),
+        ]),
+      ]);
+      badges = { pendientes: t[0]?.n ?? 0, agendaHoy: a[0]?.n ?? 0 };
+    } catch {
+      // sin datos → sin badges
+    }
+  }
+
   return (
     <html lang="es" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
         {user ? (
           <ConfirmProvider>
             <div className="flex min-h-screen">
-              <Sidebar user={user} />
+              <Sidebar user={user} badges={badges} />
               <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
                 {children}
               </main>
