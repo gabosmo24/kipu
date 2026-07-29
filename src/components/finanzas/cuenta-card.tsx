@@ -32,12 +32,18 @@ export default function CuentaCard({
 
   return (
     <div
-      className={`group rounded-xl border border-line bg-surface p-4 transition-opacity ${
+      className={`group relative rounded-xl border border-line bg-surface p-4 transition-[opacity,border-color] hover:border-accent ${
         pending ? "opacity-50" : ""
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <Link href={`/finanzas/cuenta/${account.id}`} className="min-w-0 hover:opacity-80">
+      {/* Toda la tarjeta lleva al detalle; los botones van por encima. */}
+      <Link
+        href={`/finanzas/cuenta/${account.id}`}
+        aria-label={`Ver ${account.name}`}
+        className="absolute inset-0 rounded-xl"
+      />
+      <div className="pointer-events-none relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="truncate font-medium">{account.name}</div>
           <div className="mt-0.5 truncate text-xs text-muted">
             {[account.institution, ENTITY_LABEL[account.entity]]
@@ -45,7 +51,7 @@ export default function CuentaCard({
               .join(" · ")}
             {account.account_mask ? ` ····${account.account_mask}` : ""}
           </div>
-        </Link>
+        </div>
         <div className="text-right">
           <div
             className={`font-mono text-sm font-semibold ${
@@ -64,7 +70,7 @@ export default function CuentaCard({
       </div>
 
       {usoPct !== null && (
-        <div className="mt-3">
+        <div className="pointer-events-none relative mt-3">
           <div className="mb-1 flex justify-between text-[11px] text-muted">
             <span>Uso de línea</span>
             <span>{Math.round(usoPct * 100)}%</span>
@@ -80,8 +86,8 @@ export default function CuentaCard({
         </div>
       )}
 
-      <div className="mt-3 flex items-center gap-2">
-        <span className="flex-1 text-[11px] text-muted">
+      <div className="relative mt-3 flex items-center gap-2">
+        <span className="pointer-events-none flex-1 text-[11px] text-muted">
           {account.derived ? "Saldo derivado" : "Saldo capturado"}
         </span>
         <button

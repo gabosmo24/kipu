@@ -13,6 +13,7 @@ import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
+import BotonModal from "@/components/ui/boton-modal";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 
@@ -38,6 +39,14 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
   const isCard = account.kind === "credit_card";
   const isDebt = isCard || account.kind === "loan";
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
+
+  // Desglose del saldo de la tarjeta: lo que resta de MSI vive en su propia
+  // tabla, así que aquí se compara contra el saldo para detectar descuadres.
+  const planes = isCard ? await getInstallmentPlans() : [];
+  const msiPendiente = planes
+    .filter((p) => p.account_id === account.id)
+    .reduce((s, p) => s + (p.installments_total - p.installments_paid) * p.monthly_amount, 0);
+  const revolvente = account.balance - msiPendiente;
 
   return (
     <div className="w-full">
@@ -72,6 +81,26 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
             <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
               <div className={`h-full rounded-full ${usoPct > 0.8 ? "bg-danger" : usoPct > 0.5 ? "bg-warning" : "bg-accent"}`} style={{ width: `${usoPct * 100}%` }} />
             </div>
+          </div>
+        )}
+
+        {isCard && msiPendiente > 0 && (
+          <div className="mt-3 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] leading-snug text-muted">
+            Del saldo, <span className="font-mono text-text">{mxn(msiPendiente)}</span> es lo que
+            resta de tus compras a meses
+            {revolvente >= 0 ? (
+              <>
+                {" "}
+                y <span className="font-mono text-text">{mxn(revolvente)}</span> es saldo normal.
+              </>
+            ) : (
+              <>
+                . El saldo capturado ({mxn(account.balance)}) es{" "}
+                <span className="text-warning">menor</span> que eso: revisa el plazo o las
+                mensualidades ya pagadas de tus MSI, o actualiza el saldo con el de tu estado
+                de cuenta (que ya incluye las mensualidades por venir).
+              </>
+            )}
           </div>
         )}
 
@@ -140,10 +169,9 @@ async function CardBody({ accountId }: { accountId: string }) {
     .reduce((s, p) => s + p.monthly_amount, 0);
 
   return (
-    <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
-      <div className="md:order-1 space-y-6">
-        {myPlans.length > 0 && (
-          <section>
+    <div className="mt-6 space-y-6">
+      <div className="space-y-6">
+        <section>
             <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <h2 className="text-sm font-semibold text-muted">Compras a meses (MSI)</h2>
               <span className="font-mono text-xs font-medium text-muted">
@@ -153,7 +181,17 @@ async function CardBody({ accountId }: { accountId: string }) {
                 {" · "}
                 {mxn(msiMensual)}/mes
               </span>
+              <span className="ml-auto">
+                <BotonModal label="Nuevo MSI" title="Nueva compra a meses" variant="outline">
+                  <MsiForm accountId={accountId} />
+                </BotonModal>
+              </span>
             </div>
+            {myPlans.length === 0 && (
+              <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                Sin compras a meses en esta tarjeta.
+              </p>
+            )}
             <ul className="space-y-2">
               {myPlans.map((p) => {
                 const pagado = p.installments_paid * p.monthly_amount;
@@ -194,10 +232,16 @@ async function CardBody({ accountId }: { accountId: string }) {
                 );
               })}
             </ul>
-          </section>
-        )}
+        </section>
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-muted">Movimientos de la tarjeta</h2>
+          <div className="mb-2 flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold text-muted">Movimientos de la tarjeta</h2>
+            <span className="ml-auto">
+              <BotonModal label="Nuevo movimiento" title="Cargo o pago de la tarjeta" variant="outline">
+                <CardTxnForm accountId={accountId} />
+              </BotonModal>
+            </span>
+          </div>
           {txns.length === 0 ? (
             <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
               Sin cargos ni pagos registrados.
@@ -210,10 +254,6 @@ async function CardBody({ accountId }: { accountId: string }) {
             </ul>
           )}
         </section>
-      </div>
-      <div className="md:order-2 space-y-3 md:sticky md:top-6">
-        <CardTxnForm accountId={accountId} />
-        <MsiForm accountId={accountId} />
       </div>
     </div>
   );
