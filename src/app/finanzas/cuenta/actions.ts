@@ -100,3 +100,80 @@ export async function saveMsiPlanAction(
   revalidatePath(`/finanzas/cuenta/${accountId}`);
   return { ok: true, errors: [] };
 }
+
+/* ---- Edición de un MSI ---- */
+
+export type MsiEditState = { ok: boolean; errors: string[] };
+
+/** Edita el plan: concepto, tarjeta, total, plazo y cuántas mensualidades
+ *  llevas pagadas (por si lo capturas a la mitad). */
+export async function updateMsiPlanAction(
+  _prev: MsiEditState,
+  fd: FormData
+): Promise<MsiEditState> {
+  const id = String(fd.get("id") ?? "").trim();
+  const planName = String(fd.get("plan_name") ?? "").trim();
+  const accountId = String(fd.get("account_id") ?? "").trim() || null;
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = Math.round((Number(amountRaw) || 0) * 100);
+  const plazo = Math.trunc(Number(String(fd.get("installments_total") ?? "").trim()) || 0);
+  const pagadas = Math.trunc(Number(String(fd.get("installments_paid") ?? "0").trim()) || 0);
+
+  const errors: string[] = [];
+  if (!id) errors.push("Plan requerido");
+  if (!planName) errors.push("Concepto requerido");
+  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
+  if (plazo <= 0) errors.push("Plazo inválido");
+  if (pagadas < 0 || pagadas > plazo) errors.push("Las mensualidades pagadas no cuadran con el plazo");
+  if (errors.length) return { ok: false, errors };
+
+  const monthly = Math.round(centavos / plazo);
+  try {
+    const snap = accountId
+      ? await query<{ name: string }>(`SELECT name FROM financial_accounts WHERE id = $1`, [accountId])
+      : [];
+    await query(
+      `UPDATE installment_plans
+         SET plan_name=$1, account_id=$2, account_name_snapshot=$3,
+             total_balance_centavos=$4, installments_total=$5, installments_paid=$6,
+             monthly_amount_centavos=$7
+       WHERE id=$8`,
+      [planName, accountId, snap[0]?.name ?? null, centavos, plazo, pagadas, monthly, id]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  revalidarMsi();
+  if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+  return { ok: true, errors: [] };
+}
+
+/** Desparcializa: junta lo que resta en un solo pago pendiente. */
+export async function desparcializarMsiAction(id: string): Promise<MsiEditState> {
+  try {
+    await query(
+      `UPDATE installment_plans
+         SET monthly_amount_centavos =
+               (installments_total - installments_paid) * monthly_amount_centavos,
+             installments_total = installments_paid + 1
+       WHERE id = $1 AND installments_total > installments_paid`,
+      [id]
+    );
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+  revalidarMsi();
+  return { ok: true, errors: [] };
+}
+
+export async function deleteMsiPlanAction(id: string): Promise<void> {
+  await query(`DELETE FROM installment_plans WHERE id = $1`, [id]);
+  revalidarMsi();
+}
+
+function revalidarMsi() {
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/msi");
+  revalidatePath("/finanzas/flujo");
+  revalidatePath("/finanzas/tarjetas");
+}

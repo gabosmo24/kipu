@@ -48,6 +48,12 @@ export async function payAction(
     target_account_id: targetId,
   });
   const isCard = target.kind === "credit_card";
+  // Los MSI ya vienen dentro de lo que debes a la tarjeta: sus mensualidades
+  // avanzan solas cuando el pago cubre el total requerido del mes.
+  const requerido = Math.round(
+    Number(target.next_due_amount ?? target.balance ?? 0) * 100
+  );
+  const avanzarMsi = isCard && requerido > 0 && centavos >= requerido;
   const category = isCard ? "traspaso" : "creditos";
 
   try {
@@ -66,6 +72,15 @@ export async function payAction(
            VALUES ($1,$2,'payment',$3,'creditos',$4,$5::jsonb)`,
           [targetId, date, centavos, `Pago desde ${source.name}`, meta]
         );
+        if (avanzarMsi) {
+          await q(
+            `UPDATE installment_plans
+               SET installments_paid = installments_paid + 1
+             WHERE account_id = $1 AND archived_at IS NULL
+                   AND installments_paid < installments_total`,
+            [targetId]
+          );
+        }
         // Descontar el pago requerido del banco: total ⇒ limpiar; parcial ⇒ restar.
         if (target.next_due_amount != null) {
           const dueCent = Math.round(Number(target.next_due_amount) * 100);
@@ -92,5 +107,7 @@ export async function payAction(
 
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/pagos");
+  revalidatePath("/finanzas/msi");
+  revalidatePath(`/finanzas/cuenta/${targetId}`);
   return { ok: true, errors: [] };
 }

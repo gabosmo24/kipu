@@ -8,14 +8,21 @@ const initial: PayState = { ok: false, errors: [] };
 
 type Source = { id: string; name: string; balance: number };
 
+const campoCls =
+  "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
+const labelCls = "mb-1 block text-[11px] font-medium text-muted";
+
 export default function PagoButton({
   targetId,
   defaultAmount,
   sources,
+  msi,
 }: {
   targetId: string;
   defaultAmount: number;
   sources: Source[];
+  /** MSI activos de esta tarjeta, para avanzarlos al pagar. */
+  msi?: { planes: number; mensual: number };
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(payAction, initial);
@@ -47,35 +54,41 @@ export default function PagoButton({
     >
       <input type="hidden" name="target_id" value={targetId} />
       <div className="grid grid-cols-2 gap-2">
-        <select
-          name="source_id"
-          required
-          defaultValue={sources[0]?.id ?? ""}
-          className="col-span-2 rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-        >
-          <option value="" disabled>
-            Pagar desde…
-          </option>
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} · {mxn(s.balance)}
+        <div className="col-span-2">
+          <label className={labelCls}>Cuenta de origen</label>
+          <select name="source_id" required defaultValue={sources[0]?.id ?? ""} className={campoCls}>
+            <option value="" disabled>
+              Pagar desde…
             </option>
-          ))}
-        </select>
-        <input
-          name="amount"
-          type="number"
-          step="0.01"
-          defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}
-          placeholder="Monto"
-          className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-        />
-        <input
-          name="date"
-          type="date"
-          defaultValue={todayMx()}
-          className="rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
-        />
+            {sources.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {mxn(s.balance)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Cantidad</label>
+          <input
+            name="amount"
+            type="number"
+            step="0.01"
+            defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}
+            placeholder="0.00"
+            className={campoCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Fecha de pago</label>
+          <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
+        </div>
+        {msi && msi.planes > 0 && (
+          <p className="col-span-2 rounded-app border border-line bg-surface px-2.5 py-2 text-[11px] leading-snug text-muted">
+            Esta tarjeta trae {msi.planes} compra{msi.planes === 1 ? "" : "s"} a meses (
+            {mxn(msi.mensual)} este mes), ya incluidas en lo que debes. Si pagas el total
+            requerido, esas mensualidades se marcan solas.
+          </p>
+        )}
       </div>
       {state.errors.length > 0 && (
         <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>

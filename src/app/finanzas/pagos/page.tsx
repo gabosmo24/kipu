@@ -6,7 +6,11 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { getPaymentsAgenda, getMonedaBase } from "@/lib/finanzas/queries";
+import {
+  getPaymentsAgenda,
+  getMonedaBase,
+  getInstallmentPlans,
+} from "@/lib/finanzas/queries";
 import { money } from "@/lib/finanzas/dominio";
 import type { AgendaItem } from "@/lib/finanzas/types";
 import PagoButton from "@/components/finanzas/pago-button";
@@ -42,7 +46,20 @@ function etiquetaDia(iso: string, hoy: string): { titulo: string; nota: string; 
 }
 
 export default async function PagosPage() {
-  const [agenda, base] = await Promise.all([getPaymentsAgenda(30), getMonedaBase()]);
+  const [agenda, base, plans] = await Promise.all([
+    getPaymentsAgenda(30),
+    getMonedaBase(),
+    getInstallmentPlans(),
+  ]);
+  // MSI activos por tarjeta, para ofrecer avanzarlos al pagarla.
+  const msiPorCuenta = new Map<string, { planes: number; mensual: number }>();
+  for (const p of plans) {
+    if (!p.account_id || p.installments_total - p.installments_paid <= 0) continue;
+    const e = msiPorCuenta.get(p.account_id) ?? { planes: 0, mensual: 0 };
+    e.planes += 1;
+    e.mensual += p.monthly_amount;
+    msiPorCuenta.set(p.account_id, e);
+  }
   const total = agenda.items.reduce((s, i) => s + i.amount, 0);
   const vencidos = agenda.items.filter((i) => i.date < agenda.today);
 
@@ -127,6 +144,7 @@ export default async function PagosPage() {
                             targetId={it.account_id}
                             defaultAmount={it.amount}
                             sources={agenda.sources}
+                            msi={msiPorCuenta.get(it.account_id)}
                           />
                         )}
                       </li>

@@ -13,6 +13,7 @@ import CardTxnForm from "@/components/finanzas/card-txn-form";
 import CardTxnItem from "@/components/finanzas/card-txn-item";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
+import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 
 export const dynamic = "force-dynamic";
@@ -98,18 +99,35 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 }
 
 async function PayForAccount({ targetId, amount }: { targetId: string; amount: number }) {
-  const accounts = await getFinancialAccounts();
+  const [accounts, plans] = await Promise.all([getFinancialAccounts(), getInstallmentPlans()]);
   const sources = accounts
     .filter((a) => esLiquida(a.kind))
     .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
-  return <PagoButton targetId={targetId} defaultAmount={amount} sources={sources} />;
+  const activos = plans.filter(
+    (p) => p.account_id === targetId && p.installments_total - p.installments_paid > 0
+  );
+  return (
+    <PagoButton
+      targetId={targetId}
+      defaultAmount={amount}
+      sources={sources}
+      msi={{
+        planes: activos.length,
+        mensual: activos.reduce((s, p) => s + p.monthly_amount, 0),
+      }}
+    />
+  );
 }
 
 async function CardBody({ accountId }: { accountId: string }) {
-  const [txns, plans] = await Promise.all([
+  const [txns, plans, cuentas] = await Promise.all([
     getCardTransactions(accountId),
     getInstallmentPlans(),
+    getFinancialAccounts(),
   ]);
+  const tarjetasOpc = cuentas
+    .filter((a) => a.kind === "credit_card")
+    .map((a) => ({ id: a.id, name: a.name, institution: a.institution }));
   const myPlans = plans.filter((p) => p.account_id === accountId);
   // Relación pagado / pendiente del total a meses de esta tarjeta.
   const msiPagado = myPlans.reduce((s, p) => s + p.installments_paid * p.monthly_amount, 0);
@@ -153,11 +171,14 @@ async function CardBody({ accountId }: { accountId: string }) {
                           {mxn(p.monthly_amount)}/mes
                         </div>
                       </div>
-                      <div className="shrink-0 text-right">
-                        <div className="font-mono text-sm font-semibold text-danger">
-                          {mxn(restante)}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <div className="text-right">
+                          <div className="font-mono text-sm font-semibold text-danger">
+                            {mxn(restante)}
+                          </div>
+                          <div className="text-[11px] text-muted">por pagar</div>
                         </div>
-                        <div className="text-[11px] text-muted">por pagar</div>
+                        <MsiEditar plan={p} tarjetas={tarjetasOpc} />
                       </div>
                     </div>
                     <div className="mt-2.5">

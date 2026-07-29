@@ -4,6 +4,7 @@ import { getInstallmentPlans, getFinancialAccounts } from "@/lib/finanzas/querie
 import { mxn } from "@/lib/finanzas/dominio";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
+import MsiEditar from "@/components/finanzas/msi-editar";
 import BotonModal from "@/components/ui/boton-modal";
 
 export const dynamic = "force-dynamic";
@@ -108,9 +109,14 @@ export default async function MsiPage() {
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-mono text-sm font-semibold">{mxn(p.monthly_amount)}/mes</div>
-                  <div className="text-[11px] text-muted">Restan {mxn((p.installments_total - p.installments_paid) * p.monthly_amount)}</div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className="text-right">
+                    <div className="font-mono text-sm font-semibold">{mxn(p.monthly_amount)}/mes</div>
+                    <div className="text-[11px] text-muted">
+                      Restan {mxn((p.installments_total - p.installments_paid) * p.monthly_amount)}
+                    </div>
+                  </div>
+                  <MsiEditar plan={p} tarjetas={tarjetas} />
                 </div>
               </div>
               <div className="mt-3">
