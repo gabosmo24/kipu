@@ -7,6 +7,32 @@ import { KIND_LABEL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: SaldosState = { ok: false, updated: 0, skipped: 0, errors: [] };
+
+/** Miles con coma y dos decimales, para capturar sin perder de vista la cifra. */
+function formatear(v: number): string {
+  return v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Campo de saldo: se escribe libre y al salir se acomoda con comas. El server
+ *  action limpia los separadores, así que se envía tal cual se ve. */
+function SaldoInput({ id, valor }: { id: string; valor: number }) {
+  const [texto, setTexto] = useState(formatear(valor));
+  return (
+    <input
+      name={`balance_${id}`}
+      type="text"
+      inputMode="decimal"
+      value={texto}
+      onChange={(e) => setTexto(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={() => {
+        const n = Number(texto.replace(/[^0-9.\-]/g, ""));
+        if (Number.isFinite(n) && texto.trim() !== "") setTexto(formatear(n));
+      }}
+      className="w-36 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"
+    />
+  );
+}
 const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "cash", "investment", "credit_card", "loan"];
 
 export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] }) {
@@ -77,15 +103,9 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
                   </div>
                 </div>
                 {editando ? (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <span className="text-sm text-muted">$</span>
-                    <input
-                      name={`balance_${a.id}`}
-                      type="number"
-                      step="0.01"
-                      defaultValue={a.balance.toFixed(2)}
-                      className="w-32 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"
-                    />
+                    <SaldoInput id={a.id} valor={a.balance} />
                   </div>
                 ) : (
                   <span
@@ -96,6 +116,8 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
                     {money(a.balance, a.currency)}
                   </span>
                 )}
+                {/* La divisa va fuera del campo, para no perderla de vista. */}
+                <span className="w-9 shrink-0 text-xs font-medium text-muted">{a.currency}</span>
               </div>
             ))}
           </div>

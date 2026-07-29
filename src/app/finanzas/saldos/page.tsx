@@ -20,8 +20,8 @@ export default async function SaldosPage() {
     <div className="w-full">
       <PageHead icon={RefreshCw} title="Actualizar saldos" sub="Captura el saldo real de cada cuenta." />
       <p className="mb-5 text-sm text-muted">
-        Captura el saldo real de cada cuenta. En débito/inversión esto fija el
-        ancla desde la que se deriva el saldo con tus movimientos.
+        En débito, efectivo e inversión esto fija el ancla desde la que se deriva el saldo
+        con tus movimientos.
       </p>
       <SaldosForm accounts={accounts} />
     </div>
