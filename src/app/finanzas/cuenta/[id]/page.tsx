@@ -22,7 +22,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
   if (!account) {
     return (
-      <div className="max-w-4xl">
+      <div className="w-full">
         <Link href="/finanzas" className="text-sm text-accent">
           ← Volver a Finanzas
         </Link>
@@ -38,7 +38,7 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <Link href="/finanzas" className="inline-flex items-center gap-1 text-sm text-accent">
         <ArrowLeft size={15} /> Cuentas
       </Link>

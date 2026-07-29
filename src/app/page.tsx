@@ -23,6 +23,7 @@ import { mxn, todayMx, CATEGORIA_MAP } from "@/lib/finanzas/dominio";
 import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
+import AgregarPendienteBoton from "@/components/pendientes/agregar-pendiente-boton";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,7 @@ export default async function Home() {
   const shortcuts = NAV_LINKS.filter((l) => l.href !== "/");
 
   return (
-    <div className="max-w-6xl">
+    <div className="w-full">
       <header className="mb-6 anim-in">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="mt-1 text-sm text-muted">{hoyLabel()}</p>
@@ -101,14 +102,9 @@ export default async function Home() {
           <Sun size={16} className="text-accent" /> Hoy
         </h2>
         {eventosHoy.length === 0 && pendientes.length === 0 ? (
-          <div className="py-2 text-center">
+          <div className="flex flex-col items-center gap-2 py-2 text-center">
             <p className="text-sm font-medium">¡Hoy es un día tranquilo! ☀️</p>
-            <p className="mt-1 text-xs text-muted">
-              Agrega un pendiente si es que lo hay.{" "}
-              <Link href="/pendientes" className="text-accent">
-                Ir a pendientes →
-              </Link>
-            </p>
+            <AgregarPendienteBoton label="Agrega un pendiente" variant="button" />
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

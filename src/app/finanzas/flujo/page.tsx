@@ -28,7 +28,7 @@ export default async function FlujoPage() {
   const runwayWeek = m.runway_week_index != null ? m.weeks[m.runway_week_index] : null;
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <p className="mb-4 flex items-center gap-2 text-sm text-muted">
         <TrendingUp size={16} className="text-accent" />
         Proyección semana a semana hasta fin de año.

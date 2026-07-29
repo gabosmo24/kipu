@@ -11,7 +11,7 @@ export default function ModulePlaceholder({
   description: string;
 }) {
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <header className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <Icon size={24} className="text-accent" /> {title}

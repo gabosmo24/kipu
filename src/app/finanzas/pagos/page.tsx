@@ -42,7 +42,7 @@ export default async function PagosPage() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Comprometido (30 días)</div>

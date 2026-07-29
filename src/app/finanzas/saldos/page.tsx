@@ -15,7 +15,7 @@ export default async function SaldosPage() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <p className="mb-5 text-sm text-muted">
         Captura el saldo real de cada cuenta. En débito/inversión esto fija el
         ancla desde la que se deriva el saldo con tus movimientos.

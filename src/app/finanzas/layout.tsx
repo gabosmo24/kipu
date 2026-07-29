@@ -10,7 +10,7 @@ export default async function FinanzasLayout({
 }) {
   const accounts = await getFinancialAccounts();
   return (
-    <div className="max-w-6xl">
+    <div className="w-full">
       <h1 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
         <Wallet size={24} className="text-accent" /> Finanzas
       </h1>
