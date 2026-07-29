@@ -258,9 +258,76 @@ export async function createMovimientoAction(
 }
 
 export async function deleteMovimientoAction(id: string) {
-  await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
+  // Si es un traspaso, se borran sus dos patas: dejar una sola descuadra saldos.
+  const rows = await query<{ pair: string | null }>(
+    `SELECT metadata->>'pair' AS pair FROM financial_events WHERE id = $1`,
+    [id]
+  );
+  const pair = rows[0]?.pair;
+  if (pair) {
+    await query(`DELETE FROM financial_events WHERE metadata->>'pair' = $1`, [pair]);
+  } else {
+    await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
+  }
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/ingresos");
+}
+
+/** Edita un traspaso: cuentas, monto y fecha. El concepto se arma solo. */
+export async function updateTraspasoAction(
+  _prev: TransferState,
+  fd: FormData
+): Promise<TransferState> {
+  const pair = String(fd.get("pair_id") ?? "").trim();
+  const from = String(fd.get("from_account_id") ?? "").trim();
+  const to = String(fd.get("to_account_id") ?? "").trim();
+  const date = String(fd.get("event_date") ?? "").trim() || todayMx();
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
+  const centavos = Math.round((Number(amountRaw) || 0) * 100);
+
+  const errors: string[] = [];
+  if (!pair) errors.push("Traspaso no identificado");
+  if (!from || !to) errors.push("Cuenta origen y destino requeridas");
+  if (from && to && from === to) errors.push("Origen y destino deben ser distintas");
+  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
+  if (errors.length) return { ok: false, errors };
+
+  const accs = await query<{ id: string; name: string; kind: string }>(
+    `SELECT id, name, kind FROM financial_accounts WHERE id IN ($1, $2)`,
+    [from, to]
+  );
+  const fromAcc = accs.find((a) => a.id === from);
+  const toAcc = accs.find((a) => a.id === to);
+  if (!fromAcc || !toAcc) return { ok: false, errors: ["Cuenta no encontrada"] };
+  const OK = ["debit", "cash", "investment"];
+  if (!OK.includes(fromAcc.kind) || !OK.includes(toAcc.kind)) {
+    return { ok: false, errors: ["El traspaso es solo entre cuentas de débito, efectivo o inversión"] };
+  }
+
+  try {
+    await withTx(async (q) => {
+      await q(
+        `UPDATE financial_events
+           SET event_date=$1, amount_centavos=$2, account_id=$3, name=$4
+         WHERE metadata->>'pair' = $5 AND event_type='outflow'`,
+        [date, centavos, from, `Traspaso → ${toAcc.name}`, pair]
+      );
+      await q(
+        `UPDATE financial_events
+           SET event_date=$1, amount_centavos=$2, account_id=$3, name=$4
+         WHERE metadata->>'pair' = $5 AND event_type='inflow'`,
+        [date, centavos, to, `Traspaso ← ${fromAcc.name}`, pair]
+      );
+    });
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/ingresos");
+  return { ok: true, errors: [] };
 }
 
 /* ---- Traspaso entre cuentas propias (débito/inversión) ---- */

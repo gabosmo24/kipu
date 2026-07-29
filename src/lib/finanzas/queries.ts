@@ -228,7 +228,7 @@ type MovimientoRow = {
   is_recurring: boolean;
   status: string;
   account_id: string | null;
-  metadata: { source?: string } | null;
+  metadata: { source?: string; pair?: string } | null;
   account_name: string | null;
 };
 
@@ -287,6 +287,7 @@ export async function getMovements(
     account_id: r.account_id,
     account_name: r.account_name,
     added_by_app: r.metadata?.source === "claudio",
+    pair_id: r.metadata?.pair ?? null,
   }));
 }
 
@@ -1928,6 +1929,7 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
     account_id: r.account_id,
     account_name: r.account_name,
     added_by_app: r.metadata?.source === "claudio",
+    pair_id: r.metadata?.pair ?? null,
   }));
 }
 
