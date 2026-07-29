@@ -248,6 +248,22 @@ export const INCOME_TYPE_LABEL: Record<string, string> = {
   eventual: "Eventual",
 };
 
+// Monedas soportadas para carteras (fiat via Frankfurter). Las que no estén
+// aquí igual funcionan con tipo de cambio manual.
+export const MONEDAS: Array<{ code: string; label: string }> = [
+  { code: "MXN", label: "Peso mexicano (MXN)" },
+  { code: "USD", label: "Dólar (USD)" },
+  { code: "EUR", label: "Euro (EUR)" },
+  { code: "GBP", label: "Libra (GBP)" },
+  { code: "CAD", label: "Dólar canadiense (CAD)" },
+  { code: "CHF", label: "Franco suizo (CHF)" },
+  { code: "JPY", label: "Yen (JPY)" },
+  { code: "BRL", label: "Real (BRL)" },
+  { code: "ARS", label: "Peso argentino (ARS)" },
+  { code: "COP", label: "Peso colombiano (COP)" },
+  { code: "CLP", label: "Peso chileno (CLP)" },
+];
+
 export const RECEIVABLE_TYPE_LABEL: Record<string, string> = {
   liquid: "Líquido",
   mirror_debt: "Deuda espejo",

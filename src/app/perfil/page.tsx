@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
-import { UserRound, LogOut } from "lucide-react";
+import { UserRound, LogOut, Sliders, ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { logoutAction } from "./actions";
 import CambiarPasswordForm from "@/components/auth/cambiar-password-form";
+import PreferenciasForm from "@/components/auth/preferencias-form";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,12 @@ export default async function PerfilPage() {
           {iniciales || <UserRound size={22} />}
         </span>
         <div>
-          <div className="text-lg font-semibold">{user.nombre}</div>
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-semibold">{user.nombre}</span>
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium uppercase text-accent">
+              {user.plan}
+            </span>
+          </div>
           <div className="text-sm text-muted">@{user.usuario}</div>
         </div>
         <form action={logoutAction} className="ml-auto">
@@ -44,8 +50,20 @@ export default async function PerfilPage() {
         </form>
       </div>
 
+      <section className="mb-6 rounded-xl border border-line bg-surface p-5 anim-in">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+          <Sliders size={15} className="text-accent" /> Preferencias
+        </h2>
+        <p className="mb-4 text-xs text-muted">
+          Nombre, moneda base y qué módulos quieres tener activos.
+        </p>
+        <PreferenciasForm user={user} />
+      </section>
+
       <section className="rounded-xl border border-line bg-surface p-5 anim-in">
-        <h2 className="mb-1 text-sm font-semibold">Cambiar contraseña</h2>
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+          <ShieldCheck size={15} className="text-accent" /> Cambiar contraseña
+        </h2>
         <p className="mb-4 text-xs text-muted">
           Ingresa tu contraseña actual para confirmar el cambio.
         </p>

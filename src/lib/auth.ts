@@ -2,7 +2,14 @@ import crypto from "node:crypto";
 import { query } from "@/lib/db";
 import { getCurrentUserId } from "@/lib/session";
 
-export type Usuario = { id: string; nombre: string; usuario: string };
+export type Usuario = {
+  id: string;
+  nombre: string;
+  usuario: string;
+  moneda_base: string;
+  modulos: string[];
+  plan: string;
+};
 
 // Hash de contraseña con scrypt nativo (formato "salt:hash" en hex).
 export function hashPassword(pw: string): string {
@@ -25,7 +32,7 @@ export async function getCurrentUser(): Promise<Usuario | null> {
   const uid = await getCurrentUserId();
   if (!uid) return null;
   const rows = await query<Usuario>(
-    `SELECT id, nombre, usuario FROM usuarios WHERE id = $1`,
+    `SELECT id, nombre, usuario, moneda_base, modulos, plan FROM usuarios WHERE id = $1`,
     [uid]
   );
   return rows[0] ?? null;

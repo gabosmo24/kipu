@@ -11,6 +11,33 @@ export async function logoutAction() {
   redirect("/login");
 }
 
+export type PrefState = { ok: boolean; error: string | null };
+
+const MODULOS_VALIDOS = ["finanzas", "agenda", "pendientes", "calendario"];
+
+export async function guardarPreferenciasAction(
+  _prev: PrefState,
+  fd: FormData
+): Promise<PrefState> {
+  const nombre = String(fd.get("nombre") ?? "").trim();
+  const moneda_base = String(fd.get("moneda_base") ?? "MXN").trim().toUpperCase().slice(0, 3);
+  const modulos = fd
+    .getAll("modulos")
+    .map(String)
+    .filter((m) => MODULOS_VALIDOS.includes(m));
+  if (!nombre) return { ok: false, error: "El nombre es requerido" };
+
+  const uid = await getCurrentUserId();
+  if (!uid) return { ok: false, error: "Sesión no válida" };
+  await query(
+    `UPDATE usuarios SET nombre = $1, moneda_base = $2, modulos = $3::jsonb WHERE id = $4`,
+    [nombre, moneda_base, JSON.stringify(modulos), uid]
+  );
+  revalidatePath("/perfil");
+  revalidatePath("/", "layout"); // refresca el sidebar (nombre + módulos)
+  return { ok: true, error: null };
+}
+
 export type PasswordState = { ok: boolean; error: string | null };
 
 export async function cambiarPasswordAction(

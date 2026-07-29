@@ -19,6 +19,12 @@ export default function Sidebar({ user }: { user: Usuario }) {
     .join("")
     .toUpperCase();
 
+  // Dashboard siempre; los demás según los módulos activos del usuario.
+  const activos = new Set(user.modulos);
+  const links = NAV_LINKS.filter(
+    (l) => l.href === "/" || activos.has(l.href.replace(/^\//, ""))
+  );
+
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
       <div className="px-5 py-5">
@@ -31,7 +37,7 @@ export default function Sidebar({ user }: { user: Usuario }) {
       </div>
 
       <nav className="flex flex-1 flex-col gap-0.5 px-3">
-        {NAV_LINKS.map(({ href, label, icon: Icon }) => {
+        {links.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link
