@@ -118,19 +118,16 @@ export default async function IngresosPage() {
             </BotonModal>
           </span>
         </div>
-        {incomes.length === 0 ? (
+        {/* El vacío solo cuando no hay ni fuentes ni recurrentes positivos. */}
+        {incomes.length === 0 && recurrentesIn.length === 0 ? (
           <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
-            Sin fuentes de ingreso. Agrega la primera con “Nueva fuente”.
+            Sin ingresos recurrentes. Agrega el primero con “Nuevo recurrente”.
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {incomes.map((i) => (
               <IngresoItem key={i.id} income={i} />
             ))}
-          </ul>
-        )}
-        {recurrentesIn.length > 0 && (
-          <ul className="mt-2 flex flex-col gap-2">
             {recurrentesIn.map((r) => (
               <RecurrenteItem key={r.id} item={r} accounts={accounts} />
             ))}
