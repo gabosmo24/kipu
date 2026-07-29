@@ -332,18 +332,19 @@ function VistaMes({
               onClick={() => onSelect(fecha)}
               onDoubleClick={() => onAgendar(fecha)}
               title="Doble clic para agendar"
-              className={`min-h-[100px] select-none rounded-app border p-1.5 text-left transition-colors ${
+              className={`flex min-h-[100px] select-none flex-col rounded-app border p-1.5 text-left transition-colors ${
                 enMes ? "bg-surface hover:border-accent" : "bg-surface-2/40 opacity-60 hover:opacity-100"
               } ${borde} ${anillo}`}
             >
-              <div
-                className={`-mt-0.5 mb-1 text-left text-[11px] leading-none ${
+              {/* El número queda fijo arriba; las pastillas viven abajo. */}
+              <span
+                className={`shrink-0 self-start text-[11px] leading-none ${
                   esHoy ? "font-semibold text-accent" : "text-muted"
                 }`}
               >
                 {numero}
-              </div>
-              <div className="flex flex-col items-start gap-0.5">
+              </span>
+              <div className="mt-1.5 flex w-full min-h-0 flex-1 flex-col items-start gap-0.5 overflow-hidden">
                 {list.slice(0, 2).map((it, i) => (
                   <span
                     key={i}
