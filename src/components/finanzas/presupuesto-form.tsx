@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import {
   eliminarCategoriaAction,
+  renombrarCategoriaAction,
   saveBudgetsAction,
   type BudgetState,
 } from "@/app/finanzas/presupuesto/actions";
@@ -37,6 +38,21 @@ export default function PresupuestoForm({
 }) {
   const [state, formAction, pending] = useActionState(saveBudgetsAction, initial);
   const [borrando, startTransition] = useTransition();
+  // Fila en edición de nombre + texto en curso.
+  const [editando, setEditando] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+
+  function renombrar(key: string) {
+    const label = nombre.trim();
+    if (!label) return;
+    const fd = new FormData();
+    fd.set("key", key);
+    fd.set("label", label);
+    startTransition(async () => {
+      await renombrarCategoriaAction({ ok: false, errors: [] }, fd);
+      setEditando(null);
+    });
+  }
   const confirmar = useConfirm();
   const catalogo = useCategorias();
 
@@ -64,7 +80,55 @@ export default function PresupuestoForm({
                         borrando ? "opacity-60" : ""
                       }`}
                     >
-                      <span className="min-w-0 flex-1 truncate text-sm">{c.label}</span>
+                      {editando === c.key ? (
+                        <input
+                          autoFocus
+                          value={nombre}
+                          onChange={(e) => setNombre(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              renombrar(c.key);
+                            }
+                            if (e.key === "Escape") setEditando(null);
+                          }}
+                          className="min-w-0 flex-1 rounded-app border border-accent bg-surface px-2 py-1 text-sm outline-none"
+                        />
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate text-sm">{c.label}</span>
+                      )}
+                      {editando === c.key ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => renombrar(c.key)}
+                            className="shrink-0 text-accent transition-opacity hover:opacity-80"
+                            aria-label="Guardar nombre"
+                          >
+                            <Check size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditando(null)}
+                            className="shrink-0 text-muted transition-colors hover:text-text"
+                            aria-label="Cancelar"
+                          >
+                            <X size={15} />
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNombre(c.label);
+                            setEditando(c.key);
+                          }}
+                          className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+                          aria-label={`Renombrar ${c.label}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      )}
                       <select
                         name={`class_${c.key}`}
                         defaultValue={pf?.cls ?? "discrecional"}

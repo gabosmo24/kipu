@@ -3,7 +3,13 @@
 // la BD (solo servidor).
 
 import { query } from "@/lib/db";
-import { CATEGORIAS, CATEGORIAS_SISTEMA, type Categoria, type Grupo } from "./dominio";
+import {
+  CATEGORIAS,
+  CATEGORIAS_SISTEMA,
+  CATEGORIA_MAP,
+  type Categoria,
+  type Grupo,
+} from "./dominio";
 
 /** Categorías base que nunca se ocultan: son el destino por defecto. */
 export const CATEGORIAS_FIJAS = new Set(["otros", "traspaso"]);
@@ -38,12 +44,18 @@ export async function getCategorias(): Promise<Categoria[]> {
       tone: r.tone === "in" ? "in" : "out",
       propia: true,
     }));
-  const base = CATEGORIAS.filter((c) => !ocultas.has(c.key) || CATEGORIAS_FIJAS.has(c.key));
+  // Una fila propia con la clave de una categoría base = solo le cambió el
+  // nombre: se reemplaza en su lugar, no se duplica.
+  const renombres = new Map(propias.filter((c) => CATEGORIA_MAP.has(c.key)).map((c) => [c.key, c]));
+  const base = CATEGORIAS.filter((c) => !ocultas.has(c.key) || CATEGORIAS_FIJAS.has(c.key)).map(
+    (c) => (renombres.has(c.key) ? { ...c, label: renombres.get(c.key)!.label } : c)
+  );
+  const nuevas = propias.filter((c) => !CATEGORIA_MAP.has(c.key));
 
   const out: Categoria[] = [];
-  for (const g of [...new Set([...base, ...propias].map((c) => c.grupo))]) {
+  for (const g of [...new Set([...base, ...nuevas].map((c) => c.grupo))]) {
     out.push(...base.filter((c) => c.grupo === g && c.key !== "traspaso"));
-    out.push(...propias.filter((c) => c.grupo === g));
+    out.push(...nuevas.filter((c) => c.grupo === g));
   }
   // "traspaso" siempre al final: es interno y se excluye de analítica.
   out.push(...CATEGORIAS.filter((c) => c.key === "traspaso"));
@@ -73,7 +85,7 @@ export async function getCategoriaMap(): Promise<Map<string, Categoria>> {
       label: r.label,
       grupo: r.grupo as Grupo,
       tone: r.tone === "in" ? "in" : "out",
-      propia: true,
+      propia: !CATEGORIA_MAP.has(r.key),
     });
   }
   return map;

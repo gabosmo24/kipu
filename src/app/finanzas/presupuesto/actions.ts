@@ -98,7 +98,7 @@ export async function agregarCategoriaAction(
   return { ok: true, errors: [] };
 }
 
-/** Renombra una categoría propia (conserva su clave y sus movimientos). */
+/** Renombra una fila del presupuesto (conserva su clave y sus movimientos). */
 export async function renombrarCategoriaAction(
   _prev: CategoriaState,
   fd: FormData
@@ -106,9 +106,20 @@ export async function renombrarCategoriaAction(
   const key = String(fd.get("key") ?? "").trim();
   const label = String(fd.get("label") ?? "").trim();
   if (!key || !label) return { ok: false, errors: ["Datos inválidos"] };
-  if (CATEGORIA_MAP.has(key))
-    return { ok: false, errors: ["Las categorías base no se renombran"] };
-  await query(`UPDATE categorias_usuario SET label=$1 WHERE key=$2`, [label, key]);
+
+  const base = CATEGORIA_MAP.get(key);
+  if (base) {
+    // Categoría del catálogo: se guarda un alias con su nombre nuevo.
+    await query(
+      `INSERT INTO categorias_usuario (key, label, grupo, tone, oculta)
+       VALUES ($1,$2,$3,$4,false)
+       ON CONFLICT (usuario_id, key) DO UPDATE
+         SET label = EXCLUDED.label, oculta = false, archived_at = NULL`,
+      [base.key, label, base.grupo, base.tone]
+    );
+  } else {
+    await query(`UPDATE categorias_usuario SET label=$1 WHERE key=$2`, [label, key]);
+  }
   revalidarPresupuesto();
   return { ok: true, errors: [] };
 }

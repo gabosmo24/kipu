@@ -17,6 +17,7 @@ import PresupuestoForm, {
 import ObjetivoForm from "@/components/finanzas/objetivo-form";
 import ObjetivoItem from "@/components/finanzas/objetivo-item";
 import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
+import BotonModal from "@/components/ui/boton-modal";
 import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
 import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
 
@@ -99,23 +100,23 @@ async function ObjetivosView({ month }: { month: string }) {
     getFinancialAccounts(),
   ]);
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
-      <div className="md:order-1">
-        {progress.goals.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-            Sin objetivos aún. Crea el primero →
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {progress.goals.map((g) => (
-              <ObjetivoItem key={g.id} goal={g} />
-            ))}
-          </div>
-        )}
+    <div>
+      <div className="mb-3 flex justify-end">
+        <BotonModal label="Crear objetivo" title="Nuevo objetivo" wide>
+          <ObjetivoForm accounts={accounts} />
+        </BotonModal>
       </div>
-      <div className="md:order-2 md:sticky md:top-6">
-        <ObjetivoForm accounts={accounts} />
-      </div>
+      {progress.goals.length === 0 ? (
+        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+          Sin objetivos aún. Crea el primero con “Crear objetivo”.
+        </p>
+      ) : (
+        <div className="space-y-3 stagger">
+          {progress.goals.map((g) => (
+            <ObjetivoItem key={g.id} goal={g} accounts={accounts} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

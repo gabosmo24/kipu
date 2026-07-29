@@ -4,32 +4,56 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { saveGoalAction, type GoalState } from "@/app/finanzas/presupuesto/actions";
 import { GOAL_TYPE_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import { useCategorias } from "./categorias-context";
-import type { FinancialAccount } from "@/lib/finanzas/types";
+import type { FinancialAccount, GoalProgress } from "@/lib/finanzas/types";
+import { useModalClose } from "@/components/ui/modal";
 
 const initial: GoalState = { ok: false, errors: [] };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[] }) {
-  const [type, setType] = useState("ahorro");
+export default function ObjetivoForm({
+  accounts,
+  goal,
+  onDone,
+}: {
+  accounts: FinancialAccount[];
+  /** Si viene, el formulario edita ese objetivo. */
+  goal?: GoalProgress;
+  onDone?: () => void;
+}) {
+  const editar = !!goal;
+  const [type, setType] = useState<string>(goal?.goal_type ?? "ahorro");
   const [state, formAction, pending] = useActionState(saveGoalAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
+  const cerrarModal = useModalClose();
 
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
+    if (state.ok) {
+      if (!editar) formRef.current?.reset();
+      onDone?.();
+      cerrarModal();
+    }
+  }, [state, editar, onDone, cerrarModal]);
 
   const isDebt = type === "pagar_deuda";
   const isReduce = type === "reducir_gasto";
   const outCats = useCategorias().filter((c) => c.tone === "out" && c.key !== "traspaso");
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction}>
+      {goal && <input type="hidden" name="id" value={goal.id} />}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className={labelCls}>Nombre</label>
-          <input name="name" required placeholder="Ej. Fondo de emergencia" autoComplete="off" className={inputCls} />
+          <input
+            name="name"
+            required
+            defaultValue={goal?.name ?? ""}
+            placeholder="Ej. Fondo de emergencia"
+            autoComplete="off"
+            className={inputCls}
+          />
         </div>
         <div>
           <label className={labelCls}>Tipo de objetivo</label>
@@ -43,13 +67,20 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
         </div>
         <div>
           <label className={labelCls}>{isDebt ? "Meta (opcional)" : "Monto objetivo"}</label>
-          <input name="target" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+          <input
+            name="target"
+            type="number"
+            step="0.01"
+            defaultValue={goal && goal.target > 0 ? goal.target.toFixed(2) : ""}
+            placeholder="0.00"
+            className={inputCls}
+          />
         </div>
 
         {isReduce ? (
           <div className="col-span-2">
             <label className={labelCls}>Categoría a reducir</label>
-          <select name="category" defaultValue="" className={inputCls}>
+          <select name="category" defaultValue={goal?.category ?? ""} className={inputCls}>
             <option value="">Categoría a reducir</option>
             {outCats.map((c) => (
               <option key={c.key} value={c.key}>
@@ -61,7 +92,7 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
         ) : (
           <div className="col-span-2">
             <label className={labelCls}>¿Sobre qué cuenta?</label>
-          <select name="account_id" defaultValue="" className={inputCls}>
+          <select name="account_id" defaultValue={goal?.account_id ?? ""} className={inputCls}>
             <option value="">{isDebt ? "Toda la deuda" : "Todos los activos"}</option>
             {accounts
               .filter((a) => (isDebt ? a.kind === "credit_card" || a.kind === "loan" : esActivo(a.kind)))
@@ -75,7 +106,12 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
         )}
         <div className="col-span-2">
           <label className={labelCls}>Fecha objetivo (opcional)</label>
-          <input name="target_date" type="date" className={inputCls} />
+          <input
+            name="target_date"
+            type="date"
+            defaultValue={goal?.target_date ?? ""}
+            className={inputCls}
+          />
         </div>
       </div>
 
@@ -93,7 +129,7 @@ export default function ObjetivoForm({ accounts }: { accounts: FinancialAccount[
           disabled={pending}
           className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
-          {pending ? "Guardando…" : "Crear objetivo"}
+          {pending ? "Guardando…" : editar ? "Guardar cambios" : "Crear objetivo"}
         </button>
       </div>
     </form>

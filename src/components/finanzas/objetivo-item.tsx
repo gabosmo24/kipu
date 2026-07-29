@@ -1,14 +1,23 @@
 "use client";
 
-import { useTransition } from "react";
-import { Target, Trash2 } from "lucide-react";
-import type { GoalProgress } from "@/lib/finanzas/types";
+import { useState, useTransition } from "react";
+import { Pencil, Target, Trash2 } from "lucide-react";
+import type { FinancialAccount, GoalProgress } from "@/lib/finanzas/types";
 import { mxn, GOAL_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import { deleteGoalAction } from "@/app/finanzas/presupuesto/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import Modal from "@/components/ui/modal";
+import ObjetivoForm from "./objetivo-form";
 
-export default function ObjetivoItem({ goal }: { goal: GoalProgress }) {
+export default function ObjetivoItem({
+  goal,
+  accounts = [],
+}: {
+  goal: GoalProgress;
+  accounts?: FinancialAccount[];
+}) {
   const [pending, startTransition] = useTransition();
+  const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
   const pct = Math.round(goal.pct * 100);
 
@@ -26,6 +35,14 @@ export default function ObjetivoItem({ goal }: { goal: GoalProgress }) {
           <div className="truncate text-sm font-medium">{goal.name}</div>
           <div className="text-xs text-muted">{GOAL_TYPE_LABEL[goal.goal_type]}</div>
         </div>
+        <button
+          type="button"
+          onClick={() => setEditar(true)}
+          className="shrink-0 text-muted transition-colors hover:text-accent"
+          aria-label="Editar objetivo"
+        >
+          <Pencil size={15} />
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -73,6 +90,10 @@ export default function ObjetivoItem({ goal }: { goal: GoalProgress }) {
           </span>
         )}
       </div>
+
+      <Modal open={editar} onClose={() => setEditar(false)} title={`Editar ${goal.name}`} wide>
+        <ObjetivoForm accounts={accounts} goal={goal} onDone={() => setEditar(false)} />
+      </Modal>
     </div>
   );
 }
