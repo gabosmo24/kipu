@@ -1737,7 +1737,9 @@ export async function getArchivedAccounts(): Promise<
     balance_centavos: number;
     archived_at: string;
   }>(
-    `SELECT id, name, kind, institution, currency, balance_centavos, archived_at
+    // to_char: archived_at es timestamptz y el driver lo devolvería como Date.
+    `SELECT id, name, kind, institution, currency, balance_centavos,
+            to_char(archived_at, 'YYYY-MM-DD') AS archived_at
      FROM financial_accounts
      WHERE archived_at IS NOT NULL
      ORDER BY archived_at DESC`

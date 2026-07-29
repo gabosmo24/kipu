@@ -50,7 +50,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
                 <div className="truncate text-xs text-muted">
                   {[KIND_LABEL[c.kind] ?? c.kind, c.institution].filter(Boolean).join(" · ")}
                   {" · archivada "}
-                  {c.archived_at.slice(0, 10)}
+                  {c.archived_at}
                 </div>
               </div>
               <span className="shrink-0 font-mono text-sm text-muted">

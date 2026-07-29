@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ListTodo } from "lucide-react";
+import { ListTodo, List, LayoutGrid } from "lucide-react";
 import { getProyectos, getTareas } from "@/lib/tareas";
 import { todayMx } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
 import TareaForm from "@/components/pendientes/tarea-form";
+import TareasKanban from "@/components/pendientes/tareas-kanban";
 import BotonModal from "@/components/ui/boton-modal";
 
 export const dynamic = "force-dynamic";
@@ -11,15 +12,34 @@ export const dynamic = "force-dynamic";
 export default async function PendientesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ proyecto?: string }>;
+  searchParams: Promise<{ proyecto?: string; vista?: string }>;
 }) {
   const sp = await searchParams;
   const proyectoSel = sp.proyecto;
+  const kanban = sp.vista === "kanban";
   const [proyectos, tareas] = await Promise.all([getProyectos(), getTareas(proyectoSel)]);
   const hoy = todayMx();
 
   const abiertas = tareas.filter((t) => t.estado === "abierta");
   const hechas = tareas.filter((t) => t.estado === "hecha");
+
+  // Conserva la vista al cambiar de proyecto.
+  const hrefProyecto = (id?: string) => {
+    const p = new URLSearchParams();
+    if (id) p.set("proyecto", id);
+    if (kanban) p.set("vista", "kanban");
+    const qs = p.toString();
+    return qs ? `/pendientes?${qs}` : "/pendientes";
+  };
+
+  // Conserva el proyecto seleccionado al cambiar de vista.
+  const hrefVista = (v: "lista" | "kanban") => {
+    const p = new URLSearchParams();
+    if (proyectoSel) p.set("proyecto", proyectoSel);
+    if (v === "kanban") p.set("vista", "kanban");
+    const qs = p.toString();
+    return qs ? `/pendientes?${qs}` : "/pendientes";
+  };
 
   return (
     <div className="w-full">
@@ -32,7 +52,25 @@ export default async function PendientesPage({
             {abiertas.length === 0 ? "Sin pendientes abiertos." : `${abiertas.length} por hacer.`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+            <Link
+              href={hrefVista("lista")}
+              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-sm font-medium transition-colors ${
+                !kanban ? "bg-surface text-text shadow-sm" : "text-muted"
+              }`}
+            >
+              <List size={14} /> Lista
+            </Link>
+            <Link
+              href={hrefVista("kanban")}
+              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-sm font-medium transition-colors ${
+                kanban ? "bg-surface text-text shadow-sm" : "text-muted"
+              }`}
+            >
+              <LayoutGrid size={14} /> Tablero
+            </Link>
+          </div>
           <BotonModal label="Nuevo pendiente" title="Nuevo pendiente" wide>
             <TareaForm proyectos={proyectos} proyectoInicial={proyectoSel}/>
           </BotonModal>
@@ -42,7 +80,7 @@ export default async function PendientesPage({
       {/* Filtro por proyecto */}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
-          href="/pendientes"
+          href={hrefProyecto()}
           className={`rounded-full border px-3 py-1 text-sm transition-colors ${
             !proyectoSel ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
           }`}
@@ -52,7 +90,7 @@ export default async function PendientesPage({
         {proyectos.map((p) => (
           <Link
             key={p.id}
-            href={`/pendientes?proyecto=${p.id}`}
+            href={hrefProyecto(p.id)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
               proyectoSel === p.id ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
             }`}
@@ -68,6 +106,8 @@ export default async function PendientesPage({
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           Nada aún. Agrega tu primer pendiente con “Nuevo pendiente”.
         </p>
+      ) : kanban ? (
+        <TareasKanban tareas={tareas} proyectos={proyectos} hoy={hoy} />
       ) : (
         <div className="space-y-6">
           {abiertas.length > 0 && (
