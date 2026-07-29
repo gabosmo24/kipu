@@ -1724,6 +1724,35 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
   }));
 }
 
+/** Cuentas archivadas (no aparecen en los cálculos ni en el listado normal). */
+export async function getArchivedAccounts(): Promise<
+  Array<{ id: string; name: string; kind: string; institution: string | null; currency: string; balance: number; archived_at: string }>
+> {
+  const rows = await query<{
+    id: string;
+    name: string;
+    kind: string;
+    institution: string | null;
+    currency: string;
+    balance_centavos: number;
+    archived_at: string;
+  }>(
+    `SELECT id, name, kind, institution, currency, balance_centavos, archived_at
+     FROM financial_accounts
+     WHERE archived_at IS NOT NULL
+     ORDER BY archived_at DESC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    kind: r.kind,
+    institution: r.institution,
+    currency: r.currency,
+    balance: c2p(r.balance_centavos),
+    archived_at: r.archived_at,
+  }));
+}
+
 export async function getAccount(id: string): Promise<FinancialAccount | null> {
   const all = await getFinancialAccounts();
   return all.find((a) => a.id === id) ?? null;

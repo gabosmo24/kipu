@@ -7,11 +7,13 @@ import {
   getFinancialKpis,
   getMonedaBase,
   getPaymentsAgenda,
+  getArchivedAccounts,
 } from "@/lib/finanzas/queries";
 import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
+import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 
 export const dynamic = "force-dynamic";
 
@@ -46,11 +48,12 @@ function Kpi({
 }
 
 export default async function FinanzasPage() {
-  const [accounts, kpis, base, agenda] = await Promise.all([
+  const [accounts, kpis, base, agenda, archivadas] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
     getMonedaBase(),
     getPaymentsAgenda(14),
+    getArchivedAccounts(),
   ]);
   const proximos = agenda.items.slice(0, 4);
   const ov = accountsOverview(accounts);
@@ -204,6 +207,12 @@ export default async function FinanzasPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {archivadas.length > 0 && (
+        <div className="mt-6">
+          <CuentasArchivadas cuentas={archivadas} />
         </div>
       )}
     </div>

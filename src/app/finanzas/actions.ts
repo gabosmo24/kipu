@@ -61,11 +61,24 @@ export async function createAccountAction(formData: FormData) {
   revalidatePath("/finanzas");
 }
 
+// Archivar = ocultar de listados y cálculos, sin borrar. Se puede restaurar
+// desde "Cuentas archivadas" al final de la página de Cuentas.
 export async function archiveAccountAction(id: string) {
   await query(
     `UPDATE financial_accounts SET archived_at = now() WHERE id = $1`,
     [id]
   );
+  revalidatePath("/finanzas");
+}
+
+export async function restoreAccountAction(id: string) {
+  await query(`UPDATE financial_accounts SET archived_at = NULL WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
+}
+
+/** Borra la cuenta de forma definitiva (sus movimientos quedan sin cuenta). */
+export async function deleteAccountAction(id: string) {
+  await query(`DELETE FROM financial_accounts WHERE id = $1`, [id]);
   revalidatePath("/finanzas");
 }
 
