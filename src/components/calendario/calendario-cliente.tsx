@@ -297,6 +297,9 @@ function VistaMes({
           const list = byDay.get(fecha) ?? [];
           const esHoy = fecha === hoy;
           const sel = fecha === diaSel;
+          // Con algo registrado (evento, recordatorio o movimiento) el día se
+          // marca con el color del botón de Agendar.
+          const tiene = list.length > 0;
           return (
             <button
               key={idx}
@@ -306,8 +309,10 @@ function VistaMes({
               title="Doble clic para agendar"
               className={`min-h-[84px] select-none rounded-app border p-1.5 text-left transition-colors ${
                 enMes
-                  ? "border-line bg-surface hover:border-accent"
-                  : "border-line/60 bg-surface-2/40 opacity-60 hover:opacity-100"
+                  ? `bg-surface hover:border-accent ${tiene ? "border-accent/60" : "border-line"}`
+                  : `bg-surface-2/40 opacity-60 hover:opacity-100 ${
+                      tiene ? "border-accent/40" : "border-line/60"
+                    }`
               } ${sel ? "border-accent ring-1 ring-accent" : esHoy ? "ring-1 ring-accent/50" : ""}`}
             >
               <div
