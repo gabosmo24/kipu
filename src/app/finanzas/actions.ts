@@ -29,7 +29,7 @@ const intOrNull = (v: string | null): number | null => {
 };
 
 export async function createAccountAction(formData: FormData) {
-  const entity = String(formData.get("entity") ?? "persona");
+  const entity = String(formData.get("entity") ?? "personal");
   const kind = String(formData.get("kind") ?? "debit");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
@@ -127,11 +127,11 @@ export async function guardarFrenteAction(
   return { ok: true, errors: [], key };
 }
 
-/** Borra un frente propio. Las cuentas que lo usaban pasan a "Persona". */
+/** Borra un frente propio. Las cuentas que lo usaban pasan a "Personal". */
 export async function eliminarFrenteAction(key: string) {
   if (FRENTES_BASE.some((f) => f.key === key)) return;
   await withTx(async (q) => {
-    await q(`UPDATE financial_accounts SET entity='persona' WHERE entity=$1`, [key]);
+    await q(`UPDATE financial_accounts SET entity='personal' WHERE entity=$1`, [key]);
     await q(`DELETE FROM frentes WHERE key=$1`, [key]);
   });
   revalidatePath("/finanzas");
@@ -337,7 +337,7 @@ export async function updateAccountAction(
   const institution = String(fd.get("institution") ?? "").trim() || null;
   const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
   const account_mask = String(fd.get("account_mask") ?? "").trim() || null;
-  const entity = String(fd.get("entity") ?? "").trim() || "persona";
+  const entity = String(fd.get("entity") ?? "").trim() || "personal";
   // Deuda espejo: quién paga realmente esta deuda (vacío = la pagas tú).
   const mirror_holder = String(fd.get("mirror_holder") ?? "").trim() || null;
 

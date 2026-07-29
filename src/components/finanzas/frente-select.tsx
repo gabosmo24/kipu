@@ -14,11 +14,11 @@ export type Frente = { key: string; label: string; propio?: boolean };
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
-/** Selector de frente: Persona, Empresa, los propios y "Personalizar…" para
+/** Selector de frente: Personal, Empresa, los propios y "Personalizar…" para
  *  crear uno nuevo. Los propios se pueden renombrar o borrar. */
 export default function FrenteSelect({
   frentes,
-  defaultValue = "persona",
+  defaultValue = "personal",
   name = "entity",
   label = "Frente",
 }: {
@@ -97,13 +97,13 @@ export default function FrenteSelect({
                 type="button"
                 onClick={() =>
                   confirmar({
-                    mensaje: `¿Borrar el frente "${actual!.label}"? Las cuentas que lo usan pasan a Persona.`,
+                    mensaje: `¿Borrar el frente "${actual!.label}"? Las cuentas que lo usan pasan a Personal.`,
                     peligro: true,
                     confirmLabel: "Borrar",
                     onConfirm: () =>
                       startTransition(async () => {
                         await eliminarFrenteAction(actual!.key);
-                        setValor("persona");
+                        setValor("personal");
                       }),
                   })
                 }

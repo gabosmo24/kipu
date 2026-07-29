@@ -271,15 +271,15 @@ export function esActivo(kind: string): boolean {
 // Frentes base. El usuario puede agregar los suyos ("Personalizar"), que se
 // guardan en la tabla `frentes`; estos dos siempre están.
 export const FRENTES_BASE: Array<{ key: string; label: string }> = [
-  { key: "persona", label: "Persona" },
+  { key: "personal", label: "Personal" },
   { key: "empresa", label: "Empresa" },
 ];
 
 export const ENTITY_LABEL: Record<string, string> = {
-  persona: "Persona",
+  personal: "Personal",
   empresa: "Empresa",
-  // Alias de datos viejos, para que nada se quede sin etiqueta.
-  personal: "Persona",
+  // Alias por si quedó alguna fila con la clave intermedia.
+  persona: "Personal",
 };
 
 export const INCOME_TYPE_LABEL: Record<string, string> = {

@@ -56,14 +56,14 @@ await c.query(
 );
 console.log("• recurrentes: columna account_id lista");
 
-// 4) Los frentes viejos se convierten: 'personal' -> 'persona'; el resto se
-//    guarda como frente propio para no perder la etiqueta.
+// 4) Los frentes base son 'personal' y 'empresa'; el resto se guarda como
+//    frente propio para no perder la etiqueta.
 const VIEJOS = { koma: "Koma", propaily: "Propaily", norlna: "Nórlna", gfc: "GFC" };
 const usuarios = await c.query(`SELECT id, usuario FROM usuarios`);
 for (const u of usuarios.rows) {
   await c.query(`SELECT set_config('app.usuario_id', $1, false)`, [u.id]);
-  const r = await c.query(`UPDATE financial_accounts SET entity='persona' WHERE entity='personal'`);
-  if (r.rowCount) console.log(`• ${u.usuario}: ${r.rowCount} cuenta(s) personal -> persona`);
+  const r = await c.query(`UPDATE financial_accounts SET entity='personal' WHERE entity='persona'`);
+  if (r.rowCount) console.log(`• ${u.usuario}: ${r.rowCount} cuenta(s) persona -> personal`);
   for (const [key, label] of Object.entries(VIEJOS)) {
     const usadas = await c.query(`SELECT 1 FROM financial_accounts WHERE entity=$1 LIMIT 1`, [key]);
     if (usadas.rowCount) {
