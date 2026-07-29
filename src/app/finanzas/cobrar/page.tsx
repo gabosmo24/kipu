@@ -101,7 +101,7 @@ export default async function CobrarPage() {
                     </div>
                     <ul className="flex flex-col gap-2 stagger">
                       {g.lista.map((r) => (
-                        <CobrarItem key={r.id} receivable={r} sources={sources} />
+                        <CobrarItem key={r.id} receivable={r} sources={sources} deudores={deudores} />
                       ))}
                     </ul>
                   </div>

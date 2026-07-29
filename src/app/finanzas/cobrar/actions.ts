@@ -59,13 +59,17 @@ export async function saveReceivableAction(
     return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
   }
   await registrarDeudor(debtor);
+  revalidatePath("/finanzas");
   revalidatePath("/finanzas/cobrar");
+  revalidatePath("/finanzas/flujo");
   return { ok: true, errors: [] };
 }
 
 export async function deleteReceivableAction(id: string) {
   await query(`DELETE FROM receivables WHERE id = $1`, [id]);
+  revalidatePath("/finanzas");
   revalidatePath("/finanzas/cobrar");
+  revalidatePath("/finanzas/flujo");
 }
 
 // Cobra un por-cobrar hacia una cuenta de débito. Las reglas viven en

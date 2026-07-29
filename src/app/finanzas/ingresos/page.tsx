@@ -1,4 +1,5 @@
 import {
+  getArchivedIncomeStreams,
   getFinancialAccounts,
   getIncomeStreams,
   getMovements,
@@ -8,6 +9,7 @@ import {
 import { mxn } from "@/lib/finanzas/dominio";
 import IngresoForm from "@/components/finanzas/ingreso-form";
 import IngresoItem from "@/components/finanzas/ingreso-item";
+import IngresosArchivados from "@/components/finanzas/ingresos-archivados";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
 import BotonModal from "@/components/ui/boton-modal";
@@ -17,13 +19,14 @@ import { ArrowDownLeft } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function IngresosPage() {
-  const [incomes, recibidos, accounts, receivables, subcats] = await Promise.all([
+  const [incomes, recibidos, accounts, receivables, subcats, archivadas] = await Promise.all([
     getIncomeStreams(),
     // Ingresos ya registrados: incluye los cobros hechos desde "Por cobrar".
     getMovements({ type: "inflow", fromDays: 120, toDays: 0 }),
     getFinancialAccounts(),
     getReceivables(),
     getSubcategories(),
+    getArchivedIncomeStreams(),
   ]);
   const totalMensual = incomes.reduce((s, i) => s + (i.amount_monthly ?? 0), 0);
   const totalRecibido = recibidos.reduce((s, m) => s + (m.amount ?? 0), 0);
@@ -87,6 +90,11 @@ export default async function IngresosPage() {
               <IngresoItem key={i.id} income={i} />
             ))}
           </ul>
+        )}
+        {archivadas.length > 0 && (
+          <div className="mt-4">
+            <IngresosArchivados ingresos={archivadas} />
+          </div>
         )}
       </section>
     </div>

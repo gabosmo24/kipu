@@ -5,6 +5,7 @@ import { useModalClose } from "@/components/ui/modal";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
 import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
+import type { Receivable } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 
@@ -13,51 +14,90 @@ const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
 export default function CobrarForm({
+  receivable,
   deudores = [],
   onDone,
 }: {
+  /** Si viene, el formulario edita ese por-cobrar. */
+  receivable?: Receivable;
   deudores?: string[];
   onDone?: () => void;
 }) {
-  const [monto, setMonto] = useState("");
+  const editar = !!receivable;
+  const [monto, setMonto] = useState(receivable ? receivable.amount.toFixed(2) : "");
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
-      formRef.current?.reset();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setMonto("");
+      if (!editar) {
+        formRef.current?.reset();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMonto("");
+      }
       onDone?.();
       cerrarModal();
     }
-  }, [state, onDone, cerrarModal]);
+  }, [state, editar, onDone, cerrarModal]);
 
   return (
     <form ref={formRef} action={formAction}>
+      {receivable && (
+        <>
+          <input type="hidden" name="id" value={receivable.id} />
+          {/* Se conserva el estatus: editar no debe reabrir un cobro parcial. */}
+          <input type="hidden" name="status" value={receivable.status} />
+        </>
+      )}
       <div className="grid grid-cols-2 gap-3">
-        <DeudorInput name="debtor_name" required deudores={deudores} className={inputCls} />
+        <DeudorInput
+          name="debtor_name"
+          required
+          deudores={deudores}
+          defaultValue={receivable?.debtor_name ?? ""}
+          className={inputCls}
+        />
         <input
           name="amount"
           type="number"
           step="0.01"
-          placeholder="Monto (MXN)"
+          placeholder={editar ? "Restante (MXN)" : "Monto (MXN)"}
           value={monto}
           onChange={(e) => setMonto(e.target.value)}
           className={inputCls}
         />
         <div className="col-span-2">
-          <input name="concept" required placeholder="Concepto" autoComplete="off" className={inputCls} />
+          <input
+            name="concept"
+            required
+            defaultValue={receivable?.concept ?? ""}
+            placeholder="Concepto"
+            autoComplete="off"
+            className={inputCls}
+          />
         </div>
-        <select name="receivable_type" defaultValue="liquid" className={inputCls}>
+        <select
+          name="receivable_type"
+          defaultValue={receivable?.receivable_type ?? "liquid"}
+          className={inputCls}
+        >
           {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
             <option key={k} value={k}>
               {l}
             </option>
           ))}
         </select>
-        <input name="due_date" type="date" className={inputCls} />
-        <PlanCobro montoTotal={Number(monto) || null} />
+        <input
+          name="due_date"
+          type="date"
+          defaultValue={receivable?.due_date ?? ""}
+          className={inputCls}
+        />
+        <PlanCobro
+          montoTotal={Number(monto) || null}
+          defaultPlan={receivable?.installments_total && receivable.installments_total > 1 ? "msi" : "single"}
+          defaultMeses={receivable?.installments_total ?? 3}
+        />
       </div>
       {state.errors.length > 0 && (
         <ul className="mt-3 text-xs text-danger">
@@ -72,7 +112,7 @@ export default function CobrarForm({
           disabled={pending}
           className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
-          {pending ? "Guardando…" : "Agregar por cobrar"}
+          {pending ? "Guardando…" : editar ? "Guardar cambios" : "Agregar por cobrar"}
         </button>
       </div>
     </form>

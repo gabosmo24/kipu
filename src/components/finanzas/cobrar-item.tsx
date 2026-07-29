@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { HandCoins, Trash2 } from "lucide-react";
+import { HandCoins, Pencil, Trash2 } from "lucide-react";
 import type { Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
 import {
@@ -10,6 +10,8 @@ import {
   type ReceivableState,
 } from "@/app/finanzas/cobrar/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import Modal from "@/components/ui/modal";
+import CobrarForm from "./cobrar-form";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -17,11 +19,14 @@ type Source = { id: string; name: string };
 export default function CobrarItem({
   receivable,
   sources,
+  deudores = [],
 }: {
   receivable: Receivable;
   sources: Source[];
+  deudores?: string[];
 }) {
   const [open, setOpen] = useState(false);
+  const [editar, setEditar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -68,6 +73,14 @@ export default function CobrarItem({
           className="shrink-0 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
         >
           Cobrar
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditar(true)}
+          className="shrink-0 text-muted transition-colors hover:text-accent"
+          aria-label="Editar por cobrar"
+        >
+          <Pencil size={15} />
         </button>
         <button
           type="button"
@@ -132,6 +145,18 @@ export default function CobrarItem({
           </div>
         </form>
       )}
+
+      <Modal
+        open={editar}
+        onClose={() => setEditar(false)}
+        title={`Editar ${receivable.debtor_name}`}
+      >
+        <CobrarForm
+          receivable={receivable}
+          deudores={deudores}
+          onDone={() => setEditar(false)}
+        />
+      </Modal>
     </li>
   );
 }

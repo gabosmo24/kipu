@@ -1654,6 +1654,34 @@ export async function getReceivables(): Promise<Receivable[]> {
   }));
 }
 
+/** Fuentes de ingreso archivadas (para poder verlas y restaurarlas). */
+export async function getArchivedIncomeStreams(): Promise<
+  Array<{ id: string; name: string; income_type: string; source: string | null; amount_monthly: number | null; archived_at: string }>
+> {
+  const rows = await query<{
+    id: string;
+    name: string;
+    income_type: string;
+    source: string | null;
+    amount_monthly_centavos: number | null;
+    archived_at: string;
+  }>(
+    `SELECT id, name, income_type, source, amount_monthly_centavos,
+            to_char(archived_at, 'YYYY-MM-DD') AS archived_at
+     FROM income_streams
+     WHERE archived_at IS NOT NULL
+     ORDER BY archived_at DESC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    income_type: r.income_type,
+    source: r.source,
+    amount_monthly: c2pn(r.amount_monthly_centavos),
+    archived_at: r.archived_at,
+  }));
+}
+
 /** Catálogo de deudores para autocompletar, del más usado/reciente al menos. */
 export async function getDeudores(): Promise<string[]> {
   try {

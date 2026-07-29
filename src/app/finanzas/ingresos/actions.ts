@@ -53,3 +53,14 @@ export async function archiveIncomeAction(id: string) {
   await query(`UPDATE income_streams SET archived_at = now() WHERE id = $1`, [id]);
   revalidatePath("/finanzas/ingresos");
 }
+
+export async function restoreIncomeAction(id: string) {
+  await query(`UPDATE income_streams SET archived_at = NULL, active = true WHERE id = $1`, [id]);
+  revalidatePath("/finanzas/ingresos");
+}
+
+/** Borra la fuente de forma definitiva. */
+export async function deleteIncomeAction(id: string) {
+  await query(`DELETE FROM income_streams WHERE id = $1`, [id]);
+  revalidatePath("/finanzas/ingresos");
+}
