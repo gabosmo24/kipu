@@ -57,7 +57,7 @@ export default function CuentaCard({
           </div>
           {foranea && (
             <div className="text-[11px] text-muted">
-              ≈ {money(Math.abs(account.balance_base), base)}
+              ≈ {money(Math.abs(account.balance_base), base)} {base}
             </div>
           )}
         </div>

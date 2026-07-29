@@ -138,7 +138,9 @@ export default async function FinanzasPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted">{cur}</span>
                   {cur !== base && (
-                    <span className="text-[11px] text-muted">≈ {fmt(v.base)}</span>
+                    <span className="text-[11px] text-muted">
+                      ≈ {fmt(v.base)} {base}
+                    </span>
                   )}
                 </div>
                 <div className={`mt-1 font-mono text-lg font-semibold ${v.nativo >= 0 ? "text-text" : "text-danger"}`}>
