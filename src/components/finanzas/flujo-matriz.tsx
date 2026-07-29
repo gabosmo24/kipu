@@ -95,7 +95,8 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
   })).filter((x) => x.cats.length > 0);
 
   const stickyCol = "sticky left-0 z-10 bg-surface";
-  const cellW = "min-w-[68px] px-2 py-1.5 text-right font-mono text-xs";
+  // Ancho suficiente para que "31 ago–6 sep" quepa en un renglón.
+  const cellW = "min-w-[104px] px-2.5 py-1.5 text-right font-mono text-xs";
 
   return (
     <div>
@@ -118,7 +119,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full border-collapse text-sm">
+        <table className="w-full min-w-max border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2">
               <th className={`${stickyCol} bg-surface-2 px-3 py-2 text-left text-xs font-semibold text-muted`}>
@@ -127,10 +128,14 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
               {cols.map((c) => (
                 <th
                   key={c.key}
-                  className={`min-w-[68px] px-2 py-2 text-right ${c.now ? "bg-accent-soft" : ""}`}
+                  className={`min-w-[104px] px-2.5 py-2 text-right ${c.now ? "bg-accent-soft" : ""}`}
                 >
                   <div className={`text-xs font-semibold ${c.now ? "text-accent" : "text-text"}`}>{c.label}</div>
-                  {c.sub && <div className="text-[10px] font-normal text-muted">{c.sub}</div>}
+                  {c.sub && (
+                    <div className="whitespace-nowrap text-[10px] font-normal text-muted">
+                      {c.sub}
+                    </div>
+                  )}
                 </th>
               ))}
             </tr>
