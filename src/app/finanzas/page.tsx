@@ -1,6 +1,6 @@
 import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
-import { CalendarClock, Wallet } from "lucide-react";
+import { CalendarClock, Wallet, Globe } from "lucide-react";
 import {
   getFinancialAccounts,
   accountsOverview,
@@ -57,9 +57,19 @@ export default async function FinanzasPage() {
   const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
   const fmt = (v: number) => money(v, base);
 
+  // Las cuentas en otra divisa van en su propia sección, para no mezclarlas
+  // con las de la moneda base.
+  const enBase = accounts.filter((a) => a.currency === base);
+  const extranjeras = accounts.filter((a) => a.currency !== base);
+
   const grouped = KIND_ORDER.map((kind) => ({
     kind,
-    items: accounts.filter((a) => a.kind === kind),
+    items: enBase.filter((a) => a.kind === kind),
+  })).filter((g) => g.items.length > 0);
+
+  const groupedFx = KIND_ORDER.map((kind) => ({
+    kind,
+    items: extranjeras.filter((a) => a.kind === kind),
   })).filter((g) => g.items.length > 0);
 
   // Desglose por divisa (carteras): total nativo por divisa + convertido a base.
@@ -169,6 +179,31 @@ export default async function FinanzasPage() {
               </div>
             </section>
           ))}
+
+          {/* Cuentas en otra divisa, aparte para no mezclarlas con las de {base} */}
+          {groupedFx.length > 0 && (
+            <div className="space-y-4 rounded-xl border border-line bg-surface-2/40 p-4">
+              <div className="flex items-center gap-2">
+                <Globe size={16} className="text-accent" />
+                <h2 className="text-sm font-semibold">Divisas extranjeras</h2>
+                <span className="text-xs text-muted">
+                  {[...new Set(extranjeras.map((a) => a.currency))].join(" · ")}
+                </span>
+              </div>
+              {groupedFx.map((g) => (
+                <section key={g.kind}>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                    {KIND_LABEL[g.kind]}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {g.items.map((a) => (
+                      <CuentaCard key={a.id} account={a} base={base} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
