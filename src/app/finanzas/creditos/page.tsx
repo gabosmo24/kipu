@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { getFinancialAccounts, getMonedaBase } from "@/lib/finanzas/queries";
 import { money } from "@/lib/finanzas/dominio";
+import SegmentedBar from "@/components/ui/segmented-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -57,9 +58,7 @@ export default async function CreditosPage() {
                     <span>Pagado {a.installments_paid}/{a.installments_total}</span>
                     <span>{Math.round(avance * 100)}%</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${avance * 100}%` }} />
-                  </div>
+                  <SegmentedBar total={a.installments_total ?? 0} paid={a.installments_paid ?? 0} />
                 </div>
               )}
 

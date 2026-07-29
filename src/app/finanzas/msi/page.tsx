@@ -1,6 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import { getInstallmentPlans } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
+import SegmentedBar from "@/components/ui/segmented-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -72,9 +73,7 @@ export default async function MsiPage() {
                   <span>{p.installments_paid}/{p.installments_total} pagadas</span>
                   <span>{Math.round(avance * 100)}%</span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${avance * 100}%` }} />
-                </div>
+                <SegmentedBar total={p.installments_total} paid={p.installments_paid} />
               </div>
             </li>
           );
