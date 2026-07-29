@@ -247,6 +247,12 @@ export const INCOME_TYPE_LABEL: Record<string, string> = {
   eventual: "Eventual",
 };
 
+export const RECEIVABLE_TYPE_LABEL: Record<string, string> = {
+  liquid: "Líquido",
+  mirror_debt: "Deuda espejo",
+  compensation: "Compensación",
+};
+
 export const GOAL_TYPE_LABEL: Record<string, string> = {
   ahorro: "Ahorrar",
   fondo_emergencia: "Fondo de emergencia",

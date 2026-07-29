@@ -1,0 +1,53 @@
+"use client";
+
+import { useActionState, useEffect, useRef } from "react";
+import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
+import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
+
+const initial: ReceivableState = { ok: false, errors: [] };
+const inputCls =
+  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+
+export default function CobrarForm() {
+  const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+      <div className="grid grid-cols-2 gap-3">
+        <input name="debtor_name" required placeholder="¿Quién te debe?" autoComplete="off" className={inputCls} />
+        <input name="amount" type="number" step="0.01" placeholder="Monto (MXN)" className={inputCls} />
+        <div className="col-span-2">
+          <input name="concept" required placeholder="Concepto" autoComplete="off" className={inputCls} />
+        </div>
+        <select name="receivable_type" defaultValue="liquid" className={inputCls}>
+          {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
+            <option key={k} value={k}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <input name="due_date" type="date" className={inputCls} />
+      </div>
+      {state.errors.length > 0 && (
+        <ul className="mt-3 text-xs text-danger">
+          {state.errors.map((e) => (
+            <li key={e}>• {e}</li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 flex justify-end">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+        >
+          {pending ? "Guardando…" : "Agregar por cobrar"}
+        </button>
+      </div>
+    </form>
+  );
+}

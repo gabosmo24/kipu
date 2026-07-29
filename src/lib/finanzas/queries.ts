@@ -27,6 +27,8 @@ import type {
   Analytics,
   AnalyticsMonth,
   AnalyticsCategory,
+  Receivable,
+  CardTransaction,
 } from "./types";
 import {
   nowMx,
@@ -1563,6 +1565,74 @@ export async function getAnalytics(
     total_in: months.reduce((s, m) => s + m.inflow, 0),
     total_out: months.reduce((s, m) => s + m.outflow, 0),
   };
+}
+
+/* ============================================================
+   Por cobrar (receivables) + Movimientos/ledger de cuenta
+   ============================================================ */
+
+export async function getReceivables(): Promise<Receivable[]> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+    receivable_type: string;
+    status: string;
+    due_date: string | null;
+    notes: string | null;
+  }>(
+    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes
+     FROM receivables
+     WHERE archived_at IS NULL AND status <> 'collected'
+     ORDER BY amount_centavos DESC`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    debtor_name: r.debtor_name,
+    concept: r.concept,
+    amount: c2p(r.amount_centavos),
+    receivable_type: r.receivable_type as Receivable["receivable_type"],
+    status: r.status as Receivable["status"],
+    due_date: r.due_date,
+    notes: r.notes,
+  }));
+}
+
+export async function getCardTransactions(accountId: string): Promise<CardTransaction[]> {
+  const rows = await query<{
+    id: string;
+    account_id: string;
+    txn_date: string;
+    kind: string;
+    amount_centavos: number;
+    category: string | null;
+    subcategory: string | null;
+    merchant: string | null;
+    notes: string | null;
+  }>(
+    `SELECT id, account_id, txn_date, kind, amount_centavos, category, subcategory, merchant, notes
+     FROM card_transactions
+     WHERE account_id = $1
+     ORDER BY txn_date DESC`,
+    [accountId]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    account_id: r.account_id,
+    txn_date: r.txn_date,
+    kind: r.kind as CardTransaction["kind"],
+    amount: c2p(r.amount_centavos),
+    category: r.category,
+    subcategory: r.subcategory,
+    merchant: r.merchant,
+    notes: r.notes,
+  }));
+}
+
+export async function getAccount(id: string): Promise<FinancialAccount | null> {
+  const all = await getFinancialAccounts();
+  return all.find((a) => a.id === id) ?? null;
 }
 
 export type AccountsOverview = {

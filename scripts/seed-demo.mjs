@@ -167,6 +167,17 @@ for (const g of [
   );
 }
 
+// --- Por cobrar ---
+for (const rc of [
+  { debtor: "Juan Pérez", concept: "Préstamo personal", amount: 5000, type: "liquid" },
+  { debtor: "Trese", concept: "Factura pendiente", amount: 12000, type: "liquid" },
+]) {
+  await c.query(
+    `INSERT INTO receivables (debtor_name,concept,amount_centavos,receivable_type,status) VALUES ($1,$2,$3,$4,'open')`,
+    [rc.debtor, rc.concept, p(rc.amount), rc.type]
+  );
+}
+
 const n = async (t) => (await c.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n;
 console.log("Demo sembrado:");
 for (const t of ["financial_accounts", "income_streams", "recurring_items", "installment_plans", "card_transactions", "financial_events", "budgets"]) {
