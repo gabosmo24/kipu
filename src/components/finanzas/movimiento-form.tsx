@@ -9,7 +9,7 @@ import {
   type MovimientoState,
 } from "@/app/finanzas/actions";
 import { mxn, todayMx, esLiquida } from "@/lib/finanzas/dominio";
-import { useCategorias } from "./categorias-context";
+import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
@@ -62,10 +62,6 @@ export default function MovimientoForm({
     }
   }, [state, onDone, cerrarModal]);
 
-  const catalogo = useCategorias();
-  const cats = catalogo.filter(
-    (c) => c.tone === (tipo === "inflow" ? "in" : "out") && c.key !== "traspaso"
-  );
   const subOptions = subcats.filter((s) => s.category === categoria);
   const esEspejo = tipo === "outflow" && categoria === "espejo";
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
@@ -141,19 +137,11 @@ export default function MovimientoForm({
           ))}
         </select>
         {!esCobro && (
-          <select
-            name="category"
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value)}
-            className={inputCls}
-          >
-            <option value="">Categoría (auto)</option>
-            {cats.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <CategoriaSelect
+            key={tipo}
+            tone={tipo === "inflow" ? "in" : "out"}
+            onChange={setCategoria}
+          />
         )}
         {!esCobro && subOptions.length > 0 && (
           <select name="subcategory" defaultValue="" className={`${inputCls} col-span-2`}>

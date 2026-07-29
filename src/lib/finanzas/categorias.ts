@@ -3,18 +3,19 @@
 // la BD (solo servidor).
 
 import { query } from "@/lib/db";
-import { CATEGORIAS, type Categoria, type Grupo } from "./dominio";
+import { CATEGORIAS, CATEGORIAS_SISTEMA, type Categoria, type Grupo } from "./dominio";
 
 /** Categorías base que nunca se ocultan: son el destino por defecto. */
 export const CATEGORIAS_FIJAS = new Set(["otros", "traspaso"]);
 
 type Fila = { key: string; label: string; grupo: string; tone: string; oculta: boolean };
 
-async function filas(): Promise<Fila[]> {
+async function filas(incluirArchivadas = false): Promise<Fila[]> {
   try {
     return await query<Fila>(
       `SELECT key, label, grupo, tone, oculta FROM categorias_usuario
-       WHERE archived_at IS NULL ORDER BY sort ASC, label ASC`
+       ${incluirArchivadas ? "" : "WHERE archived_at IS NULL"}
+       ORDER BY sort ASC, label ASC`
     );
   } catch {
     // Tabla aún sin migrar → solo catálogo base.
@@ -59,8 +60,12 @@ export async function getCategoriasOcultas(): Promise<Categoria[]> {
 /** Mapa para ETIQUETAR: incluye también las ocultas, para que un movimiento
  *  viejo no pierda su nombre por haber quitado la fila del presupuesto. */
 export async function getCategoriaMap(): Promise<Map<string, Categoria>> {
-  const rows = await filas();
-  const map = new Map<string, Categoria>(CATEGORIAS.map((c) => [c.key, c]));
+  // Incluye las archivadas: un movimiento viejo no debe perder su etiqueta
+  // porque se quitó la categoría de las listas.
+  const rows = await filas(true);
+  const map = new Map<string, Categoria>(
+    [...CATEGORIAS, ...CATEGORIAS_SISTEMA].map((c) => [c.key, c])
+  );
   for (const r of rows) {
     if (r.oculta) continue;
     map.set(r.key, {

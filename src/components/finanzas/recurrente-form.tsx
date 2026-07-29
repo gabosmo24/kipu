@@ -7,7 +7,7 @@ import {
   saveRecurringAction,
   type RecurringState,
 } from "@/app/finanzas/recurrentes/actions";
-import { useCategorias } from "./categorias-context";
+import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
 import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
 
@@ -44,13 +44,9 @@ export default function RecurrenteForm({
     }
   }, [state, onDone, cerrarModal]);
 
-  const catalogo = useCategorias();
   // Egreso: de dónde sale (débito, efectivo o tarjeta). Ingreso: a dónde entra.
   const cuentas = accounts.filter((a) =>
     flow === "inflow" ? esActivo(a.kind) : esActivo(a.kind) || a.kind === "credit_card"
-  );
-  const cats = catalogo.filter(
-    (c) => c.tone === (flow === "inflow" ? "in" : "out") && c.key !== "traspaso"
   );
 
   return (
@@ -111,14 +107,12 @@ export default function RecurrenteForm({
           placeholder="Monto (MXN)"
           className={inputCls}
         />
-        <select name="category" defaultValue={item?.category ?? ""} className={inputCls}>
-          <option value="">Categoría</option>
-          {cats.map((c) => (
-            <option key={c.key} value={c.key}>
-              {c.label}
-            </option>
-          ))}
-        </select>
+        <CategoriaSelect
+          key={flow}
+          tone={flow === "inflow" ? "in" : "out"}
+          defaultValue={item?.category ?? ""}
+          placeholder="Categoría"
+        />
         {cuentas.length > 0 && (
           <div className="col-span-2">
             <label className={labelCls}>

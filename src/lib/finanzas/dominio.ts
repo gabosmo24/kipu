@@ -23,10 +23,8 @@ export type Categoria = {
 /** Catálogo base. El usuario puede sumar filas propias por grupo desde
  *  Presupuesto; el catálogo completo se arma en `lib/finanzas/categorias.ts`. */
 export const CATEGORIAS: Categoria[] = [
-  { key: "salario", label: "Salario", grupo: "ingresos", tone: "in" },
-  { key: "freelance", label: "Freelance / Koma", grupo: "ingresos", tone: "in" },
-  { key: "reembolsos", label: "Reembolsos", grupo: "ingresos", tone: "in" },
-  { key: "ventas", label: "Ventas / Otros", grupo: "ingresos", tone: "in" },
+  { key: "sueldo", label: "Sueldo", grupo: "ingresos", tone: "in" },
+  { key: "honorarios", label: "Honorarios", grupo: "ingresos", tone: "in" },
   { key: "vivienda", label: "Vivienda", grupo: "fijos", tone: "out" },
   { key: "creditos", label: "Créditos + Tarjetas", grupo: "fijos", tone: "out" },
   { key: "suscripciones", label: "Suscripciones", grupo: "fijos", tone: "out" },
@@ -43,7 +41,19 @@ export const CATEGORIAS: Categoria[] = [
   { key: "traspaso", label: "Traspaso interno", grupo: "otros", tone: "out" },
 ];
 
-export const CATEGORIA_MAP = new Map(CATEGORIAS.map((c) => [c.key, c]));
+/** Categorías que la app asigna sola (cobros, reembolsos de empresa, traspasos).
+ *  No se ofrecen en los selectores, pero conservan su etiqueta. */
+export const CATEGORIAS_SISTEMA: Categoria[] = [
+  { key: "reembolsos", label: "Reembolsos", grupo: "ingresos", tone: "in" },
+  { key: "ventas", label: "Otros ingresos", grupo: "ingresos", tone: "in" },
+  // Claves viejas, por si quedó algún movimiento sin migrar.
+  { key: "salario", label: "Sueldo", grupo: "ingresos", tone: "in" },
+  { key: "freelance", label: "Honorarios", grupo: "ingresos", tone: "in" },
+];
+
+export const CATEGORIA_MAP = new Map(
+  [...CATEGORIAS, ...CATEGORIAS_SISTEMA].map((c) => [c.key, c])
+);
 
 /** Slug estable para una categoría propia: "Mascotas 🐶" -> "mascotas". */
 export function slugCategoria(label: string): string {
@@ -64,8 +74,8 @@ export function guessCategory(name: string, eventType: string): string {
     if (/corte/.test(t)) return "otros";
     return "creditos";
   }
-  if (/(sueldo|nomina|nómina|salario)/.test(t)) return "salario";
-  if (/(koma|freelance|proyecto|consultor)/.test(t)) return "freelance";
+  if (/(sueldo|nomina|nómina|salario|quincena)/.test(t)) return "sueldo";
+  if (/(freelance|proyecto|consultor|honorario)/.test(t)) return "honorarios";
   if (/(reembolso|comision)/.test(t)) return "reembolsos";
   if (/(venta|mercadopago|mp)/.test(t)) return "ventas";
   if (/(renta|hipoteca|casa|departamento)/.test(t)) return "vivienda";

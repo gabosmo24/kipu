@@ -98,6 +98,21 @@ export async function agregarCategoriaAction(
   return { ok: true, errors: [] };
 }
 
+/** Renombra una categoría propia (conserva su clave y sus movimientos). */
+export async function renombrarCategoriaAction(
+  _prev: CategoriaState,
+  fd: FormData
+): Promise<CategoriaState> {
+  const key = String(fd.get("key") ?? "").trim();
+  const label = String(fd.get("label") ?? "").trim();
+  if (!key || !label) return { ok: false, errors: ["Datos inválidos"] };
+  if (CATEGORIA_MAP.has(key))
+    return { ok: false, errors: ["Las categorías base no se renombran"] };
+  await query(`UPDATE categorias_usuario SET label=$1 WHERE key=$2`, [label, key]);
+  revalidarPresupuesto();
+  return { ok: true, errors: [] };
+}
+
 /** Quita la fila de las listas. Si es una categoría propia se archiva; si es
  *  del catálogo base se guarda como oculta. En ambos casos los movimientos ya
  *  categorizados conservan su clave y su etiqueta. */
