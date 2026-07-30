@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Bell, ChevronRight, LogOut, UserRound } from "lucide-react";
 import { NAV_LINKS, NAV_GROUPS, type NavLink } from "@/lib/nav";
+import { textoBadge } from "@/lib/alertas-ui";
 import { logoutAction } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
 
-type Badges = { pendientes: number; agendaHoy: number };
+type Badges = { pendientes: number; agendaHoy: number; alertas: number };
 
 // Módulos de primer nivel que NO son finanzas (finanzas se despliega en grupos).
-const SUELTOS = ["/", "/agenda", "/pendientes", "/proyectos", "/calendario"];
+const SUELTOS = ["/", "/alertas", "/agenda", "/pendientes", "/proyectos", "/calendario"];
 
 export default function Sidebar({ user, badges }: { user: Usuario; badges: Badges }) {
   const pathname = usePathname();
@@ -57,11 +58,13 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
     (l) =>
       SUELTOS.includes(l.href) &&
       (l.href === "/" ||
+        l.href === "/alertas" ||
         activos.has((l.href === "/proyectos" ? "/pendientes" : l.href).replace(/^\//, "")))
   );
   const conFinanzas = activos.has("finanzas");
 
   const badgeDe = (href: string): number | null => {
+    if (href === "/alertas" && badges.alertas > 0) return badges.alertas;
     if (href === "/pendientes" && badges.pendientes > 0) return badges.pendientes;
     if (href === "/agenda" && badges.agendaHoy > 0) return badges.agendaHoy;
     return null;
@@ -90,7 +93,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
             }`}
           >
-            {badge}
+            {href === "/alertas" ? textoBadge(badge) : badge}
           </span>
         )}
       </Link>

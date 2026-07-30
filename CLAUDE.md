@@ -120,6 +120,23 @@ de la serie — al editar se manda `fecha_inicio`, si no la serie se recorre.
   (`seAjustaAlFinDeMes`).
 - Las listas llevan `key={`${e.id}-${e.fecha}`}`: el id ya no es único.
 
+### Historial de alertas (`/alertas`)
+La tabla `alertas` guarda los avisos para poder verlos después; antes se
+calculaban al vuelo y se perdían. `generarAlertas()` (`lib/alertas.ts`) registra
+las que ya tocan y todavía no existen, desde cuatro fuentes: **agenda** (evento
+y recordatorio, con su antelación), **pagos** (agenda de pagos vencida o de hoy),
+**pendientes** (fecha límite cumplida) y **cobros** (por cobrar vencido).
+- La **`clave`** (`evento:34:2026-07-30`) tiene índice único: volver a generar no
+  duplica. Solo se mira hacia atrás `DIAS_ATRAS` días.
+- Corre desde el layout, antes de contar, con un **throttle de 60 s por usuario**
+  para no rehacerlo en cada navegación.
+- Las horas se manejan como **reloj de pared de México** (`"YYYY-MM-DD HH:MM"`) y
+  Postgres las convierte con `AT TIME ZONE 'America/Mexico_City'`. Así el
+  resultado no depende del huso en que corra el servidor; al leer se devuelven ya
+  formateadas (TIMESTAMPTZ llegaría como `Date`, no como string).
+- El badge de la barra lateral cuenta las no leídas y se topa en **99+**
+  (`textoBadge` en **`lib/alertas-ui.ts`**, que es puro: la barra es cliente).
+
 ### Alertas de la agenda
 `alerta_minutos` es la antelación del aviso. Quien decide **cuándo suena** es el
 navegador, con el reloj del usuario: `avisosDeAgendaAction()` manda lo que trae

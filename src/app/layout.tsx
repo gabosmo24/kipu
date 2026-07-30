@@ -14,6 +14,7 @@ import {
   type ProyectoOpcion,
 } from "@/components/agenda/proyectos-context";
 import AvisosAgenda from "@/components/agenda/avisos-agenda";
+import { contarNoLeidas, generarAlertas } from "@/lib/alertas";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -38,7 +39,7 @@ export default async function RootLayout({
   const user = await getCurrentUser();
 
   // Micro-información contextual para la barra lateral (consultas ligeras).
-  let badges = { pendientes: 0, agendaHoy: 0 };
+  let badges = { pendientes: 0, agendaHoy: 0, alertas: 0 };
   let categorias = CATEGORIAS;
   let proyectos: ProyectoOpcion[] = [];
   if (user) {
@@ -53,15 +54,20 @@ export default async function RootLayout({
       // sin proyectos → el selector queda vacío
     }
     try {
-      const [t, a] = await Promise.all([
+      // Se registran las alertas que toquen antes de contarlas, para que el
+      // número de la barra lateral no vaya un paso atrás. Va throttleado por
+      // dentro: no se rehace en cada navegación.
+      await generarAlertas(user.id);
+      const [t, a, al] = await Promise.all([
         query<{ n: number }>(
           "SELECT count(*)::int n FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL"
         ),
         query<{ n: number }>("SELECT count(*)::int n FROM agenda_eventos WHERE fecha = $1", [
           todayMx(),
         ]),
+        contarNoLeidas(),
       ]);
-      badges = { pendientes: t[0]?.n ?? 0, agendaHoy: a[0]?.n ?? 0 };
+      badges = { pendientes: t[0]?.n ?? 0, agendaHoy: a[0]?.n ?? 0, alertas: al };
     } catch {
       // sin datos → sin badges
     }

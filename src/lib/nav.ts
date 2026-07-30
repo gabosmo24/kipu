@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  Bell,
   Wallet,
   NotebookPen,
   ListTodo,
@@ -30,6 +31,7 @@ export type NavLink = {
 // Módulos de primer nivel (los usa el dashboard para los accesos).
 export const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, description: "Tu resumen del día" },
+  { href: "/alertas", label: "Alertas", icon: Bell, description: "Historial de avisos" },
   { href: "/finanzas", label: "Finanzas", icon: Wallet, description: "Ingresos, gastos y balance" },
   { href: "/agenda", label: "Agenda", icon: NotebookPen, description: "Citas y compromisos" },
   { href: "/pendientes", label: "Pendientes", icon: ListTodo, description: "Tareas y proyectos" },
