@@ -34,6 +34,9 @@ import CardTxnItem from "@/components/finanzas/card-txn-item";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
 import BotonModal from "@/components/ui/boton-modal";
+import ReglasForm from "@/components/alertas/reglas-form";
+import { getReglas } from "@/lib/alertas";
+import { CLASES_TARJETA } from "@/lib/alerta-reglas";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 
@@ -58,6 +61,8 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
   const isCard = account.kind === "credit_card";
   const isDebt = esDeuda(account.kind);
+  // Reglas propias de esta tarjeta: corte, fecha de pago y uso de la línea.
+  const reglasAlerta = isCard ? await getReglas(CLASES_TARJETA, account.id) : [];
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
 
   // Desglose del saldo de la tarjeta: lo que resta de MSI vive en su propia
@@ -164,8 +169,22 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
         )}
 
         {isCard && (
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <PayForAccount targetId={account.id} amount={account.next_due_amount ?? account.balance} />
+            <BotonModal
+              label="Alertas"
+              title={`Avisos de ${account.name}`}
+              icon="recordatorio"
+              variant="outline"
+              size="sm"
+            >
+              <ReglasForm
+                clases={CLASES_TARJETA}
+                objetivoId={account.id}
+                reglas={reglasAlerta}
+                nota="Solo para esta tarjeta."
+              />
+            </BotonModal>
           </div>
         )}
         {(esCredito(account.kind) || esPrestamo(account.kind)) && (

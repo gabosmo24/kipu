@@ -15,6 +15,9 @@ import { money } from "@/lib/finanzas/dominio";
 import type { AgendaItem } from "@/lib/finanzas/types";
 import PagoButton from "@/components/finanzas/pago-button";
 import PageHead from "@/components/ui/page-head";
+import BotonModal from "@/components/ui/boton-modal";
+import ReglasForm from "@/components/alertas/reglas-form";
+import { getReglas } from "@/lib/alertas";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +49,11 @@ function etiquetaDia(iso: string, hoy: string): { titulo: string; nota: string; 
 }
 
 export default async function PagosPage() {
-  const [agenda, base, plans] = await Promise.all([
+  const [agenda, base, plans, reglasAlerta] = await Promise.all([
     getPaymentsAgenda(30),
     getMonedaBase(),
     getInstallmentPlans(),
+    getReglas(["pago_proximo"]),
   ]);
   // MSI activos por tarjeta, para ofrecer avanzarlos al pagarla.
   const msiPorCuenta = new Map<string, { planes: number; mensual: number }>();
@@ -77,7 +81,15 @@ export default async function PagosPage() {
         icon={CalendarClock}
         title="Agenda de pagos"
         sub="Lo que tienes que pagar en los próximos 30 días."
-      />
+      >
+        <BotonModal label="Alertas" title="Avisos de pagos" icon="recordatorio" variant="outline">
+          <ReglasForm
+            clases={["pago_proximo"]}
+            reglas={reglasAlerta}
+            nota="Aplica a todo lo que aparece en esta agenda: tarjetas, créditos, MSI y recurrentes."
+          />
+        </BotonModal>
+      </PageHead>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-4">

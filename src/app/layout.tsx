@@ -13,7 +13,7 @@ import {
   ProyectosProvider,
   type ProyectoOpcion,
 } from "@/components/agenda/proyectos-context";
-import AvisosAgenda from "@/components/agenda/avisos-agenda";
+import Avisos from "@/components/alertas/avisos";
 import { contarNoLeidas, generarAlertas } from "@/lib/alertas";
 
 const sans = Plus_Jakarta_Sans({
@@ -85,8 +85,8 @@ export default async function RootLayout({
                 <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
                   {children}
                 </main>
-                {/* Las alertas de la agenda suenan en cualquier pantalla. */}
-                <AvisosAgenda />
+                {/* Los avisos de todo tipo suenan en cualquier pantalla. */}
+                <Avisos />
               </div>
               </ProyectosProvider>
             </CategoriasProvider>

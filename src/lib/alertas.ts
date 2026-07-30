@@ -2,7 +2,8 @@ import { query } from "@/lib/db";
 import { todayMx } from "@/lib/finanzas/dominio";
 import { getEventosEnRango } from "@/lib/agenda";
 import { HORA_SIN_HORA } from "@/lib/agenda-ui";
-import { getPaymentsAgenda } from "@/lib/finanzas/queries";
+import { getPaymentsAgenda, getFinancialAccounts } from "@/lib/finanzas/queries";
+import type { ReglaAlerta } from "@/lib/alerta-reglas";
 
 export const TIPOS_ALERTA = [
   { key: "evento", label: "Eventos" },
@@ -40,6 +41,8 @@ type Nueva = {
    * resultado no depende del huso en que corra el servidor.
    */
   ocurre_en: string;
+  /** Si además del aviso en Kipu se manda notificación del sistema. */
+  push: boolean;
 };
 
 /** Ahora mismo, en reloj de pared de México ("YYYY-MM-DD HH:MM"). */
@@ -90,6 +93,7 @@ async function deAgenda(hoy: string, ahora: string): Promise<Nueva[]> {
         .join(" · "),
       url: "/agenda",
       ocurre_en: cuando,
+      push: true,
     });
   }
   return salida;
@@ -107,6 +111,7 @@ async function dePagos(hoy: string): Promise<Nueva[]> {
       detalle: [i.meta, i.date < hoy ? "Vencido" : "Vence hoy"].filter(Boolean).join(" · "),
       url: "/finanzas/pagos",
       ocurre_en: `${i.date} ${HORA_SIN_HORA}`,
+      push: true,
     }));
 }
 
@@ -125,6 +130,7 @@ async function dePendientes(hoy: string): Promise<Nueva[]> {
     detalle: t.fecha_limite < hoy ? "Se pasó la fecha límite" : "Vence hoy",
     url: "/pendientes",
     ocurre_en: `${t.fecha_limite} ${HORA_SIN_HORA}`,
+    push: true,
   }));
 }
 
@@ -151,7 +157,168 @@ async function deCobros(hoy: string): Promise<Nueva[]> {
       .join(" · "),
     url: "/finanzas/cobrar",
     ocurre_en: `${r.due_date} ${HORA_SIN_HORA}`,
+    push: true,
   }));
+}
+
+/* ---- Alertas que salen de las reglas que configuró el usuario ---- */
+
+/** Próxima vez que cae ese día del mes, contando desde hoy. */
+function proximoDiaDelMes(hoy: string, dia: number): string {
+  const [y, m, d] = [
+    Number(hoy.slice(0, 4)),
+    Number(hoy.slice(5, 7)) - 1,
+    Number(hoy.slice(8, 10)),
+  ];
+  // Si el mes no llega a ese día (31 en abril), se toma el último.
+  const enMes = (año: number, mes: number) => {
+    const ultimo = new Date(Date.UTC(año, mes + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(año, mes, Math.min(dia, ultimo))).toISOString().slice(0, 10);
+  };
+  const esteMes = enMes(y, m);
+  return Number(esteMes.slice(8, 10)) >= d ? esteMes : enMes(y, m + 1);
+}
+
+/** Días entre dos fechas ISO (positivo si `b` es posterior). */
+function diasEntre(a: string, b: string): number {
+  return Math.round(
+    (new Date(`${b}T00:00:00Z`).getTime() - new Date(`${a}T00:00:00Z`).getTime()) / 86_400_000
+  );
+}
+
+async function getReglasActivas(): Promise<ReglaAlerta[]> {
+  return query<ReglaAlerta>(
+    `SELECT id, clase, objetivo_id, dias_antes, umbral_pct, push, activa
+       FROM alerta_reglas WHERE activa ORDER BY id`
+  );
+}
+
+/**
+ * Evalúa las reglas del usuario. Cada una puede aplicar a todo lo de su clase
+ * (`objetivo_id` nulo) o a una cuenta concreta; si hay las dos, gana la de la
+ * cuenta, que es la más específica.
+ */
+async function deReglas(hoy: string, reglas: ReglaAlerta[]): Promise<Nueva[]> {
+  if (reglas.length === 0) return [];
+  const salida: Nueva[] = [];
+  const para = (clase: string, objetivo?: string | null) =>
+    reglas.find((r) => r.clase === clase && r.objetivo_id === objetivo) ??
+    reglas.find((r) => r.clase === clase && r.objetivo_id === null);
+
+  const necesitaTarjetas = reglas.some((r) => r.clase.startsWith("tarjeta_"));
+  const [agenda, tarjetas, cobros] = await Promise.all([
+    para("pago_proximo") ? getPaymentsAgenda(60) : null,
+    necesitaTarjetas ? getFinancialAccounts() : null,
+    para("cobro_proximo")
+      ? query<{ id: string; debtor_name: string | null; concept: string | null; due_date: string }>(
+          `SELECT id, debtor_name, concept, due_date FROM receivables
+            WHERE status IN ('open','partial') AND archived_at IS NULL AND due_date IS NOT NULL
+              AND due_date > $1`,
+          [hoy]
+        )
+      : null,
+  ]);
+
+  // Pagos de la agenda que entran en la ventana de aviso.
+  const rPago = para("pago_proximo");
+  if (agenda && rPago) {
+    for (const i of agenda.items) {
+      const faltan = diasEntre(hoy, i.date);
+      if (faltan < 0 || faltan > rPago.dias_antes) continue;
+      salida.push({
+        clave: `pago_proximo:${i.id}:${i.date}`,
+        tipo: "pago",
+        titulo: i.name,
+        detalle: [i.meta, faltan === 0 ? "Vence hoy" : `Vence en ${faltan} día(s)`]
+          .filter(Boolean)
+          .join(" · "),
+        url: "/finanzas/pagos",
+        ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+        push: rPago.push,
+      });
+    }
+  }
+
+  // Cobros por venir.
+  const rCobro = para("cobro_proximo");
+  if (cobros && rCobro) {
+    for (const c of cobros) {
+      const faltan = diasEntre(hoy, c.due_date);
+      if (faltan < 0 || faltan > rCobro.dias_antes) continue;
+      salida.push({
+        clave: `cobro_proximo:${c.id}:${c.due_date}`,
+        tipo: "cobro",
+        titulo: `Te va a pagar ${c.debtor_name ?? "alguien"}`,
+        detalle: [c.concept, faltan === 0 ? "Es hoy" : `En ${faltan} día(s)`]
+          .filter(Boolean)
+          .join(" · "),
+        url: "/finanzas/cobrar",
+        ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+        push: rCobro.push,
+      });
+    }
+  }
+
+  // Tarjetas: corte, pago y uso de la línea.
+  for (const t of tarjetas?.filter((a) => a.kind === "credit_card") ?? []) {
+    const rCorte = para("tarjeta_corte", t.id);
+    if (rCorte && t.cut_day) {
+      const fecha = proximoDiaDelMes(hoy, t.cut_day);
+      const faltan = diasEntre(hoy, fecha);
+      if (faltan >= 0 && faltan <= rCorte.dias_antes) {
+        salida.push({
+          clave: `tarjeta_corte:${t.id}:${fecha}`,
+          tipo: "pago",
+          titulo: `Corte de ${t.name}`,
+          detalle:
+            faltan === 0
+              ? "Corta hoy: lo que gastes ya cae en el siguiente periodo"
+              : `Corta en ${faltan} día(s)`,
+          url: `/finanzas/cuenta/${t.id}`,
+          ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+          push: rCorte.push,
+        });
+      }
+    }
+
+    const rPagoT = para("tarjeta_pago", t.id);
+    if (rPagoT && t.due_day) {
+      const fecha = proximoDiaDelMes(hoy, t.due_day);
+      const faltan = diasEntre(hoy, fecha);
+      if (faltan >= 0 && faltan <= rPagoT.dias_antes) {
+        salida.push({
+          clave: `tarjeta_pago:${t.id}:${fecha}`,
+          tipo: "pago",
+          titulo: `Pago de ${t.name}`,
+          detalle: faltan === 0 ? "Hoy es la fecha límite" : `Vence en ${faltan} día(s)`,
+          url: `/finanzas/cuenta/${t.id}`,
+          ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+          push: rPagoT.push,
+        });
+      }
+    }
+
+    const rUso = para("tarjeta_uso", t.id);
+    if (rUso && t.credit_limit && t.credit_limit > 0) {
+      const pct = Math.round((t.balance / t.credit_limit) * 100);
+      const umbral = rUso.umbral_pct ?? 80;
+      if (pct >= umbral) {
+        // La clave lleva el mes: si sigue arriba del umbral, vuelve a avisar al
+        // mes siguiente, no todos los días.
+        salida.push({
+          clave: `tarjeta_uso:${t.id}:${umbral}:${hoy.slice(0, 7)}`,
+          tipo: "pago",
+          titulo: `${t.name} va en ${pct}% de su línea`,
+          detalle: `Pasaste el ${umbral}% que pediste vigilar`,
+          url: `/finanzas/cuenta/${t.id}`,
+          ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+          push: rUso.push,
+        });
+      }
+    }
+  }
+
+  return salida;
 }
 
 // No vale la pena rehacer el cálculo en cada navegación: con una vez por
@@ -170,22 +337,24 @@ export async function generarAlertas(usuarioId: string): Promise<void> {
   ultimaPasada.set(usuarioId, ahoraMs);
 
   const hoy = todayMx();
+  const reglas = await getReglasActivas().catch(() => []);
   const grupos = await Promise.all([
     deAgenda(hoy, ahoraEnMx()),
     dePagos(hoy),
     dePendientes(hoy),
     deCobros(hoy),
+    deReglas(hoy, reglas),
   ]).catch(() => []);
   const nuevas = grupos.flat();
   if (nuevas.length === 0) return;
 
   // Un solo INSERT con todas: las repetidas las descarta la clave única.
   await query(
-    `INSERT INTO alertas (clave, tipo, titulo, detalle, url, ocurre_en)
+    `INSERT INTO alertas (clave, tipo, titulo, detalle, url, ocurre_en, push)
      SELECT clave, tipo, titulo, detalle, url,
-            ocurre::timestamp AT TIME ZONE 'America/Mexico_City'
-       FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
-              AS t(clave, tipo, titulo, detalle, url, ocurre)
+            ocurre::timestamp AT TIME ZONE 'America/Mexico_City', push
+       FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[])
+              AS t(clave, tipo, titulo, detalle, url, ocurre, push)
      ON CONFLICT DO NOTHING`,
     [
       nuevas.map((n) => n.clave),
@@ -194,6 +363,7 @@ export async function generarAlertas(usuarioId: string): Promise<void> {
       nuevas.map((n) => n.detalle),
       nuevas.map((n) => n.url),
       nuevas.map((n) => n.ocurre_en),
+      nuevas.map((n) => n.push),
     ]
   );
 }
@@ -239,3 +409,20 @@ export async function conteoPorTipo(): Promise<Map<string, { total: number; noLe
 }
 
 // `textoBadge` vive en alertas-ui.ts: lo usa la barra lateral, que es cliente.
+
+/* ---- Reglas configuradas por el usuario ---- */
+
+/** Reglas de un ámbito: las globales de esas clases y las de un objetivo. */
+export async function getReglas(
+  clases: string[],
+  objetivoId?: string | null
+): Promise<ReglaAlerta[]> {
+  return query<ReglaAlerta>(
+    `SELECT id, clase, objetivo_id, dias_antes, umbral_pct, push, activa
+       FROM alerta_reglas
+      WHERE clase = ANY($1::text[])
+        AND (objetivo_id IS NOT DISTINCT FROM $2)
+      ORDER BY id`,
+    [clases, objetivoId ?? null]
+  );
+}

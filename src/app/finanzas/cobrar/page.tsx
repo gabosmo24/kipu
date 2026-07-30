@@ -13,6 +13,8 @@ import CobrarItem from "@/components/finanzas/cobrar-item";
 import CobrarArchivados from "@/components/finanzas/cobrar-archivados";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
+import ReglasForm from "@/components/alertas/reglas-form";
+import { getReglas } from "@/lib/alertas";
 import { HandCoins, Users, Briefcase, CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -57,14 +59,16 @@ function porDeudor(items: Receivable[]) {
 }
 
 export default async function CobrarPage() {
-  const [receivables, accounts, deudores, liquidados, cobros, archivados] = await Promise.all([
-    getReceivables(),
-    getFinancialAccounts(),
-    getDeudores(),
-    getReceivablesLiquidados(),
-    getCobrosPorReceivable(),
-    getReceivablesArchivados(),
-  ]);
+  const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta] =
+    await Promise.all([
+      getReceivables(),
+      getFinancialAccounts(),
+      getDeudores(),
+      getReceivablesLiquidados(),
+      getCobrosPorReceivable(),
+      getReceivablesArchivados(),
+      getReglas(["cobro_proximo"]),
+    ]);
   // Cualquier cuenta puede recibir el cobro: también te pueden pagar directo a
   // una tarjeta o a un crédito, y ahí baja la deuda.
   const sources = accounts.map((a) => ({
@@ -85,6 +89,13 @@ export default async function CobrarPage() {
         title="Por cobrar"
         sub={receivables.length > 0 ? `Total por cobrar: ${mxn(total)}` : "Lo que te deben."}
       >
+        <BotonModal label="Alertas" title="Avisos de cobros" icon="recordatorio" variant="outline">
+          <ReglasForm
+            clases={["cobro_proximo"]}
+            reglas={reglasAlerta}
+            nota="Aplica a todo lo que tengas por cobrar con fecha."
+          />
+        </BotonModal>
         <BotonModal label="Nuevo por cobrar" title="Nuevo por cobrar" icon="cobrar" tone="success">
           <CobrarForm deudores={deudores} />
         </BotonModal>

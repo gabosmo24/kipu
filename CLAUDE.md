@@ -137,6 +137,27 @@ y recordatorio, con su antelación), **pagos** (agenda de pagos vencida o de hoy
 - El badge de la barra lateral cuenta las no leídas y se topa en **99+**
   (`textoBadge` en **`lib/alertas-ui.ts`**, que es puro: la barra es cliente).
 
+**Reglas configurables** (`alerta_reglas`, catálogo puro en `lib/alerta-reglas.ts`):
+el usuario decide de qué quiere que se le avise y con cuánta anticipación.
+Clases: `pago_proximo`, `cobro_proximo`, `tarjeta_pago`, `tarjeta_corte` y
+`tarjeta_uso` (umbral en % de la línea). Se configuran con el botón **Alertas**
+de Agenda de pagos, Por cobrar y la ficha de cada tarjeta.
+- `objetivo_id` nulo = aplica a todo lo de esa clase; con id = solo a esa
+  cuenta, y **la específica le gana a la global**.
+- Hay a lo más **una regla por clase y objetivo** (índice único), así que
+  configurar es editar: el `INSERT` va con `ON CONFLICT DO UPDATE`.
+- La clave de `tarjeta_uso` lleva el mes: si sigue arriba del umbral vuelve a
+  avisar al mes siguiente, no todos los días.
+- Cada regla dice si además manda **notificación del sistema**; eso se guarda en
+  `alertas.push` al generar, para que el navegador no tenga que releer la regla.
+
+**Aviso en pantalla**: `components/alertas/avisos.tsx` (montado en el layout)
+pregunta cada minuto por las alertas sin leer y vigentes, muestra el toast y —si
+la alerta trae `push` y hay permiso— lanza la notificación del sistema. Esa
+misma llamada corre el generador, así una pestaña abierta sigue avisando sin
+navegar. **Sin la pestaña abierta no llega nada**: para eso haría falta push con
+service worker y algo que lo dispare, que no existe todavía.
+
 ### Alertas de la agenda
 `alerta_minutos` es la antelación del aviso. Quien decide **cuándo suena** es el
 navegador, con el reloj del usuario: `avisosDeAgendaAction()` manda lo que trae
