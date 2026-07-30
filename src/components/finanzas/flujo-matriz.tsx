@@ -67,9 +67,22 @@ function buildCols(m: CashflowMatrix, gran: Gran): Col[] {
   });
 }
 
+// Escala de la barrita del saldo: el cero queda a la misma altura en todas las
+// columnas, así que lo que está bajo la línea es saldo negativo de verdad.
+function escalaSaldo(cols: Col[]) {
+  const arriba = Math.max(0, ...cols.map((c) => c.saldo_final));
+  const abajo = Math.max(0, ...cols.map((c) => -c.saldo_final));
+  const total = arriba + abajo;
+  return {
+    cero: total === 0 ? 100 : (arriba / total) * 100,
+    alto: (v: number) => (total === 0 ? 0 : (Math.abs(v) / total) * 100),
+  };
+}
+
 export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
   const [gran, setGran] = useState<Gran>("w");
   const cols = useMemo(() => buildCols(matrix, gran), [matrix, gran]);
+  const escala = useMemo(() => escalaSaldo(cols), [cols]);
 
   // Monto (con signo) por (semana, categoría).
   const perWeekCat = useMemo(() => {
@@ -216,6 +229,43 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                   {compact(c.saldo_final)}
                 </td>
               ))}
+            </tr>
+            {/* El saldo, en barras: de un vistazo se ve dónde cruza el cero. */}
+            <tr className="border-t border-line/50">
+              <td className={`${stickyCol} px-3 pb-2 pt-1 text-[11px] text-muted`}>Tendencia</td>
+              {cols.map((c) => {
+                const alto = escala.alto(c.saldo_final);
+                const negativo = c.saldo_final < 0;
+                return (
+                  <td
+                    key={c.key}
+                    title={c.saldo_final.toLocaleString("es-MX")}
+                    className={`px-2 pb-2 pt-1 ${
+                      c.runway ? "bg-danger/10" : c.now ? "bg-accent-soft/40" : ""
+                    }`}
+                  >
+                    <div className="relative h-10 w-full">
+                      {/* La línea del cero se repite por celda y se ve continua. */}
+                      <div
+                        className="absolute inset-x-0 border-t border-dashed border-line"
+                        style={{ top: `${escala.cero}%` }}
+                        aria-hidden
+                      />
+                      <div
+                        className={`absolute inset-x-2 rounded-[2px] ${
+                          negativo ? "bg-danger/70" : "bg-success/70"
+                        }`}
+                        style={{
+                          height: `max(2px, ${alto}%)`,
+                          ...(negativo
+                            ? { top: `${escala.cero}%` }
+                            : { bottom: `${100 - escala.cero}%` }),
+                        }}
+                      />
+                    </div>
+                  </td>
+                );
+              })}
             </tr>
           </tfoot>
         </table>
