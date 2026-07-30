@@ -296,16 +296,22 @@ export default async function Home() {
       {/* Shortcuts */}
       <section>
         <h2 className="mb-3 text-sm font-semibold text-muted">Accesos</h2>
-        <div className="grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
+        {/* Una columna por acceso: los 5 caben en la misma fila en pantalla amplia. */}
+        <div
+          className="grid grid-cols-2 gap-3 stagger sm:grid-cols-3 lg:grid-cols-5"
+        >
           {shortcuts.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               className="group flex items-center gap-2.5 rounded-xl border border-line bg-surface p-3 transition-colors hover:border-accent"
             >
-              <Icon size={18} className="text-accent" />
-              <span className="text-sm font-medium">{label}</span>
-              <ArrowRight size={14} className="ml-auto text-muted transition-transform group-hover:translate-x-0.5" />
+              <Icon size={18} className="shrink-0 text-accent" />
+              <span className="min-w-0 truncate text-sm font-medium">{label}</span>
+              <ArrowRight
+                size={14}
+                className="ml-auto shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+              />
             </Link>
           ))}
         </div>
