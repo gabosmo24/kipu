@@ -1,17 +1,5 @@
-import CaptureFab from "@/components/finanzas/capture-fab";
-import { getFinancialAccounts } from "@/lib/finanzas/queries";
-
 // La navegación de Finanzas vive en la barra lateral (grupos), no en pestañas.
-export default async function FinanzasLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const accounts = await getFinancialAccounts();
-  return (
-    <div className="w-full">
-      {children}
-      <CaptureFab accounts={accounts} />
-    </div>
-  );
+// Cada pantalla trae su propio botón de alta arriba, así que aquí no va nada.
+export default function FinanzasLayout({ children }: { children: React.ReactNode }) {
+  return <div className="w-full">{children}</div>;
 }

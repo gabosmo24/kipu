@@ -19,7 +19,7 @@ import {
   getMovements,
   getBudgetComparison,
 } from "@/lib/finanzas/queries";
-import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, finDeMes, nombreMes } from "@/lib/finanzas/dominio";
 import { getCategoriaMap } from "@/lib/finanzas/categorias";
 import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
@@ -86,7 +86,10 @@ export default async function Home() {
   const eventosHoy = eventos.filter((e) => e.fecha === hoy);
   const proximosEventos = eventos.filter((e) => e.fecha > hoy).slice(0, 4);
   const ov = accountsOverview(accounts);
-  const porPagar = agenda.items.reduce((s, i) => s + i.amount, 0);
+  // Por mes calendario, no ventana móvil: así el número sí se vacía al cerrar el mes.
+  const cierreMes = finDeMes(hoy);
+  const compromisosDelMes = agenda.items.filter((i) => i.date <= cierreMes);
+  const porPagar = compromisosDelMes.reduce((s, i) => s + i.amount, 0);
   const proximos = agenda.items.slice(0, 5);
   const recientes = movimientos.slice(0, 5);
   const saldoValues = [matrix.saldo_inicial, ...matrix.weeks.map((w) => w.saldo_final)];
@@ -198,7 +201,12 @@ export default async function Home() {
           tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
           href="/finanzas/presupuesto"
         />
-        <Kpi label="Por pagar (30d)" value={mxn(porPagar)} tone="danger" href="/finanzas/pagos" />
+        <Kpi
+          label={`Por pagar (${nombreMes(hoy)})`}
+          value={mxn(porPagar)}
+          tone="danger"
+          href="/finanzas/pagos"
+        />
       </section>
 
       {/* Proyección de saldo */}

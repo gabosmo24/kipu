@@ -9,12 +9,21 @@ export default function GrupoColapsable({
   titulo,
   cantidad,
   total,
+  tono = "positivo",
+  sangria = true,
   children,
 }: {
   id: string;
   titulo: string;
   cantidad: number;
   total?: string;
+  /** "negativo" = deuda: se muestra en rojo y con signo −. */
+  tono?: "positivo" | "negativo";
+  /**
+   * Alinea el total con los montos de las tarjetas (que viven dentro de
+   * contenedores con padding). Va en false si el grupo ya está dentro de uno.
+   */
+  sangria?: boolean;
   children: React.ReactNode;
 }) {
   const [abierto, setAbierto] = useState(true);
@@ -52,7 +61,10 @@ export default function GrupoColapsable({
       <button
         type="button"
         onClick={toggle}
-        className="mb-2 flex w-full items-center gap-2 text-left"
+        // Línea muy suave para separar un grupo del siguiente.
+        className={`mb-2 flex w-full items-center gap-2 border-b border-line/50 pb-2 text-left ${
+          sangria ? "pr-4" : ""
+        }`}
         aria-expanded={abierto}
       >
         <ChevronRight
@@ -63,7 +75,16 @@ export default function GrupoColapsable({
         <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface-2 px-1 text-[10px] font-semibold text-muted">
           {cantidad}
         </span>
-        {total && <span className="ml-auto font-mono text-xs text-muted">{total}</span>}
+        {total && (
+          <span
+            className={`ml-auto font-mono text-xs font-medium ${
+              tono === "negativo" ? "text-danger" : "text-success"
+            }`}
+          >
+            {tono === "negativo" ? "−" : "+"}
+            {total}
+          </span>
+        )}
       </button>
       {abierto && children}
     </section>

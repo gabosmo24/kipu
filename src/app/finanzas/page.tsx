@@ -15,10 +15,14 @@ import {
   money,
   KIND_LABEL,
   esActivo,
+  esDeuda,
   esCredito,
   esPrestamo,
   esBien,
   todayMx,
+  finDeMes,
+  nombreMes,
+  diaYMes,
 } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
@@ -88,7 +92,13 @@ export default async function FinanzasPage() {
     getFrentes(),
     getBudgetComparison(todayMx().slice(0, 7)),
   ]);
-  const porPagar30 = agenda.items.reduce((t, i) => t + i.amount, 0);
+  // "Por pagar" va por mes calendario: si fuera una ventana de 30 días nunca
+  // llegaría a cero, porque siempre entran compromisos nuevos por delante.
+  const hoy = todayMx();
+  const cierreMes = finDeMes(hoy);
+  const delMes = agenda.items.filter((i) => i.date <= cierreMes);
+  const porPagarMes = delMes.reduce((t, i) => t + i.amount, 0);
+  const vencidos = delMes.filter((i) => i.date < hoy).length;
   const proximos = agenda.items.slice(0, 4);
   const ov = accountsOverview(accounts);
   const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
@@ -167,10 +177,15 @@ export default async function FinanzasPage() {
             sub="Ingreso menos egresos del mes"
           />
           <Kpi
-            label="Por pagar (30d)"
-            value={fmt(porPagar30)}
+            label={`Por pagar (${nombreMes(hoy)})`}
+            value={fmt(porPagarMes)}
             tone="danger"
-            sub={`${agenda.items.length} compromiso${agenda.items.length === 1 ? "" : "s"}`}
+            sub={
+              delMes.length === 0
+                ? `Nada más este mes`
+                : `${delMes.length} compromiso${delMes.length === 1 ? "" : "s"} hasta el ${diaYMes(cierreMes)}` +
+                  (vencidos > 0 ? ` · ${vencidos} vencido${vencidos === 1 ? "" : "s"}` : "")
+            }
           />
           <Kpi
             label="Por cobrar"
@@ -277,6 +292,7 @@ export default async function FinanzasPage() {
               titulo={KIND_LABEL[g.kind]}
               cantidad={g.items.length}
               total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
+              tono={esDeuda(g.kind) ? "negativo" : "positivo"}
             >
               <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
@@ -303,6 +319,8 @@ export default async function FinanzasPage() {
                   titulo={KIND_LABEL[g.kind]}
                   cantidad={g.items.length}
                   total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
+                  tono={esDeuda(g.kind) ? "negativo" : "positivo"}
+                  sangria={false}
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {g.items.map((a) => (

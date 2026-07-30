@@ -232,6 +232,30 @@ export function addDaysIso(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Último día del mes de esa fecha, en ISO. */
+export function finDeMes(iso: string): string {
+  const [y, m] = iso.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${iso.slice(0, 7)}-${String(ultimo).padStart(2, "0")}`;
+}
+
+/** Nombre del mes en español ("julio"). */
+export function nombreMes(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("es-MX", {
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
+/** Día y mes cortos ("31 de julio"). */
+export function diaYMes(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
 /** Días completos entre dos fechas ISO (negativo si `b` es anterior). */
 export function diffDiasIso(a: string, b: string): number {
   const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);
