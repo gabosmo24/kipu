@@ -229,6 +229,28 @@ Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
   algo con valor (no solo tipos) desde `tareas.ts` en un componente de cliente
   arrastra `db.ts` → `next/headers` al bundle y **rompe el build**.
 
+### Trabajos programados y canales de envío
+Ver **`docs/cron.md`** para el detalle operativo (crontab, Windows, la nube).
+
+- `GET|POST /api/cron/<tarea>` con `Authorization: Bearer $CRON_SECRET`. Sin el
+  secreto responde 503. Está exento del guardia de sesión en `proxy.ts`: entra
+  sin cookie y se autentica con su propio secreto.
+- Es un endpoint y no un script para **reusar el código de la app** en vez de
+  mantener una copia en `.mjs` que se desincroniza.
+- Tareas en `lib/cron/tareas.ts`. Agregar una es una entrada en `TAREAS`.
+- **`comoUsuario()`** (`lib/usuario-actual.ts`) es la pieza clave: el cron no
+  tiene sesión, así que fija el usuario en un `AsyncLocalStorage` y `db.ts` lo
+  prefiere sobre la cookie. Por eso las consultas de siempre —pensadas para una
+  petición del navegador— funcionan bajo cron sin tocarles nada.
+- Cada corrida queda en `cron_corridas`. Un cron que se murió no avisa; esa
+  tabla es la única forma de notarlo.
+- Canales en `lib/notificaciones/canales.ts`: `app` (real), `push` (a medias),
+  `email` y `sms` (declarados, sin transporte). Los no configurados se registran
+  como **omitidos con motivo**, no fallan en silencio.
+- `alerta_envios` lleva una fila por (alerta, canal) con índice único: el cron
+  puede correr de más sin mandar nada dos veces. Lo `fallido` se reintenta, lo
+  `omitido` no.
+
 ## Lo que NO hace todavía
 - Cobro real de la suscripción: `/planes` cambia el plan sin pasarela.
 - Sin despliegue a producción (corre local).

@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# el ejemplo sí se versiona: es la plantilla que se copia a .env.local y ahí se
+# documentan las variables (DATABASE_URL, SESSION_SECRET, CRON_SECRET…)
+!.env.example
 
 # vercel
 .vercel

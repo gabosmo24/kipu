@@ -366,11 +366,18 @@ const CADA_MS = 60_000;
  * Registra las alertas que hoy corresponden y todavía no existen. Es
  * idempotente: la clave única deja pasar solo la primera vez.
  */
-export async function generarAlertas(usuarioId: string): Promise<void> {
-  const previa = ultimaPasada.get(usuarioId) ?? 0;
-  const ahoraMs = Date.now();
-  if (ahoraMs - previa < CADA_MS) return;
-  ultimaPasada.set(usuarioId, ahoraMs);
+export async function generarAlertas(
+  usuarioId: string,
+  opciones?: { forzar?: boolean }
+): Promise<void> {
+  // El cron pasa `forzar`: corre cada cuarto de hora, no tiene sentido que el
+  // throttle pensado para las navegaciones lo deje sin hacer nada.
+  if (!opciones?.forzar) {
+    const previa = ultimaPasada.get(usuarioId) ?? 0;
+    const ahoraMs = Date.now();
+    if (ahoraMs - previa < CADA_MS) return;
+    ultimaPasada.set(usuarioId, ahoraMs);
+  }
 
   const hoy = todayMx();
   const reglas = await getReglasActivas().catch(() => []);

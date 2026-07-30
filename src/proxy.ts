@@ -30,6 +30,11 @@ async function firmaValida(token: string): Promise<boolean> {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // El cron entra sin cookie: se autentica con su propio secreto dentro del
+  // endpoint. Si pasara por aquí, terminaría redirigido a /login.
+  if (pathname.startsWith("/api/cron/")) return NextResponse.next();
+
   const publica = pathname === "/login" || pathname === "/registro";
   const token = req.cookies.get("kipu_sesion")?.value;
   const conSesion = token ? await firmaValida(token) : false;

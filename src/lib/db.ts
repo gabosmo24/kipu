@@ -1,5 +1,6 @@
 import { Pool, types, type QueryResultRow } from "pg";
 import { getCurrentUserId } from "@/lib/session";
+import { usuarioForzado } from "@/lib/usuario-actual";
 
 // --- Parsers de tipo (importante para la lógica de finanzas portada de hermes) ---
 // pg por defecto convierte DATE -> Date JS y BIGINT -> string. La lógica de
@@ -31,7 +32,9 @@ function getPool(): Pool {
 async function setUserContext(
   q: (text: string, params?: unknown[]) => Promise<unknown>
 ): Promise<void> {
-  const uid = await getCurrentUserId();
+  // El cron corre sin cookie y fija el usuario con `comoUsuario()`; en una
+  // petición normal no hay nada forzado y manda la sesión.
+  const uid = usuarioForzado() ?? (await getCurrentUserId());
   await q("SELECT set_config('app.usuario_id', $1, false)", [uid ?? ""]);
 }
 
