@@ -314,9 +314,9 @@ export const KIND_LABEL: Record<string, string> = {
   loan: "Crédito",
 };
 
-/** Para encabezados de grupo. "Efectivo" no se pluraliza. */
+/** Para encabezados de grupo. "Débito" y "Efectivo" no se pluralizan. */
 export const KIND_LABEL_PLURAL: Record<string, string> = {
-  debit: "Débitos",
+  debit: "Débito",
   cash: "Efectivo",
   credit_card: "Tarjetas de crédito",
   credito: "Créditos",
