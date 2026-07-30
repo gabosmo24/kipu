@@ -103,6 +103,20 @@ src/
 - ✅ **Pendientes** (con pago que se refleja en finanzas), **Proyectos**,
   **Agenda** y **Calendario**.
 
+### Repeticiones de la agenda
+Una fila de `agenda_eventos` guarda **la regla**, no cada ocurrencia.
+`src/lib/agenda-repetir.ts` la expande a fechas concretas de un rango (puro, en
+UTC sobre ISO; sin BD). Todas las lecturas de `src/lib/agenda.ts` devuelven ya
+expandido: `fecha` es el día de **esa** ocurrencia y `fecha_inicio` el arranque
+de la serie — al editar se manda `fecha_inicio`, si no la serie se recorre.
+- El calendario expande todo el rango que muestra; las vistas de “próximos”
+  llegan a 90 días y, de lo que quede más allá, agregan la siguiente ocurrencia.
+- `repetir_hasta` = fin de la serie (NULL = sin fin). `repetir_excepciones` =
+  días que el usuario quitó uno por uno (`omitirOcurrenciaAction`).
+- Un día 31 (o un 29 de febrero) **se salta** los meses que no llegan a ese día
+  en vez de recorrerse a otra fecha.
+- Las listas llevan `key={`${e.id}-${e.fecha}`}`: el id ya no es único.
+
 ### Bienes (casa, auto, terreno)
 `kind = 'bien'`: vale dinero y **suma al patrimonio**, pero no es dinero
 disponible. No tiene movimientos, no entra en traspasos ni en pagos; su valor se

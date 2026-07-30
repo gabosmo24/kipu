@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { Bell, Clock, MapPin, Pencil, Repeat, Trash2 } from "lucide-react";
 import type { AgendaEvento } from "@/lib/agenda";
-import { borrarEventoAction } from "@/app/agenda/actions";
+import { diaYMes } from "@/lib/finanzas/dominio";
+import { borrarEventoAction, omitirOcurrenciaAction } from "@/app/agenda/actions";
 import {
   estiloPunto,
   etiquetaAlerta,
@@ -27,11 +28,33 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
         ? `${evento.hora}–${evento.hora_fin}`
         : evento.hora
       : null;
+  const seRepite = evento.repetir_tipo !== "no";
   const repeticion = etiquetaRepeticion(
     evento.repetir_tipo,
     evento.repetir_cada,
-    evento.repetir_dias
+    evento.repetir_dias,
+    evento.repetir_hasta
   );
+
+  // En una serie hay dos formas de borrar: este día o todos.
+  function pedirBorrar() {
+    confirmar({
+      titulo: seRepite ? "Borrar repetición" : undefined,
+      mensaje: seRepite
+        ? `“${evento.titulo}” se repite. ¿Quitas solo el ${diaYMes(evento.fecha)} o toda la serie?`
+        : `¿Borrar "${evento.titulo}" de tu agenda?`,
+      peligro: true,
+      confirmLabel: seRepite ? "Toda la serie" : "Borrar",
+      alterno: seRepite
+        ? {
+            label: `Solo el ${diaYMes(evento.fecha)}`,
+            onClick: () =>
+              startTransition(() => omitirOcurrenciaAction(evento.id, evento.fecha)),
+          }
+        : undefined,
+      onConfirm: () => startTransition(() => borrarEventoAction(evento.id)),
+    });
+  }
 
   return (
     <li
@@ -98,14 +121,7 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       </button>
       <button
         type="button"
-        onClick={() =>
-          confirmar({
-            mensaje: `¿Borrar "${evento.titulo}" de tu agenda?`,
-            peligro: true,
-            confirmLabel: "Borrar",
-            onConfirm: () => startTransition(() => borrarEventoAction(evento.id)),
-          })
-        }
+        onClick={pedirBorrar}
         className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar"
       >
@@ -115,7 +131,13 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       <Modal
         open={editar}
         onClose={() => setEditar(false)}
-        title={esRecordatorio ? "Editar recordatorio" : "Editar evento"}
+        title={
+          seRepite
+            ? "Editar la serie"
+            : esRecordatorio
+              ? "Editar recordatorio"
+              : "Editar evento"
+        }
         icon="editar"
         wide
       >

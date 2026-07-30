@@ -57,6 +57,9 @@ export async function guardarAgendaAction(
     .map((d) => Math.trunc(Number(d)))
     .filter((d) => d >= 0 && d <= 6);
   const repetirDias = repetirTipo === "semanal" && dias.length > 0 ? dias : null;
+  const hastaRaw = String(fd.get("repetir_hasta") ?? "").trim();
+  const repetirHasta =
+    repetirTipo !== "no" && /^\d{4}-\d{2}-\d{2}$/.test(hastaRaw) ? hastaRaw : null;
 
   const errors: string[] = [];
   if (!titulo) errors.push("Título requerido");
@@ -66,6 +69,8 @@ export async function guardarAgendaAction(
     errors.push("La hora de fin debe ir después de la de inicio");
   if (repetirTipo === "semanal" && !repetirDias)
     errors.push("Elige al menos un día de la semana");
+  if (repetirHasta && repetirHasta < fecha)
+    errors.push("La repetición no puede terminar antes de empezar");
   if (errors.length) return { ok: false, errors };
 
   const valores = [
@@ -81,26 +86,33 @@ export async function guardarAgendaAction(
     repetirTipo,
     repetirCada,
     repetirDias,
+    repetirHasta,
     notas,
     proyectoId,
   ];
 
   try {
     if (editId) {
+      // Al dejar de repetirse se limpian las excepciones: ya no hay serie de la
+      // cual saltarse días.
       await query(
         `UPDATE agenda_eventos
             SET titulo=$1, tipo=$2, color=$3, fecha=$4, hora=$5, hora_fin=$6,
                 todo_el_dia=$7, lugar=$8, alerta_minutos=$9, repetir_tipo=$10,
-                repetir_cada=$11, repetir_dias=$12, notas=$13, proyecto_id=$14
-          WHERE id=$15`,
+                repetir_cada=$11, repetir_dias=$12, repetir_hasta=$13, notas=$14,
+                proyecto_id=$15,
+                repetir_excepciones = CASE WHEN $10 = 'no' THEN NULL
+                                           ELSE repetir_excepciones END
+          WHERE id=$16`,
         [...valores, Number(editId)]
       );
     } else {
       await query(
         `INSERT INTO agenda_eventos
            (titulo, tipo, color, fecha, hora, hora_fin, todo_el_dia, lugar,
-            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, notas, proyecto_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+            alerta_minutos, repetir_tipo, repetir_cada, repetir_dias, repetir_hasta,
+            notas, proyecto_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
         valores
       );
     }
@@ -114,5 +126,22 @@ export async function guardarAgendaAction(
 
 export async function borrarEventoAction(id: number) {
   await query(`DELETE FROM agenda_eventos WHERE id = $1`, [id]);
+  revalidar();
+}
+
+/**
+ * Quita un solo día de una serie sin tocar el resto: se guarda como excepción
+ * y esa fecha deja de expandirse.
+ */
+export async function omitirOcurrenciaAction(id: number, fecha: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return;
+  await query(
+    `UPDATE agenda_eventos
+        SET repetir_excepciones =
+              (SELECT ARRAY(SELECT DISTINCT unnest(
+                 COALESCE(repetir_excepciones, '{}') || $2::date)))
+      WHERE id = $1 AND repetir_tipo <> 'no'`,
+    [id, fecha]
+  );
   revalidar();
 }

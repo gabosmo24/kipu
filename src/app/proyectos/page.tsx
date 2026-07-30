@@ -105,7 +105,7 @@ export default async function ProyectosPage() {
                   ) : (
                     <ul className="flex flex-col gap-1">
                       {(agendaPorProyecto.get(p.id) ?? []).slice(0, 3).map((e) => (
-                        <li key={e.id} className="flex items-center gap-2 text-xs">
+                        <li key={`${e.id}-${e.fecha}`} className="flex items-center gap-2 text-xs">
                           <span
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ background: e.color.startsWith("#") ? e.color : undefined }}

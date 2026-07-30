@@ -122,7 +122,7 @@ export default async function Home() {
           ) : (
             <ul className="flex flex-col gap-2">
               {eventosHoy.map((e) => (
-                <li key={e.id} className="flex items-center gap-2 text-sm">
+                <li key={`${e.id}-${e.fecha}`} className="flex items-center gap-2 text-sm">
                   <Clock size={14} className="shrink-0 text-accent" />
                   {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
                   <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
@@ -151,7 +151,7 @@ export default async function Home() {
           ) : (
             <ul className="flex flex-col gap-2">
               {proximosEventos.map((e) => (
-                <li key={e.id} className="flex items-center gap-2 text-sm">
+                <li key={`${e.id}-${e.fecha}`} className="flex items-center gap-2 text-sm">
                   <span className="w-14 shrink-0 text-xs text-muted">{fechaCorta(e.fecha, hoy)}</span>
                   <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
                   {e.hora && (

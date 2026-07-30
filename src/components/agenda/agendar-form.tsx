@@ -26,6 +26,13 @@ const labelCls = "mb-1 block text-xs font-medium text-muted";
 // Alertas fijas + "Personalizada"; el valor viaja en minutos.
 const PERSONALIZADA = "custom";
 
+/** Fin por defecto al poner fecha límite a una repetición. */
+function enUnAnio(): string {
+  const d = new Date(`${todayMx()}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export default function AgendarForm({
   evento,
   tipoInicial = "evento",
@@ -53,6 +60,7 @@ export default function AgendarForm({
   const esPropio = ES_HEX.test(color);
   const [repetir, setRepetir] = useState<RepetirTipo>(evento?.repetir_tipo ?? "no");
   const [dias, setDias] = useState<number[]>(evento?.repetir_dias ?? []);
+  const [hasta, setHasta] = useState(evento?.repetir_hasta ?? "");
   const alertaInicial = evento?.alerta_minutos ?? null;
   const esFija = ALERTAS.some((a) => a.minutos === alertaInicial);
   const [alerta, setAlerta] = useState<string>(
@@ -184,12 +192,13 @@ export default function AgendarForm({
         </div>
 
         <div className={todoElDia ? "col-span-2" : ""}>
-          <label className={labelCls}>Fecha</label>
+          <label className={labelCls}>{editar && repetir !== "no" ? "Empieza" : "Fecha"}</label>
+          {/* En una serie se edita el arranque, no el día que se abrió. */}
           <input
             name="fecha"
             type="date"
             required
-            defaultValue={evento?.fecha ?? fechaInicial ?? todayMx()}
+            defaultValue={evento?.fecha_inicio ?? fechaInicial ?? todayMx()}
             className={inputCls}
           />
         </div>
@@ -347,6 +356,31 @@ export default function AgendarForm({
                   {d.corto}
                 </label>
               ))}
+            </div>
+          </div>
+        )}
+
+        {repetir !== "no" && (
+          <div className="col-span-2 -mt-1">
+            <label className={labelCls}>Termina</label>
+            <div className="flex gap-2">
+              <select
+                value={hasta ? "fecha" : "nunca"}
+                onChange={(e) => setHasta(e.target.value === "fecha" ? enUnAnio() : "")}
+                className={inputCls}
+              >
+                <option value="nunca">Nunca</option>
+                <option value="fecha">En una fecha</option>
+              </select>
+              {hasta && (
+                <input
+                  name="repetir_hasta"
+                  type="date"
+                  value={hasta}
+                  onChange={(e) => setHasta(e.target.value)}
+                  className={inputCls}
+                />
+              )}
             </div>
           </div>
         )}

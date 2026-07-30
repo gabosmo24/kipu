@@ -15,6 +15,8 @@ type Opts = {
   confirmLabel?: string;
   peligro?: boolean;
   onConfirm: () => void;
+  /** Segunda salida, para cuando no es solo sí/no (ej. "solo este día"). */
+  alterno?: { label: string; onClick: () => void };
 };
 
 const Ctx = createContext<(o: Opts) => void>(() => {});
@@ -63,6 +65,18 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               >
                 Cancelar
               </button>
+              {opts.alterno && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    opts.alterno?.onClick();
+                    cerrar();
+                  }}
+                  className="rounded-app border border-line px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-2"
+                >
+                  {opts.alterno.label}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

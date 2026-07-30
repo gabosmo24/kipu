@@ -53,7 +53,7 @@ export default async function AgendaPage() {
               </h2>
               <ul className="flex flex-col gap-2">
                 {g.items.map((e) => (
-                  <EventoItem key={e.id} evento={e} />
+                  <EventoItem key={`${e.id}-${e.fecha}`} evento={e} />
                 ))}
               </ul>
             </section>

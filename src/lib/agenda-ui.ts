@@ -89,15 +89,27 @@ const NOMBRE_DIA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 export function etiquetaRepeticion(
   tipo: RepetirTipo,
   cada: number,
-  dias: number[] | null
+  dias: number[] | null,
+  hasta?: string | null
 ): string {
   if (tipo === "no") return "";
   const n = Math.max(1, cada);
-  if (tipo === "diario") return n === 1 ? "Cada día" : `Cada ${n} días`;
+  const fin = hasta ? `, hasta el ${diaMesCorto(hasta)}` : "";
+  if (tipo === "diario") return (n === 1 ? "Cada día" : `Cada ${n} días`) + fin;
   if (tipo === "semanal") {
     const cuales = dias && dias.length > 0 ? ` (${dias.map((d) => NOMBRE_DIA[d]).join(", ")})` : "";
-    return (n === 1 ? "Cada semana" : `Cada ${n} semanas`) + cuales;
+    return (n === 1 ? "Cada semana" : `Cada ${n} semanas`) + cuales + fin;
   }
-  if (tipo === "mensual") return n === 1 ? "Cada mes" : `Cada ${n} meses`;
-  return n === 1 ? "Cada año" : `Cada ${n} años`;
+  if (tipo === "mensual") return (n === 1 ? "Cada mes" : `Cada ${n} meses`) + fin;
+  return (n === 1 ? "Cada año" : `Cada ${n} años`) + fin;
+}
+
+/** "5 de ago de 2027" — se lee en una línea junto a la repetición. */
+function diaMesCorto(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
