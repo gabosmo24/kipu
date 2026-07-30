@@ -15,6 +15,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import PronosticoForm from "./pronostico-form";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: ForecastState = { ok: false, errors: [] };
 const inputCls =
@@ -217,10 +218,8 @@ export default function PronosticoItem({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>Monto real</label>
-              <input
+              <CampoMonto
                 name="amount"
-                type="number"
-                step="0.01"
                 defaultValue={forecast.forecast_amount.toFixed(2)}
                 className={inputCls}
               />

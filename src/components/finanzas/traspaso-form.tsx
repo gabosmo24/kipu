@@ -6,6 +6,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { transferAction, type TransferState } from "@/app/finanzas/actions";
 import { todayMx, esActivo } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: TransferState = { ok: false, errors: [] };
 const inputCls =
@@ -64,7 +65,7 @@ export default function TraspasoForm({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className={labelCls}>Monto</label>
-            <input name="amount" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+            <CampoMonto name="amount" className={inputCls} />
           </div>
           <div>
             <label className={labelCls}>Fecha</label>

@@ -13,6 +13,7 @@ import {
 import Modal, { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TarjetaOpcion } from "./msi-form";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: MsiEditState = { ok: false, errors: [] };
 const inputCls =
@@ -71,12 +72,10 @@ function Form({
         </div>
         <div>
           <label className={labelCls}>Total de la compra</label>
-          <input
+          <CampoMonto
             name="amount"
-            type="number"
-            step="0.01"
             value={total}
-            onChange={(e) => setTotal(e.target.value)}
+            onValueChange={setTotal}
             className={inputCls}
           />
         </div>

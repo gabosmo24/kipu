@@ -6,6 +6,7 @@ import { createAccountAction } from "@/app/finanzas/actions";
 import { KIND_LABEL, MONEDAS } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const KINDS = ["debit", "cash", "credit_card", "loan", "investment"] as const;
 
@@ -83,20 +84,14 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
           <label className={labelCls}>
             {isCard || isLoan ? "Saldo / deuda actual (MXN)" : "Saldo actual (MXN)"}
           </label>
-          <input
-            name="saldo"
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            className={inputCls}
-          />
+          <CampoMonto name="saldo" className={inputCls} />
         </div>
 
         {isCard && (
           <>
             <div className="col-span-2">
               <label className={labelCls}>Límite de crédito (MXN)</label>
-              <input name="credit_limit" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+              <CampoMonto name="credit_limit" className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>Día de corte</label>

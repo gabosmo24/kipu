@@ -8,6 +8,7 @@ import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 const inputCls =
@@ -66,13 +67,11 @@ export default function CobrarForm({
         </div>
         <div>
           <label className={labelCls}>{editar ? "Restante" : "Monto"}</label>
-        <input
+        <CampoMonto
           name="amount"
-          type="number"
-          step="0.01"
           placeholder={editar ? "Restante (MXN)" : "Monto (MXN)"}
           value={monto}
-          onChange={(e) => setMonto(e.target.value)}
+          onValueChange={setMonto}
           className={inputCls}
         />
         </div>

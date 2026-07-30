@@ -6,6 +6,7 @@ import { GOAL_TYPE_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import { useCategorias } from "./categorias-context";
 import type { FinancialAccount, GoalProgress } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: GoalState = { ok: false, errors: [] };
 const inputCls =
@@ -67,12 +68,9 @@ export default function ObjetivoForm({
         </div>
         <div>
           <label className={labelCls}>{isDebt ? "Meta (opcional)" : "Monto objetivo"}</label>
-          <input
+          <CampoMonto
             name="target"
-            type="number"
-            step="0.01"
             defaultValue={goal && goal.target > 0 ? goal.target.toFixed(2) : ""}
-            placeholder="0.00"
             className={inputCls}
           />
         </div>

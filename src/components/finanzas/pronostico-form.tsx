@@ -7,6 +7,7 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { createForecastAction, type ForecastState } from "@/app/finanzas/pronosticos/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
 import type { Forecast } from "@/lib/finanzas/types";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: ForecastState = { ok: false, errors: [] };
 const inputCls =
@@ -79,12 +80,9 @@ export default function PronosticoForm({
         </div>
         <div>
           <label className={labelCls}>Monto estimado</label>
-          <input
+          <CampoMonto
             name="amount"
-            type="number"
-            step="0.01"
             defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
-            placeholder="0.00"
             className={inputCls}
           />
         </div>

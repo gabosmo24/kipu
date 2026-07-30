@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { payAction, type PayState } from "@/app/finanzas/pagos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: PayState = { ok: false, errors: [] };
 
@@ -69,12 +70,9 @@ export default function PagoButton({
         </div>
         <div>
           <label className={labelCls}>Cantidad</label>
-          <input
+          <CampoMonto
             name="amount"
-            type="number"
-            step="0.01"
             defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}
-            placeholder="0.00"
             className={campoCls}
           />
         </div>

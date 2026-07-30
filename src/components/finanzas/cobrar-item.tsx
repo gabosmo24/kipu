@@ -14,6 +14,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 const campoCls =
@@ -196,10 +197,8 @@ export default function CobrarItem({
             </div>
             <div>
               <label className={labelCls}>Cantidad</label>
-              <input
+              <CampoMonto
                 name="amount"
-                type="number"
-                step="0.01"
                 max={receivable.amount}
                 defaultValue={(mensualidad ?? receivable.amount).toFixed(2)}
                 className={campoCls}

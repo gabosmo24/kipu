@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { saveMsiPlanAction, type MsiState } from "@/app/finanzas/cuenta/actions";
 import { useModalClose } from "@/components/ui/modal";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: MsiState = { ok: false, errors: [] };
 const inputCls =
@@ -63,7 +64,7 @@ export default function MsiForm({
         </div>
         <div>
           <label className={labelCls}>Total (MXN)</label>
-          <input name="amount" type="number" step="0.01" className={inputCls} />
+          <CampoMonto name="amount" className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Plazo (meses)</label>

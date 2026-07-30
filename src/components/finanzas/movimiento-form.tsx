@@ -13,6 +13,7 @@ import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 const inputCls =
@@ -119,14 +120,12 @@ export default function MovimientoForm({
         </div>
         <div>
           <label className={labelCls}>Monto</label>
-        <input
+        <CampoMonto
           name="amount"
-          type="number"
-          step="0.01"
           max={cobro ? cobro.amount : undefined}
           placeholder="Monto (MXN)"
           value={monto}
-          onChange={(e) => setMonto(e.target.value)}
+          onValueChange={setMonto}
           className={inputCls}
         />
         </div>

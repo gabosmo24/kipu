@@ -5,6 +5,7 @@ import { useModalClose } from "@/components/ui/modal";
 import { useActionState, useEffect, useRef } from "react";
 import { saveIncomeAction, type IngresoState } from "@/app/finanzas/ingresos/actions";
 import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: IngresoState = { ok: false, errors: [] };
 const inputCls =
@@ -33,7 +34,7 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
         </div>
         <div>
           <label className={labelCls}>Monto mensual</label>
-          <input name="amount_monthly" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+          <CampoMonto name="amount_monthly" className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Tipo</label>

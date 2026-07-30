@@ -13,6 +13,7 @@ import type { SpendClass } from "@/lib/finanzas/types";
 import { useCategorias } from "./categorias-context";
 import { useConfirm } from "@/components/ui/confirm";
 import AgregarCategoria from "./agregar-categoria";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: BudgetState = { ok: false, updated: 0, errors: [] };
 const CLASSES: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
@@ -142,10 +143,8 @@ export default function PresupuestoForm({
                       </select>
                       <div className="flex items-center gap-1">
                         <span className="text-sm text-muted">$</span>
-                        <input
+                        <CampoMonto
                           name={`budget_${c.key}`}
-                          type="number"
-                          step="0.01"
                           defaultValue={pf && pf.monthly > 0 ? pf.monthly.toFixed(2) : ""}
                           placeholder="0"
                           className="w-28 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"

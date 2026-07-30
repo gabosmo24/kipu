@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveCardTxnAction, type CardTxnState } from "@/app/finanzas/cuenta/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: CardTxnState = { ok: false, errors: [] };
 const inputCls =
@@ -42,7 +43,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
         </div>
         <div>
           <label className={labelCls}>Monto</label>
-          <input name="amount" type="number" step="0.01" placeholder="0.00" className={inputCls} />
+          <CampoMonto name="amount" className={inputCls} />
         </div>
         <div>
           <label className={labelCls}>Fecha</label>

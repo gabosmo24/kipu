@@ -5,6 +5,7 @@ import { Wallet, CreditCard } from "lucide-react";
 import { pagarTareaAction, type PagoTareaState } from "@/app/pendientes/actions";
 import { todayMx, money, KIND_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: PagoTareaState = { ok: false, errors: [] };
 const inputCls =
@@ -80,10 +81,8 @@ export default function PagarTareaModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-muted">Monto</label>
-              <input
+              <CampoMonto
                 name="monto"
-                type="number"
-                step="0.01"
                 required
                 defaultValue={monto != null ? monto.toFixed(2) : ""}
                 className={inputCls}

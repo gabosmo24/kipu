@@ -7,6 +7,7 @@ import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: CuentaState = { ok: false, errors: [] };
 const inputCls =
@@ -67,10 +68,8 @@ export default function EditarCuentaForm({
           <>
             <div className="col-span-2">
               <label className={labelCls}>Línea de crédito</label>
-              <input
+              <CampoMonto
                 name="credit_limit"
-                type="number"
-                step="0.01"
                 defaultValue={account.credit_limit != null ? account.credit_limit.toFixed(2) : ""}
                 className={inputCls}
               />
@@ -101,10 +100,8 @@ export default function EditarCuentaForm({
             </div>
             <div>
               <label className={labelCls}>Monto a pagar</label>
-              <input
+              <CampoMonto
                 name="next_due_amount"
-                type="number"
-                step="0.01"
                 defaultValue={account.next_due_amount != null ? account.next_due_amount.toFixed(2) : ""}
                 className={inputCls}
               />

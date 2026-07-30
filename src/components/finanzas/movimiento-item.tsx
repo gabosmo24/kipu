@@ -12,6 +12,7 @@ import {
 } from "@/app/finanzas/actions";
 import { esActivo } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
@@ -106,10 +107,8 @@ export default function MovimientoItem({
             </div>
             <div>
               <label className={labelCls}>Cantidad</label>
-              <input
+              <CampoMonto
                 name="amount"
-                type="number"
-                step="0.01"
                 defaultValue={(mov.amount ?? 0).toFixed(2)}
                 className={inputCls}
               />
@@ -163,7 +162,7 @@ export default function MovimientoItem({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <input name="name" defaultValue={mov.name} required className={`${inputCls} col-span-2`} />
-            <input name="amount" type="number" step="0.01" defaultValue={(mov.amount ?? 0).toFixed(2)} className={inputCls} />
+            <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={inputCls} />
             <input name="event_date" type="date" defaultValue={mov.event_date} className={inputCls} />
             <select name="account_id" defaultValue={mov.account_id ?? ""} className={inputCls}>
               <option value="">Sin cuenta</option>

@@ -10,6 +10,7 @@ import {
 import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
 import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: RecurringState = { ok: false, errors: [] };
 const inputCls =
@@ -102,12 +103,9 @@ export default function RecurrenteForm({
         </div>
         <div>
           <label className={labelCls}>Monto</label>
-          <input
+          <CampoMonto
             name="amount"
-            type="number"
-            step="0.01"
             defaultValue={item ? item.amount.toFixed(2) : ""}
-            placeholder="0.00"
             className={inputCls}
           />
         </div>

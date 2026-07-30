@@ -11,6 +11,7 @@ import {
   type TareaState,
 } from "@/app/pendientes/actions";
 import type { Proyecto, Tarea } from "@/lib/tareas";
+import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: TareaState = { ok: false, errors: [] };
 const inputCls =
@@ -114,10 +115,8 @@ export default function TareaForm({
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Monto (MXN)</label>
-                <input
+                <CampoMonto
                   name="monto"
-                  type="number"
-                  step="0.01"
                   defaultValue={tarea?.monto != null ? tarea.monto.toFixed(2) : ""}
                   className={inputCls}
                 />
