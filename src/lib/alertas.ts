@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import { todayMx } from "@/lib/finanzas/dominio";
+import { todayMx, mxn } from "@/lib/finanzas/dominio";
 import { getEventosEnRango } from "@/lib/agenda";
 import { HORA_SIN_HORA } from "@/lib/agenda-ui";
 import { getPaymentsAgenda, getFinancialAccounts } from "@/lib/finanzas/queries";
@@ -43,6 +43,8 @@ type Nueva = {
   ocurre_en: string;
   /** Si además del aviso en Kipu se manda notificación del sistema. */
   push: boolean;
+  /** Regla que hay que apagar si esta alerta llega a insertarse. */
+  apagarRegla?: number;
 };
 
 /** Ahora mismo, en reloj de pared de México ("YYYY-MM-DD HH:MM"). */
@@ -205,10 +207,12 @@ async function deReglas(hoy: string, reglas: ReglaAlerta[]): Promise<Nueva[]> {
     reglas.find((r) => r.clase === clase && r.objetivo_id === objetivo) ??
     reglas.find((r) => r.clase === clase && r.objetivo_id === null);
 
-  const necesitaTarjetas = reglas.some((r) => r.clase.startsWith("tarjeta_"));
+  const necesitaCuentas = reglas.some(
+    (r) => r.clase.startsWith("tarjeta_") || r.clase === "credito_pago"
+  );
   const [agenda, tarjetas, cobros] = await Promise.all([
     para("pago_proximo") ? getPaymentsAgenda(60) : null,
-    necesitaTarjetas ? getFinancialAccounts() : null,
+    necesitaCuentas ? getFinancialAccounts() : null,
     para("cobro_proximo")
       ? query<{ id: string; debtor_name: string | null; concept: string | null; due_date: string }>(
           `SELECT id, debtor_name, concept, due_date FROM receivables
@@ -303,19 +307,51 @@ async function deReglas(hoy: string, reglas: ReglaAlerta[]): Promise<Nueva[]> {
       const pct = Math.round((t.balance / t.credit_limit) * 100);
       const umbral = rUso.umbral_pct ?? 80;
       if (pct >= umbral) {
-        // La clave lleva el mes: si sigue arriba del umbral, vuelve a avisar al
-        // mes siguiente, no todos los días.
+        // Avisa una sola vez: al insertarse, la regla se apaga sola y el
+        // usuario la vuelve a prender cuando quiera. La fecha en la clave
+        // evita chocar si la reactiva otro día y sigue arriba del umbral.
         salida.push({
-          clave: `tarjeta_uso:${t.id}:${umbral}:${hoy.slice(0, 7)}`,
+          clave: `tarjeta_uso:${t.id}:${umbral}:${hoy}`,
           tipo: "pago",
           titulo: `${t.name} va en ${pct}% de su línea`,
           detalle: `Pasaste el ${umbral}% que pediste vigilar`,
           url: `/finanzas/cuenta/${t.id}`,
           ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
           push: rUso.push,
+          apagarRegla: rUso.id,
         });
       }
     }
+  }
+
+  // Créditos y préstamos: la mensualidad. Se usa la fecha que ya trae la cuenta
+  // y, si no hay, el día de pago del mes.
+  for (const cta of tarjetas?.filter((a) => a.kind === "credito" || a.kind === "prestamo") ?? []) {
+    const r = para("credito_pago", cta.id);
+    if (!r) continue;
+    const fecha =
+      cta.next_due_date && cta.next_due_date >= hoy
+        ? cta.next_due_date
+        : cta.due_day
+          ? proximoDiaDelMes(hoy, cta.due_day)
+          : null;
+    if (!fecha) continue;
+    const faltan = diasEntre(hoy, fecha);
+    if (faltan < 0 || faltan > r.dias_antes) continue;
+    salida.push({
+      clave: `credito_pago:${cta.id}:${fecha}`,
+      tipo: "pago",
+      titulo: `Mensualidad de ${cta.name}`,
+      detalle: [
+        cta.next_due_amount ? mxn(cta.next_due_amount) : null,
+        faltan === 0 ? "Vence hoy" : `Vence en ${faltan} día(s)`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      url: `/finanzas/cuenta/${cta.id}`,
+      ocurre_en: `${hoy} ${HORA_SIN_HORA}`,
+      push: r.push,
+    });
   }
 
   return salida;
@@ -349,13 +385,14 @@ export async function generarAlertas(usuarioId: string): Promise<void> {
   if (nuevas.length === 0) return;
 
   // Un solo INSERT con todas: las repetidas las descarta la clave única.
-  await query(
+  const insertadas = await query<{ clave: string }>(
     `INSERT INTO alertas (clave, tipo, titulo, detalle, url, ocurre_en, push)
      SELECT clave, tipo, titulo, detalle, url,
             ocurre::timestamp AT TIME ZONE 'America/Mexico_City', push
        FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[])
               AS t(clave, tipo, titulo, detalle, url, ocurre, push)
-     ON CONFLICT DO NOTHING`,
+     ON CONFLICT DO NOTHING
+     RETURNING clave`,
     [
       nuevas.map((n) => n.clave),
       nuevas.map((n) => n.tipo),
@@ -366,6 +403,15 @@ export async function generarAlertas(usuarioId: string): Promise<void> {
       nuevas.map((n) => n.push),
     ]
   );
+
+  // Solo se apaga la regla si su alerta realmente entró (no era repetida).
+  const entraron = new Set(insertadas.map((f) => f.clave));
+  const apagar = nuevas
+    .filter((n) => n.apagarRegla && entraron.has(n.clave))
+    .map((n) => n.apagarRegla as number);
+  if (apagar.length > 0) {
+    await query(`UPDATE alerta_reglas SET activa = false WHERE id = ANY($1::bigint[])`, [apagar]);
+  }
 }
 
 /** Cuántas alertas sin leer tiene el usuario (para el badge). */

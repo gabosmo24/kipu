@@ -27,9 +27,16 @@ export const CLASES_REGLA = [
     porFecha: true,
   },
   {
+    clase: "credito_pago",
+    label: "Mensualidad",
+    detalle: "Avisar antes de la fecha de pago del crédito.",
+    porFecha: true,
+  },
+  {
     clase: "tarjeta_uso",
     label: "Uso de la línea",
-    detalle: "Avisar cuando la deuda pase de cierto porcentaje del límite.",
+    detalle:
+      "Avisar al pasar cierto porcentaje del límite. Avisa una vez y se apaga: la vuelves a prender cuando quieras.",
     porFecha: false,
   },
 ] as const;
@@ -40,6 +47,9 @@ export const ES_CLASE = new Set<string>(CLASES_REGLA.map((c) => c.clase));
 
 /** Las que se configuran desde la ficha de una tarjeta. */
 export const CLASES_TARJETA: ClaseRegla[] = ["tarjeta_pago", "tarjeta_corte", "tarjeta_uso"];
+
+/** Las de un crédito o un préstamo: solo la fecha de pago. */
+export const CLASES_CREDITO: ClaseRegla[] = ["credito_pago"];
 
 export type ReglaAlerta = {
   id: number;
@@ -60,7 +70,7 @@ export function resumenRegla(r: ReglaAlerta): string {
   if (!r.activa) return "Desactivada";
   const canal = r.push ? "en Kipu y como notificación" : "solo en Kipu";
   if (r.clase === "tarjeta_uso") {
-    return `Al pasar del ${r.umbral_pct ?? 80}% de la línea · ${canal}`;
+    return `Al pasar del ${r.umbral_pct ?? 80}% de la línea, una vez · ${canal}`;
   }
   const dias =
     r.dias_antes === 0 ? "El mismo día" : r.dias_antes === 1 ? "1 día antes" : `${r.dias_antes} días antes`;

@@ -26,9 +26,7 @@ await c.query(`
   CREATE TABLE IF NOT EXISTS alerta_reglas (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     usuario_id  UUID NOT NULL DEFAULT ${UID_DEFAULT},
-    clase       TEXT NOT NULL CHECK (clase IN (
-                  'pago_proximo', 'cobro_proximo',
-                  'tarjeta_uso', 'tarjeta_pago', 'tarjeta_corte')),
+    clase       TEXT NOT NULL,
     -- A qué aplica. NULL = a todo lo de esa clase (ej. todas las tarjetas).
     objetivo_id TEXT,
     -- Anticipación en días para las reglas de fecha.
@@ -41,6 +39,16 @@ await c.query(`
     creada_en   TIMESTAMPTZ NOT NULL DEFAULT now()
   )
 `);
+
+// El catálogo de clases se recrea cada vez, para poder agregar una nueva sin
+// escribir otra migración.
+await c.query(`ALTER TABLE alerta_reglas DROP CONSTRAINT IF EXISTS alerta_reglas_clase_check`);
+await c.query(
+  `ALTER TABLE alerta_reglas ADD CONSTRAINT alerta_reglas_clase_check
+     CHECK (clase IN ('pago_proximo', 'cobro_proximo',
+                      'tarjeta_uso', 'tarjeta_pago', 'tarjeta_corte',
+                      'credito_pago'))`
+);
 
 // Una regla por clase y objetivo: configurar es editar, no acumular.
 await c.query(

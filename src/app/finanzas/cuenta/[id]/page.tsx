@@ -36,7 +36,7 @@ import MsiForm from "@/components/finanzas/msi-form";
 import BotonModal from "@/components/ui/boton-modal";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
-import { CLASES_TARJETA } from "@/lib/alerta-reglas";
+import { CLASES_TARJETA, CLASES_CREDITO } from "@/lib/alerta-reglas";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 
@@ -61,8 +61,13 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
   const isCard = account.kind === "credit_card";
   const isDebt = esDeuda(account.kind);
-  // Reglas propias de esta tarjeta: corte, fecha de pago y uso de la línea.
-  const reglasAlerta = isCard ? await getReglas(CLASES_TARJETA, account.id) : [];
+  // Reglas propias de esta cuenta: la tarjeta trae tres, el crédito una.
+  const esCreditoOPrestamo = esCredito(account.kind) || esPrestamo(account.kind);
+  const reglasAlerta = isCard
+    ? await getReglas(CLASES_TARJETA, account.id)
+    : esCreditoOPrestamo
+      ? await getReglas(CLASES_CREDITO, account.id)
+      : [];
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
 
   // Desglose del saldo de la tarjeta: lo que resta de MSI vive en su propia
@@ -188,7 +193,25 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
           </div>
         )}
         {(esCredito(account.kind) || esPrestamo(account.kind)) && (
-          <CreditoAcciones cuenta={account} />
+          <>
+            <CreditoAcciones cuenta={account} />
+            <div className="mt-3">
+              <BotonModal
+                label="Alertas"
+                title={`Avisos de ${account.name}`}
+                icon="recordatorio"
+                variant="outline"
+                size="sm"
+              >
+                <ReglasForm
+                  clases={CLASES_CREDITO}
+                  objetivoId={account.id}
+                  reglas={reglasAlerta}
+                  nota="Solo para este crédito."
+                />
+              </BotonModal>
+            </div>
+          </>
         )}
       </div>
 

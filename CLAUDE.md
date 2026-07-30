@@ -139,15 +139,18 @@ y recordatorio, con su antelación), **pagos** (agenda de pagos vencida o de hoy
 
 **Reglas configurables** (`alerta_reglas`, catálogo puro en `lib/alerta-reglas.ts`):
 el usuario decide de qué quiere que se le avise y con cuánta anticipación.
-Clases: `pago_proximo`, `cobro_proximo`, `tarjeta_pago`, `tarjeta_corte` y
-`tarjeta_uso` (umbral en % de la línea). Se configuran con el botón **Alertas**
-de Agenda de pagos, Por cobrar y la ficha de cada tarjeta.
+Clases: `pago_proximo`, `cobro_proximo`, `tarjeta_pago`, `tarjeta_corte`,
+`tarjeta_uso` (umbral en % de la línea) y `credito_pago` (mensualidad). Se
+configuran con el botón **Alertas** de Agenda de pagos, Por cobrar y la ficha de
+cada tarjeta, crédito o préstamo.
 - `objetivo_id` nulo = aplica a todo lo de esa clase; con id = solo a esa
   cuenta, y **la específica le gana a la global**.
 - Hay a lo más **una regla por clase y objetivo** (índice único), así que
   configurar es editar: el `INSERT` va con `ON CONFLICT DO UPDATE`.
-- La clave de `tarjeta_uso` lleva el mes: si sigue arriba del umbral vuelve a
-  avisar al mes siguiente, no todos los días.
+- `tarjeta_uso` avisa **una sola vez**: al insertarse la alerta, el generador
+  apaga la regla (`activa = false`) y el usuario la vuelve a prender cuando
+  quiera. Solo se apaga si la alerta de verdad entró (el `INSERT` va con
+  `RETURNING clave`, así una repetida no apaga nada).
 - Cada regla dice si además manda **notificación del sistema**; eso se guarda en
   `alertas.push` al generar, para que el navegador no tenga que releer la regla.
 
