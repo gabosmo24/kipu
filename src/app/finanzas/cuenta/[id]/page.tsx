@@ -586,6 +586,16 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
               ? `${cuenta.installments_paid ?? 0}/${cuenta.installments_total}`
               : "—"
           }
+          barra={
+            cuenta.installments_total
+              ? (cuenta.installments_paid ?? 0) / cuenta.installments_total
+              : undefined
+          }
+          sub={
+            cuenta.installments_total
+              ? `${Math.round(((cuenta.installments_paid ?? 0) / cuenta.installments_total) * 100)}% pagado`
+              : undefined
+          }
         />
         <Dato label="Pagos registrados" valor={String(detalle.pagos.length)} />
       </section>
@@ -646,16 +656,27 @@ function Dato({
   valor,
   sub,
   tono = "text-text",
+  barra,
 }: {
   label: string;
   valor: string;
   sub?: string;
   tono?: string;
+  /** Avance de 0 a 1: barrita al lado de la cifra, sin crecer la tarjeta. */
+  barra?: number;
 }) {
+  const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
   return (
     <div className="rounded-app border border-line bg-surface px-3 py-2.5">
       <div className="text-[11px] text-muted">{label}</div>
-      <div className={`mt-0.5 font-mono text-sm font-semibold ${tono}`}>{valor}</div>
+      <div className="mt-0.5 flex items-center gap-2">
+        <div className={`font-mono text-sm font-semibold ${tono}`}>{valor}</div>
+        {pct !== null && (
+          <div className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-accent" style={{ width: `${pct * 100}%` }} />
+          </div>
+        )}
+      </div>
       {sub && <div className="text-[11px] text-muted">{sub}</div>}
     </div>
   );

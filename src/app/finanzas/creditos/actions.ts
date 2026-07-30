@@ -236,6 +236,9 @@ export async function guardarDatosCreditoAction(
   const plazo = entero(fd.get("installments_total"));
   const pagosHechos = entero(fd.get("installments_paid"));
   const proximaMensualidad = centavos(fd.get("next_due_amount")) || null;
+  // El saldo se puede corregir desde aquí; se guarda como cotejo para no
+  // perder el rastro de por qué cambió.
+  const saldoNuevo = fd.has("balance") ? centavos(fd.get("balance")) : null;
   const diaPago = entero(fd.get("due_day"));
   const proximoPago = fecha(fd.get("next_due_date"));
   const montoOriginal = centavos(fd.get("total_principal")) || null;
@@ -248,9 +251,32 @@ export async function guardarDatosCreditoAction(
   if (plazo != null && pagosHechos != null && pagosHechos > plazo)
     errors.push("Los pagos hechos no pueden pasar del plazo");
   if (diaPago != null && (diaPago < 1 || diaPago > 31)) errors.push("El día de pago va de 1 a 31");
+  if (saldoNuevo != null && saldoNuevo < 0) errors.push("El saldo no puede ser negativo");
   if (errors.length) return { ok: false, errors };
 
+  const cuentas = await getFinancialAccounts();
+  const credito = cuentas.find((a) => a.id === accountId);
+  const saldoActual = credito ? Math.round(Number(credito.balance) * 100) : null;
+  const cambiaSaldo =
+    saldoNuevo != null && saldoActual != null && saldoNuevo !== saldoActual;
+
   try {
+    if (cambiaSaldo) {
+      await withTx(async (q) => {
+        await q(
+          `INSERT INTO credit_snapshots
+             (account_id, as_of, balance_centavos, estimado_centavos, nota)
+           VALUES ($1,$2,$3,$4,'Ajuste desde Datos del crédito')`,
+          [accountId, todayMx(), saldoNuevo, saldoActual]
+        );
+        await q(
+          `UPDATE financial_accounts
+              SET balance_centavos = $1, balance_as_of = $2
+            WHERE id = $3`,
+          [saldoNuevo, todayMx(), accountId]
+        );
+      });
+    }
     await query(
       `UPDATE financial_accounts
           SET credit_type = COALESCE($1, credit_type),

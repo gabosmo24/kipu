@@ -57,6 +57,19 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
           />
         </div>
 
+        <div className="col-span-2">
+          <label className={labelCls}>Saldo para liquidar hoy</label>
+          <CampoMonto
+            name="balance"
+            defaultValue={cuenta.balance.toFixed(2)}
+            className={inputCls}
+          />
+          <p className="mt-1 text-[11px] leading-snug text-muted">
+            Es el saldo que se muestra en toda la app. Si lo cambias aquí queda registrado como un
+            cotejo con tu banco.
+          </p>
+        </div>
+
         <div>
           <label className={labelCls}>Próxima mensualidad</label>
           <CampoMonto
