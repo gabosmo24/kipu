@@ -103,6 +103,16 @@ src/
 - ✅ **Pendientes** (con pago que se refleja en finanzas), **Proyectos**,
   **Agenda** y **Calendario**.
 
+### Bienes (casa, auto, terreno)
+`kind = 'bien'`: vale dinero y **suma al patrimonio**, pero no es dinero
+disponible. No tiene movimientos, no entra en traspasos ni en pagos; su valor se
+captura y se actualiza en “Actualizar saldos”. `esBien()` / `sumaPatrimonio()`
+en `dominio.ts` — el patrimonio (`accountsOverview`, `getFinancialKpis`) usa
+`sumaPatrimonio`, mientras `esActivo`/`esLiquida` siguen significando “de aquí
+puedo mover dinero”. Un bien se puede ligar al crédito que lo financia
+(`bien_credito_id`) y entonces la ficha muestra el capital propio
+(valor − deuda) en los dos lados.
+
 ### Créditos y préstamos
 `credito` = crédito de institución (mensualidades, seguros); `prestamo` = alguien
 te prestó (abonos libres). En la UI, para un crédito el campo del **frente** se

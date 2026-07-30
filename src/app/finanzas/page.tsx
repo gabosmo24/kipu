@@ -10,7 +10,7 @@ import {
   getArchivedAccounts,
   getFrentes,
 } from "@/lib/finanzas/queries";
-import { money, KIND_LABEL, esDeuda } from "@/lib/finanzas/dominio";
+import { money, KIND_LABEL, esDeuda, esCredito, esBien } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
@@ -27,6 +27,7 @@ const KIND_ORDER: FinancialAccount["kind"][] = [
   "credit_card",
   "credito",
   "prestamo",
+  "bien",
 ];
 
 function Kpi({
@@ -70,6 +71,15 @@ export default async function FinanzasPage() {
   const enBase = accounts.filter((a) => a.currency === base);
   const extranjeras = accounts.filter((a) => a.currency !== base);
 
+  // Los bienes suman al patrimonio pero no son dinero disponible: se dice.
+  const totalBienes = accounts
+    .filter((a) => esBien(a.kind))
+    .reduce((t, a) => t + a.balance_base, 0);
+
+  const creditosOpc = accounts
+    .filter((a) => esCredito(a.kind))
+    .map((a) => ({ id: a.id, name: a.name }));
+
   const grouped = KIND_ORDER.map((kind) => ({
     kind,
     items: enBase.filter((a) => a.kind === kind),
@@ -95,7 +105,10 @@ export default async function FinanzasPage() {
   return (
     <div>
       <PageHead icon={Wallet} title="Cuentas" sub={ov.cuentas_count === 0 ? "Aún no tienes cuentas." : `${ov.cuentas_count} cuenta${ov.cuentas_count === 1 ? "" : "s"}.`}>
-        <NuevaCuentaForm frentes={frentes} />
+        <NuevaCuentaForm
+          frentes={frentes}
+          creditos={creditosOpc}
+        />
       </PageHead>
 
       {ov.cuentas_count > 0 && (
@@ -110,7 +123,14 @@ export default async function FinanzasPage() {
             label="Activos"
             value={fmt(kpis.activos_economicos)}
             tone="success"
-            sub={porCobrar > 0 ? `Incluye ${fmt(porCobrar)} por cobrar` : "Cuentas e inversiones"}
+            sub={
+              [
+                totalBienes > 0 ? `${fmt(totalBienes)} en bienes` : null,
+                porCobrar > 0 ? `${fmt(porCobrar)} por cobrar` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ") || "Cuentas e inversiones"
+            }
           />
           <Kpi
             label="Deudas"
@@ -196,7 +216,7 @@ export default async function FinanzasPage() {
             >
               <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
                 {g.items.map((a) => (
-                  <CuentaCard key={a.id} account={a} base={base} frentes={frentes} />
+                  <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
                 ))}
               </div>
             </GrupoColapsable>
@@ -222,7 +242,7 @@ export default async function FinanzasPage() {
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {g.items.map((a) => (
-                      <CuentaCard key={a.id} account={a} base={base} frentes={frentes} />
+                      <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
                     ))}
                   </div>
                 </GrupoColapsable>

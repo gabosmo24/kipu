@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, ho
 CREATE TABLE IF NOT EXISTS financial_accounts (
   id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   entity                      TEXT NOT NULL DEFAULT 'personal',  -- frente: personal/empresa/los que agregue el usuario
-  kind                        TEXT NOT NULL CHECK (kind IN ('debit','cash','credit_card','credito','prestamo','investment')),
+  kind                        TEXT NOT NULL CHECK (kind IN ('debit','cash','credit_card','credito','prestamo','investment','bien')),
   name                        TEXT NOT NULL,
   institution                 TEXT,
   account_mask                TEXT,
@@ -89,6 +89,9 @@ CREATE TABLE IF NOT EXISTS financial_accounts (
   installments_total          INTEGER,
   installments_paid           INTEGER,
   installment_amount_centavos BIGINT,
+
+  -- Bienes: el crédito que financia el bien (casa ↔ hipotecario).
+  bien_credito_id             UUID REFERENCES financial_accounts(id) ON DELETE SET NULL,
 
   mirror_holder               TEXT,
 

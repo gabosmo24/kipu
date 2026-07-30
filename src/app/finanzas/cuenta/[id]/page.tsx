@@ -19,6 +19,7 @@ import {
   esDeuda,
   esCredito,
   esPrestamo,
+  esBien,
 } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CreditoPagoForm from "@/components/finanzas/credito-pago-form";
@@ -92,7 +93,11 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
               {mxn(Math.abs(account.balance))}
             </div>
             <div className="text-[11px] text-muted">
-              {esCredito(account.kind)
+              {esBien(account.kind)
+                ? account.balance_as_of
+                  ? `Valor al ${account.balance_as_of.slice(0, 10)}`
+                  : "Valor capturado"
+                : esCredito(account.kind)
                 ? account.balance_as_of
                   ? `Al ${account.balance_as_of.slice(0, 10)}`
                   : "Saldo capturado"
@@ -158,6 +163,8 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
         <CreditoBody cuenta={account} />
       ) : esPrestamo(account.kind) ? (
         <PrestamoBody cuenta={account} />
+      ) : esBien(account.kind) ? (
+        <BienBody cuenta={account} />
       ) : (
         <MovementsBody accountId={account.id} kind={account.kind} />
       )}
@@ -435,6 +442,58 @@ async function CreditoAcciones({ cuenta }: { cuenta: FinancialAccount }) {
   );
 }
 
+/** Bien: vale dinero y suma al patrimonio; no tiene movimientos. */
+async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
+  const cuentas = await getFinancialAccounts();
+  const credito = cuenta.bien_credito_id
+    ? cuentas.find((a) => a.id === cuenta.bien_credito_id)
+    : null;
+  const capital = credito ? cuenta.balance - credito.balance : null;
+
+  return (
+    <div className="mt-6 space-y-6">
+      {credito ? (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-muted">Cuánto ya es tuyo</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Dato label="Valor del bien" valor={mxn(cuenta.balance)} />
+            <Dato
+              label={`Deuda · ${credito.name}`}
+              valor={mxn(credito.balance)}
+              tono="text-danger"
+            />
+            <Dato
+              label="Tu capital"
+              valor={mxn(capital ?? 0)}
+              tono={(capital ?? 0) >= 0 ? "text-success" : "text-danger"}
+            />
+          </div>
+          <p className="mt-2 text-[11px] leading-snug text-muted">
+            Cada pago que registres en{" "}
+            <Link href={`/finanzas/cuenta/${credito.id}`} className="text-accent">
+              {credito.name}
+            </Link>{" "}
+            baja la deuda y sube tu capital.
+          </p>
+        </section>
+      ) : (
+        <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
+          Si este bien está financiado con un crédito, lígalo desde el lápiz de la tarjeta en
+          Cuentas: verás cuánto del bien ya es tuyo.
+        </p>
+      )}
+
+      <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+        Un bien no tiene movimientos. Su valor lo actualizas en{" "}
+        <Link href="/finanzas/saldos" className="text-accent">
+          Actualizar saldos
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
 /** Préstamo informal: solo abonos, sin tabla ni intereses. */
 async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
   const detalle = await getCreditoDetalle(cuenta.id);
@@ -468,7 +527,12 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
 }
 
 async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
-  const detalle = await getCreditoDetalle(cuenta.id);
+  const [detalle, cuentas] = await Promise.all([
+    getCreditoDetalle(cuenta.id),
+    getFinancialAccounts(),
+  ]);
+  // Si un bien apunta a este crédito, se muestra el capital ya cubierto.
+  const bien = cuentas.find((a) => a.bien_credito_id === cuenta.id) ?? null;
   // Todo lo que se muestra es dato capturado: la próxima mensualidad la dice el
   // banco (o el último pago registrado), no una fórmula.
   const proxima = cuenta.next_due_amount ?? cuenta.installment_amount ?? 0;
@@ -477,6 +541,20 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
 
   return (
     <div className="mt-6 space-y-6">
+      {bien && (
+        <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
+          Financia{" "}
+          <Link href={`/finanzas/cuenta/${bien.id}`} className="text-accent">
+            {bien.name}
+          </Link>
+          , que vale <span className="font-mono text-text">{mxn(bien.balance)}</span>: ya es tuyo{" "}
+          <span className="font-mono text-success">
+            {mxn(Math.max(0, bien.balance - cuenta.balance))}
+          </span>
+          .
+        </p>
+      )}
+
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Dato
           label="Próxima mensualidad"

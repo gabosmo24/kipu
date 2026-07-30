@@ -8,7 +8,7 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esBien, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
@@ -71,8 +71,13 @@ export default function MovimientoForm({
   const esEspejo = tipo === "outflow" && categoria === "espejo";
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
-  // Cualquier cuenta puede recibir el cobro (incluso una tarjeta: ahí baja la deuda).
-  const cuentasCobro = accounts;
+  // Cualquier cuenta puede recibir el cobro (incluso una tarjeta: ahí baja la
+  // deuda), pero un bien no maneja dinero y un crédito solo se mueve con sus
+  // pagos registrados.
+  const cuentasMovimiento = accounts.filter(
+    (a) => !esBien(a.kind) && !esCredito(a.kind) && !esPrestamo(a.kind)
+  );
+  const cuentasCobro = cuentasMovimiento;
 
   return (
     <form ref={formRef} action={formAction}>
@@ -148,7 +153,7 @@ export default function MovimientoForm({
           className={inputCls}
         >
           <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
-          {(esCobro ? cuentasCobro : accounts).map((a) => (
+          {(esCobro ? cuentasCobro : cuentasMovimiento).map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>

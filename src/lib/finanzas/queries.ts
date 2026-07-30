@@ -51,6 +51,7 @@ import {
   esLiquida,
   esDeuda,
   esCredito,
+  sumaPatrimonio,
   pagoDelPeriodo,
   CATEGORIA_MAP,
   type Categoria,
@@ -108,6 +109,7 @@ type AccountRow = {
   installments_paid: number | null;
   installment_amount_centavos: number | null;
   credit_type: string | null;
+  bien_credito_id: string | null;
   notes: string | null;
   mirror_holder: string | null;
 };
@@ -147,6 +149,7 @@ function mapAccount(r: AccountRow): FinancialAccount {
     installments_paid: r.installments_paid,
     installment_amount: c2pn(r.installment_amount_centavos),
     credit_type: r.credit_type,
+    bien_credito_id: r.bien_credito_id,
     notes: r.notes,
     mirror_holder: r.mirror_holder,
     balance_base: c2p(r.balance_centavos), // se recalcula abajo con FX
@@ -170,7 +173,8 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
             credit_limit_centavos, interest_rate_cat, interest_rate_tia,
             cut_day, due_day, next_due_date, next_due_amount_centavos,
             total_principal_centavos, installments_total, installments_paid,
-            installment_amount_centavos, credit_type, notes, mirror_holder
+            installment_amount_centavos, credit_type, bien_credito_id,
+            notes, mirror_holder
      FROM financial_accounts
      WHERE archived_at IS NULL
      ORDER BY kind ASC, balance_centavos DESC`
@@ -2006,7 +2010,7 @@ export async function getFinancialKpis(): Promise<FinancialKpis> {
   let ldc_usada = 0;
   for (const a of accounts) {
     const amount = a.balance_base;
-    if (esActivo(a.kind)) {
+    if (sumaPatrimonio(a.kind)) {
       activos += amount;
     } else {
       pasivos += amount;
@@ -2097,7 +2101,7 @@ export function accountsOverview(accounts: FinancialAccount[]): AccountsOverview
   let ldc_usada = 0;
   for (const a of accounts) {
     const bal = a.balance_base;
-    if (esActivo(a.kind)) {
+    if (sumaPatrimonio(a.kind)) {
       activos += bal;
     } else {
       pasivos += bal; // deuda (saldo positivo = lo que se debe)

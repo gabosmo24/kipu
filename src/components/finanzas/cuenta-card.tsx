@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Archive, Pencil } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { money, ENTITY_LABEL, esDeuda } from "@/lib/finanzas/dominio";
+import { money, ENTITY_LABEL, esDeuda, esBien } from "@/lib/finanzas/dominio";
 import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
@@ -15,10 +15,13 @@ export default function CuentaCard({
   account,
   base = "MXN",
   frentes = [],
+  creditos = [],
 }: {
   account: FinancialAccount;
   base?: string;
   frentes?: Frente[];
+  /** Créditos, para ligar un bien al que lo financia. */
+  creditos?: Array<{ id: string; name: string }>;
 }) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState(false);
@@ -88,7 +91,11 @@ export default function CuentaCard({
 
       <div className="relative mt-3 flex items-center gap-2">
         <span className="pointer-events-none flex-1 text-[11px] text-muted">
-          {account.derived ? "Saldo derivado" : "Saldo capturado"}
+          {esBien(account.kind)
+            ? "Valor capturado"
+            : account.derived
+              ? "Saldo derivado"
+              : "Saldo capturado"}
         </span>
         <button
           type="button"
@@ -121,7 +128,12 @@ export default function CuentaCard({
         icon="editar"
         wide
       >
-        <EditarCuentaForm account={account} frentes={frentes} onDone={() => setEditar(false)} />
+        <EditarCuentaForm
+          account={account}
+          frentes={frentes}
+          creditos={creditos}
+          onDone={() => setEditar(false)}
+        />
       </Modal>
     </div>
   );

@@ -76,6 +76,9 @@ export async function createAccountAction(formData: FormData) {
     : null;
   const proximoPago =
     esCred && dueDay ? siguienteDiaDelMes(dueDay, openingDate) : null;
+  // Bien: el crédito que lo financia (casa ↔ hipotecario).
+  const bienCreditoId =
+    kind === "bien" ? String(formData.get("bien_credito_id") ?? "").trim() || null : null;
 
   await withTx(async (q) => {
     const filas = await q<{ id: string }>(
@@ -84,8 +87,8 @@ export async function createAccountAction(formData: FormData) {
           opening_balance_centavos, opening_date, credit_limit_centavos,
           cut_day, due_day, credit_type, interest_rate_tia,
           installments_total, installments_paid, next_due_amount_centavos,
-          next_due_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+          next_due_date, bien_credito_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        RETURNING id`,
       [
         esCred ? frenteDeCredito(creditType) : entity,
@@ -105,6 +108,7 @@ export async function createAccountAction(formData: FormData) {
         pagosHechos,
         mensualidad,
         proximoPago,
+        bienCreditoId,
       ]
     );
     // El corte de arranque: de aquí parte la amortización.
@@ -466,6 +470,10 @@ export async function updateAccountAction(
   const tipoCred = String(fd.get("credit_type") ?? "").trim();
   const creditType = CREDIT_TYPES.some((t) => t.key === tipoCred) ? tipoCred : null;
   if (creditType) entity = frenteDeCredito(creditType);
+  // Bien ligado a su crédito: "" = sin crédito.
+  const bienCredito = fd.has("bien_credito_id")
+    ? String(fd.get("bien_credito_id") ?? "").trim() || null
+    : undefined;
   // Deuda espejo: quién paga realmente esta deuda (vacío = la pagas tú).
   const mirror_holder = String(fd.get("mirror_holder") ?? "").trim() || null;
 
@@ -486,12 +494,13 @@ export async function updateAccountAction(
          SET name=$1, institution=$2, currency=$3, account_mask=$4, mirror_holder=$5,
              credit_limit_centavos=$6, cut_day=$7, due_day=$8,
              next_due_date=$9, next_due_amount_centavos=$10, entity=$11,
-             credit_type=COALESCE($12, credit_type)
-       WHERE id=$13`,
+             credit_type=COALESCE($12, credit_type),
+             bien_credito_id = CASE WHEN $14 THEN $13 ELSE bien_credito_id END
+       WHERE id=$15`,
       [
         name, institution, currency, account_mask, mirror_holder,
         creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, entity,
-        creditType, id,
+        creditType, bienCredito ?? null, bienCredito !== undefined, id,
       ]
     );
   } catch (e) {

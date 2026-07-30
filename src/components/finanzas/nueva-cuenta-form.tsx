@@ -8,13 +8,22 @@ import Modal from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
 
-const KINDS = ["debit", "cash", "credit_card", "credito", "prestamo", "investment"] as const;
+const KINDS = ["debit", "cash", "credit_card", "credito", "prestamo", "investment", "bien"] as const;
 
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }) {
+export type CreditoOpcion = { id: string; name: string };
+
+export default function NuevaCuentaForm({
+  frentes = [],
+  creditos = [],
+}: {
+  frentes?: Frente[];
+  /** Créditos existentes, para ligar un bien al que lo financia. */
+  creditos?: CreditoOpcion[];
+}) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number]>("debit");
   // La divisa elegida se muestra en las etiquetas de los montos.
@@ -24,6 +33,7 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
   const isCard = kind === "credit_card";
   const isCredito = kind === "credito";
   const isPrestamo = kind === "prestamo";
+  const isBien = kind === "bien";
   const esDeudaKind = isCard || isCredito || isPrestamo;
 
   return (
@@ -78,7 +88,19 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
 
         <div className="col-span-2">
           <label className={labelCls}>Nombre</label>
-          <input name="name" required placeholder="Ej. BBVA Nómina" className={inputCls} autoComplete="off" />
+          <input
+            name="name"
+            required
+            placeholder={isBien ? "Ej. Casa, Auto, Terreno" : "Ej. BBVA Nómina"}
+            className={inputCls}
+            autoComplete="off"
+          />
+          {isBien && (
+            <p className="mt-1 text-[11px] leading-snug text-muted">
+              Un bien vale dinero y suma a tu patrimonio, pero no es dinero disponible: no tiene
+              movimientos. Su valor lo actualizas cuando quieras.
+            </p>
+          )}
         </div>
         <div>
           <label className={labelCls}>
@@ -108,9 +130,11 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
 
         <div className="col-span-2">
           <label className={labelCls}>
-            {isCredito
-              ? `Saldo para liquidar hoy, según tu banco (${moneda})`
-              : esDeudaKind
+            {isBien
+              ? `Valor actual (${moneda})`
+              : isCredito
+                ? `Saldo para liquidar hoy, según tu banco (${moneda})`
+                : esDeudaKind
                 ? `Saldo / deuda actual (${moneda})`
                 : `Saldo actual (${moneda})`}
           </label>
@@ -176,6 +200,22 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
           <div className="col-span-2">
             <label className={labelCls}>Día de pago (opcional)</label>
             <input name="due_day" type="number" min="1" max="31" className={inputCls} />
+          </div>
+        )}
+        {isBien && creditos.length > 0 && (
+          <div className="col-span-2">
+            <label className={labelCls}>Crédito que lo financia (opcional)</label>
+            <select name="bien_credito_id" defaultValue="" className={inputCls}>
+              <option value="">Sin crédito</option>
+              {creditos.map((cr) => (
+                <option key={cr.id} value={cr.id}>
+                  {cr.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] leading-snug text-muted">
+              Si lo ligas, verás cuánto del bien ya es tuyo (valor menos deuda).
+            </p>
           </div>
         )}
       </div>

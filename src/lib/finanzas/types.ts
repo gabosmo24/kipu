@@ -5,7 +5,7 @@ export type FinancialAccount = {
   id: string;
   /** Frente: "persona", "empresa" o el que haya creado el usuario. */
   entity: string;
-  kind: "debit" | "cash" | "credit_card" | "credito" | "prestamo" | "investment";
+  kind: "debit" | "cash" | "credit_card" | "credito" | "prestamo" | "investment" | "bien";
   name: string;
   institution: string | null;
   account_mask: string | null;
@@ -32,6 +32,8 @@ export type FinancialAccount = {
   installment_amount: number | null;
   /** Créditos: personal | nomina | automotriz | hipotecario | empresarial | otro. */
   credit_type: string | null;
+  /** Bienes: el crédito que financia este bien. */
+  bien_credito_id: string | null;
   notes: string | null;
   mirror_holder: string | null;
 };

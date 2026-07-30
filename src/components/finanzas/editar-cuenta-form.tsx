@@ -3,7 +3,14 @@
 import { useActionState, useEffect } from "react";
 import { Users } from "lucide-react";
 import { updateAccountAction, type CuentaState } from "@/app/finanzas/actions";
-import { MONEDAS, CREDIT_TYPES, esCredito, esPrestamo, esDeuda } from "@/lib/finanzas/dominio";
+import {
+  MONEDAS,
+  CREDIT_TYPES,
+  esCredito,
+  esPrestamo,
+  esDeuda,
+  esBien,
+} from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
@@ -17,10 +24,13 @@ const labelCls = "mb-1 block text-xs font-medium text-muted";
 export default function EditarCuentaForm({
   account,
   frentes = [],
+  creditos = [],
   onDone,
 }: {
   account: FinancialAccount;
   frentes?: Frente[];
+  /** Créditos, para ligar un bien al que lo financia. */
+  creditos?: Array<{ id: string; name: string }>;
   onDone?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(updateAccountAction, initial);
@@ -107,6 +117,26 @@ export default function EditarCuentaForm({
           <div className="col-span-2">
             <label className={labelCls}>Día de pago</label>
             <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
+          </div>
+        )}
+        {esBien(account.kind) && (
+          <div className="col-span-2">
+            <label className={labelCls}>Crédito que lo financia</label>
+            <select
+              name="bien_credito_id"
+              defaultValue={account.bien_credito_id ?? ""}
+              className={inputCls}
+            >
+              <option value="">Sin crédito</option>
+              {creditos.map((cr) => (
+                <option key={cr.id} value={cr.id}>
+                  {cr.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] leading-snug text-muted">
+              El valor del bien se actualiza en “Actualizar saldos”.
+            </p>
           </div>
         )}
         {esCred && (

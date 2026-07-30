@@ -285,6 +285,7 @@ export const KIND_LABEL: Record<string, string> = {
   credito: "Crédito",
   prestamo: "Préstamo",
   investment: "Inversión",
+  bien: "Bien",
   // Alias por si quedó alguna fila con el tipo viejo.
   loan: "Crédito",
 };
@@ -351,9 +352,22 @@ export function esLiquida(kind: string): boolean {
   return kind === "debit" || kind === "cash";
 }
 
-/** Cuentas que suman a tu patrimonio (líquidas + inversión). */
+/** Cuentas de las que puedes mover dinero (líquidas + inversión). */
 export function esActivo(kind: string): boolean {
   return esLiquida(kind) || kind === "investment";
+}
+
+/**
+ * Bien: casa, auto, terreno. Vale dinero y suma al patrimonio, pero no es
+ * dinero disponible: no tiene movimientos ni entra en traspasos ni pagos.
+ */
+export function esBien(kind: string): boolean {
+  return kind === "bien";
+}
+
+/** Todo lo que suma a tu patrimonio: cuentas, inversiones y bienes. */
+export function sumaPatrimonio(kind: string): boolean {
+  return esActivo(kind) || esBien(kind);
 }
 
 // Frentes base. El usuario puede agregar los suyos ("Personalizar"), que se
