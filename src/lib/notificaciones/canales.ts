@@ -6,11 +6,14 @@
  * el despachador recorre este registro, y la bitácora `alerta_envios` ya guarda
  * una fila por (alerta, canal) sin saber cuáles existen.
  *
- * Hoy solo `app` entrega de verdad. `push` funciona a medias (el navegador
- * avisa mientras Kipu esté abierto, ver `components/alertas/avisos.tsx`), y
- * `email`/`sms` están declarados pero sin transporte: se marcan como omitidos
- * con el motivo, para que se vea qué falta en vez de fallar en silencio.
+ * Hoy `app` entrega siempre y `email` ya sabe armar y mandar el correo (le
+ * falta la llave del servicio). `push` funciona a medias: el navegador avisa
+ * mientras Kipu esté abierto. `sms` está declarado pero sin transporte. Lo que
+ * no está configurado se marca como omitido con el motivo, para que se vea qué
+ * falta en vez de fallar en silencio.
  */
+
+import { armarCorreo, enviarCorreo, transporteDeCorreo } from "./correo";
 
 export type ClaveCanal = "app" | "push" | "email" | "sms";
 
@@ -75,11 +78,11 @@ const push: Canal = {
 const email: Canal = {
   clave: "email",
   label: "Correo",
-  configurado: () => Boolean(process.env.SMTP_URL || process.env.RESEND_API_KEY),
+  configurado: () => transporteDeCorreo() !== null,
   pideDestino: true,
-  enviar: async (_alerta, destino) => {
+  enviar: async (alerta, destino) => {
     if (!destino) return { estado: "omitido", motivo: "sin correo configurado" };
-    return { estado: "omitido", motivo: "falta conectar el servicio de correo" };
+    return enviarCorreo(destino, armarCorreo(alerta));
   },
 };
 

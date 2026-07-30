@@ -59,11 +59,37 @@ configurado (por variables de entorno) y cómo manda. Hoy:
 |---|---|
 | `app` | Funciona: la alerta queda en el historial |
 | `push` | A medias: el navegador avisa con Kipu abierto. Falta Web Push real (VAPID + service worker) |
-| `email` | Declarado, sin transporte |
+| `email` | Arma y manda el correo; falta la llave del servicio (`RESEND_API_KEY`) |
 | `sms` | Declarado, sin transporte |
 
 Los que no están configurados se registran como **omitidos con motivo**, no
 fallan en silencio: en `alerta_envios` se ve exactamente qué faltó.
+
+### Correo
+
+`src/lib/notificaciones/correo.ts` arma el mensaje (asunto, texto plano y HTML
+con estilos en línea, que es lo único que respetan los clientes de correo) y lo
+manda. Para prenderlo:
+
+1. Verificar el dominio en el proveedor y crear el buzón, p. ej.
+   `alerts.no-reply@zenso.mx`.
+2. Poner en `.env.local`:
+   ```
+   RESEND_API_KEY=...
+   ALERTAS_FROM=Kipu <alerts.no-reply@zenso.mx>
+   APP_URL=https://kipu.tudominio.mx
+   ```
+3. En `usuario_canales`, prender `email` con el correo del usuario como
+   `destino`.
+
+`APP_URL` importa: de ahí salen los enlaces del correo, y con el valor por
+defecto (`localhost`) no le sirven a nadie que lo abra en su teléfono.
+
+El diseño vive en `armarCorreo()`; cambiarlo no toca el resto. El transporte se
+elige por variables de entorno: hoy está implementado por HTTP (Resend, sin
+dependencias); SMTP pediría instalar nodemailer.
+
+### Agregar otro canal
 
 Para implementar uno, se escribe su `enviar()` y se pone la variable de entorno
 que lo activa. Lo demás ya está: `usuario_canales` guarda a dónde mandarle a
