@@ -117,9 +117,18 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
         {usoPct !== null && (
           <div className="mt-4">
-            <div className="mb-1 flex justify-between text-[11px] text-muted">
-              <span>Uso de línea · {mxn(account.balance)} de {mxn(account.credit_limit ?? 0)}</span>
-              <span>{Math.round(usoPct * 100)}%</span>
+            <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+              <span className="shrink-0">
+                Uso de línea <span className="font-mono">{mxn(account.balance)}</span> (
+                {Math.round(usoPct * 100)}%)
+              </span>
+              <span className="truncate">
+                Disponible:{" "}
+                <span className="font-mono">
+                  {mxn((account.credit_limit ?? 0) - account.balance)} de{" "}
+                  {mxn(account.credit_limit ?? 0)}
+                </span>
+              </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
               <div className={`h-full rounded-full ${usoPct > 0.8 ? "bg-danger" : usoPct > 0.5 ? "bg-warning" : "bg-accent"}`} style={{ width: `${usoPct * 100}%` }} />

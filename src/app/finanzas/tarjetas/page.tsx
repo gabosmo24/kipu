@@ -86,10 +86,16 @@ export default async function TarjetasPage() {
               {uso !== null && (
                 <div className="mt-3">
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
-                    <span className="shrink-0">Uso de línea</span>
-                    <span className="truncate font-mono">
-                      {money(a.balance, a.currency)} de {money(a.credit_limit ?? 0, a.currency)}
-                      <span className="ml-1.5 font-sans">{Math.round(uso * 100)}%</span>
+                    <span className="shrink-0">
+                      Uso de línea <span className="font-mono">{money(a.balance, a.currency)}</span>{" "}
+                      ({Math.round(uso * 100)}%)
+                    </span>
+                    <span className="truncate">
+                      Disponible:{" "}
+                      <span className="font-mono">
+                        {money((a.credit_limit ?? 0) - a.balance, a.currency)} de{" "}
+                        {money(a.credit_limit ?? 0, a.currency)}
+                      </span>
                     </span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">

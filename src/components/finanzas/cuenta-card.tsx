@@ -79,11 +79,17 @@ export default function CuentaCard({
       {usoPct !== null && (
         <div className="pointer-events-none relative mt-3">
           <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
-            <span className="shrink-0">Uso de línea</span>
-            <span className="truncate font-mono">
-              {money(account.balance, account.currency)} de{" "}
-              {money(account.credit_limit ?? 0, account.currency)}
-              <span className="ml-1.5 font-sans">{Math.round(usoPct * 100)}%</span>
+            <span className="shrink-0">
+              Uso de línea{" "}
+              <span className="font-mono">{money(account.balance, account.currency)}</span> (
+              {Math.round(usoPct * 100)}%)
+            </span>
+            <span className="truncate">
+              Disponible:{" "}
+              <span className="font-mono">
+                {money((account.credit_limit ?? 0) - account.balance, account.currency)} de{" "}
+                {money(account.credit_limit ?? 0, account.currency)}
+              </span>
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
