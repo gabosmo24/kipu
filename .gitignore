@@ -43,6 +43,9 @@ next-env.d.ts
 # playwright test artifacts
 .playwright-mcp/
 
+# bitácora de trabajo: se consulta en local, no se versiona
+docs/bitacora.md
+
 # transcripts de las sesiones: se consultan en local, no se versionan
 docs/conversaciones/*.jsonl
 docs/conversaciones/*.md
