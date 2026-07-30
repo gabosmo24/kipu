@@ -39,6 +39,9 @@ export async function createAccountAction(formData: FormData) {
   if (!name) return;
 
   const institution = String(formData.get("institution") ?? "").trim() || null;
+  // Solo dígitos: se muestra como ····4732 junto al nombre.
+  const accountMask =
+    String(formData.get("account_mask") ?? "").replace(/\D/g, "").slice(-4) || null;
   const currency = String(formData.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
   const saldoCentavos = toCentavos(formData.get("saldo") as string | null);
 
@@ -83,18 +86,19 @@ export async function createAccountAction(formData: FormData) {
   await withTx(async (q) => {
     const filas = await q<{ id: string }>(
       `INSERT INTO financial_accounts
-         (entity, kind, name, institution, currency, balance_centavos,
+         (entity, kind, name, institution, account_mask, currency, balance_centavos,
           opening_balance_centavos, opening_date, credit_limit_centavos,
           cut_day, due_day, credit_type, interest_rate_tia,
           installments_total, installments_paid, next_due_amount_centavos,
           next_due_date, bien_credito_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
        RETURNING id`,
       [
         esCred ? frenteDeCredito(creditType) : entity,
         kind,
         name,
         institution,
+        accountMask,
         currency,
         saldoCentavos,
         openingBalance,
@@ -464,7 +468,7 @@ export async function updateAccountAction(
 
   const institution = String(fd.get("institution") ?? "").trim() || null;
   const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
-  const account_mask = String(fd.get("account_mask") ?? "").trim() || null;
+  const account_mask = String(fd.get("account_mask") ?? "").replace(/\D/g, "").slice(-4) || null;
   let entity = String(fd.get("entity") ?? "").trim() || "personal";
   // En un crédito el campo del frente es el tipo de crédito: el frente se deriva.
   const tipoCred = String(fd.get("credit_type") ?? "").trim();

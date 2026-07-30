@@ -112,6 +112,21 @@ export default function NuevaCuentaForm({
           </label>
           <input name="institution" placeholder="Ej. BBVA" className={inputCls} autoComplete="off" />
         </div>
+        {/* Solo donde hay plástico con número: sirve para distinguir dos
+            tarjetas del mismo banco de un vistazo. */}
+        {(isCard || kind === "debit") && (
+          <div>
+            <label className={labelCls}>Últimos 4 dígitos (opcional)</label>
+            <input
+              name="account_mask"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Ej. 4732"
+              className={inputCls}
+              autoComplete="off"
+            />
+          </div>
+        )}
         <div>
           <label className={labelCls}>Divisa</label>
           <select

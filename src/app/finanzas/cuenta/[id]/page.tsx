@@ -77,7 +77,14 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
       <div className="mt-3 rounded-xl border border-line bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-lg font-semibold">{account.name}</div>
+            <div className="text-lg font-semibold">
+              {account.name}
+              {account.account_mask && (
+                <span className="ml-2 font-mono text-sm font-normal text-muted">
+                  ····{account.account_mask}
+                </span>
+              )}
+            </div>
             <div className="mt-0.5 text-xs text-muted">
               {KIND_LABEL[account.kind]}
               {esCredito(account.kind) && account.credit_type

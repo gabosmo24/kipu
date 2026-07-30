@@ -66,7 +66,14 @@ export default async function TarjetasPage() {
                 <div className="flex items-center gap-2">
                   <CreditCard size={18} className="text-accent" />
                   <div>
-                    <div className="font-medium">{a.name}</div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-medium">{a.name}</span>
+                      {a.account_mask && (
+                        <span className="font-mono text-[11px] text-muted">
+                          ····{a.account_mask}
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-muted">{a.institution ?? ""}</div>
                   </div>
                 </div>
@@ -78,9 +85,12 @@ export default async function TarjetasPage() {
 
               {uso !== null && (
                 <div className="mt-3">
-                  <div className="mb-1 flex justify-between text-[11px] text-muted">
-                    <span>Uso de línea</span>
-                    <span>{Math.round(uso * 100)}%</span>
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+                    <span className="shrink-0">Uso de línea</span>
+                    <span className="truncate font-mono">
+                      {money(a.balance, a.currency)} de {money(a.credit_limit ?? 0, a.currency)}
+                      <span className="ml-1.5 font-sans">{Math.round(uso * 100)}%</span>
+                    </span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                     <div className={`h-full rounded-full ${uso > 0.8 ? "bg-danger" : uso > 0.5 ? "bg-warning" : "bg-accent"}`} style={{ width: `${uso * 100}%` }} />

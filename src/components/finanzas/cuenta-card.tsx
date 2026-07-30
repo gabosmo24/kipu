@@ -47,12 +47,16 @@ export default function CuentaCard({
       />
       <div className="pointer-events-none relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate font-medium">{account.name}</div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="truncate font-medium">{account.name}</span>
+            {account.account_mask && (
+              <span className="shrink-0 font-mono text-[11px] text-muted">
+                ····{account.account_mask}
+              </span>
+            )}
+          </div>
           <div className="mt-0.5 truncate text-xs text-muted">
-            {[account.institution, ENTITY_LABEL[account.entity]]
-              .filter(Boolean)
-              .join(" · ")}
-            {account.account_mask ? ` ····${account.account_mask}` : ""}
+            {[account.institution, ENTITY_LABEL[account.entity]].filter(Boolean).join(" · ")}
           </div>
         </div>
         <div className="text-right">
@@ -74,9 +78,13 @@ export default function CuentaCard({
 
       {usoPct !== null && (
         <div className="pointer-events-none relative mt-3">
-          <div className="mb-1 flex justify-between text-[11px] text-muted">
-            <span>Uso de línea</span>
-            <span>{Math.round(usoPct * 100)}%</span>
+          <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+            <span className="shrink-0">Uso de línea</span>
+            <span className="truncate font-mono">
+              {money(account.balance, account.currency)} de{" "}
+              {money(account.credit_limit ?? 0, account.currency)}
+              <span className="ml-1.5 font-sans">{Math.round(usoPct * 100)}%</span>
+            </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
             <div
