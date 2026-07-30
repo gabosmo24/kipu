@@ -64,8 +64,9 @@ function buildCols(m: CashflowMatrix, gran: Gran): Col[] {
   });
 }
 
-// Alto del mini-gráfico, en unidades del viewBox de cada celda.
-const CHART_H = 44;
+// Alto del mini-gráfico, en unidades del viewBox de cada celda. Va a la par
+// del `h-12` del SVG: 1 unidad = 1 píxel, así el punto no sale ovalado.
+const CHART_H = 48;
 
 /**
  * Escala compartida del saldo. Cada columna dibuja su propio SVG (así queda
@@ -255,7 +256,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
             </tr>
             {/* El saldo como línea corrida: se ve en qué punto cruza el cero. */}
             <tr className="border-t border-line/50">
-              <td className={`${stickyCol} px-3 pb-1.5 pt-1 text-[11px] text-muted`}>
+              <td className={`${stickyCol} px-3 pb-1.5 pt-3 text-[11px] text-muted`}>
                 Tendencia
               </td>
               {cols.map((c, i) => {
@@ -271,12 +272,12 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                   <td
                     key={c.key}
                     title={`${c.label}: ${v.toLocaleString("es-MX")}`}
-                    className={`p-0 ${c.now ? "bg-accent-soft/40" : ""}`}
+                    className={`px-0 pb-0 pt-3 ${c.now ? "bg-accent-soft/40" : ""}`}
                   >
                     <svg
                       viewBox={`0 0 100 ${CHART_H}`}
                       preserveAspectRatio="none"
-                      className="block h-11 w-full"
+                      className="block h-12 w-full"
                       aria-hidden
                     >
                       {/* Relleno hasta el cero, del color del signo. */}
