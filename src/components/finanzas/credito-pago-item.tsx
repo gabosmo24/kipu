@@ -28,7 +28,11 @@ export default function CreditoPagoItem({
         </div>
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted">
           <span>
-            Capital <span className="font-mono text-success">{mxn(pago.capital)}</span>
+            Capital{" "}
+            {/* Capital negativo = el pago no cubrió el interés y la deuda subió. */}
+            <span className={`font-mono ${pago.capital >= 0 ? "text-success" : "text-warning"}`}>
+              {mxn(pago.capital)}
+            </span>
           </span>
           {pago.interes !== 0 && (
             <span>
