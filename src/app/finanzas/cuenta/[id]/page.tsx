@@ -454,17 +454,18 @@ async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
     <div className="mt-6 space-y-6">
       {credito ? (
         <section>
-          <h2 className="mb-2 text-sm font-semibold text-muted">Cuánto ya es tuyo</h2>
+          <h2 className="mb-2 text-sm font-semibold text-muted">Bien y crédito</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Dato label="Valor del bien" valor={mxn(cuenta.balance)} />
             <Dato
-              label={`Deuda · ${credito.name}`}
+              label={`Crédito · ${credito.name}`}
               valor={mxn(credito.balance)}
               tono="text-danger"
             />
             <Dato
-              label="Tu capital"
+              label="Diferencia"
               valor={mxn(capital ?? 0)}
+              sub="valor menos crédito"
               tono={(capital ?? 0) >= 0 ? "text-success" : "text-danger"}
             />
           </div>
@@ -473,13 +474,13 @@ async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
             <Link href={`/finanzas/cuenta/${credito.id}`} className="text-accent">
               {credito.name}
             </Link>{" "}
-            baja la deuda y sube tu capital.
+            baja el crédito y sube la diferencia.
           </p>
         </section>
       ) : (
         <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
           Si este bien está financiado con un crédito, lígalo desde el lápiz de la tarjeta en
-          Cuentas: verás cuánto del bien ya es tuyo.
+          Cuentas: verás la diferencia entre el crédito y su valor.
         </p>
       )}
 
@@ -542,17 +543,27 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
   return (
     <div className="mt-6 space-y-6">
       {bien && (
-        <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
-          Financia{" "}
-          <Link href={`/finanzas/cuenta/${bien.id}`} className="text-accent">
-            {bien.name}
-          </Link>
-          , que vale <span className="font-mono text-text">{mxn(bien.balance)}</span>: ya es tuyo{" "}
-          <span className="font-mono text-success">
-            {mxn(Math.max(0, bien.balance - cuenta.balance))}
-          </span>
-          .
-        </p>
+        <section className="rounded-app border border-line bg-surface px-3.5 py-3">
+          <div className="text-xs leading-snug">
+            Financia{" "}
+            <Link href={`/finanzas/cuenta/${bien.id}`} className="font-medium text-accent">
+              {bien.name}
+            </Link>
+            , con un valor de <span className="font-mono">{mxn(bien.balance)}</span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
+            <span className="text-[11px] text-muted">
+              Diferencia entre el crédito y el valor del bien
+            </span>
+            <span
+              className={`font-mono text-sm font-semibold ${
+                bien.balance - cuenta.balance >= 0 ? "text-success" : "text-danger"
+              }`}
+            >
+              {mxn(bien.balance - cuenta.balance)}
+            </span>
+          </div>
+        </section>
       )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
