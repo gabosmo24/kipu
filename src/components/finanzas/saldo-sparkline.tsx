@@ -187,11 +187,18 @@ export default function SaldoSparkline({
 
         {activo != null && (
           <div
-            className="pointer-events-none absolute z-10 -translate-y-full whitespace-nowrap rounded-app border border-line bg-surface px-2 py-1 text-[11px] shadow-lg"
+            className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-app border border-line bg-surface px-2 py-1 text-[11px] shadow-lg ${
+              anclaje(pctX(activo)).centrado ? "-translate-x-1/2" : ""
+            }`}
+            // Pegado al punto: centrado encima, salvo en los extremos, donde se
+            // recarga al borde para no salirse de la tarjeta.
             style={{
-              // Se pega al borde para no salirse en los extremos.
-              left: `clamp(0px, calc(${pctX(activo)}% - 50%), calc(100% - 7rem))`,
-              top: `calc(${(y(values[activo]) / H) * 100}% - 8px)`,
+              ...anclaje(pctX(activo)).estilo,
+              // Encima del punto, salvo si está tan arriba que se saldría de la
+              // tarjeta: ahí se voltea y cuelga por debajo.
+              ...((y(values[activo]) / H) * 100 < 28
+                ? { top: `calc(${(y(values[activo]) / H) * 100}% + 10px)` }
+                : { bottom: `calc(${100 - (y(values[activo]) / H) * 100}% + 10px)` }),
             }}
           >
             <div className="text-muted">
@@ -255,6 +262,17 @@ export default function SaldoSparkline({
       </div>
     </div>
   );
+}
+
+/**
+ * De qué lado se cuelga el tooltip. En medio va centrado sobre el punto; cerca
+ * de un borde se ancla a ese borde, que es lo único que garantiza que no se
+ * salga sin medir el ancho del texto.
+ */
+function anclaje(pct: number): { centrado: boolean; estilo: React.CSSProperties } {
+  if (pct < 18) return { centrado: false, estilo: { left: 0 } };
+  if (pct > 82) return { centrado: false, estilo: { right: 0 } };
+  return { centrado: true, estilo: { left: `${pct}%` } };
 }
 
 /** "lun 17 de agosto" — lo que se lee en el tooltip. */
