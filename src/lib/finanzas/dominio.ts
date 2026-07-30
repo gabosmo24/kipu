@@ -314,6 +314,18 @@ export const KIND_LABEL: Record<string, string> = {
   loan: "Crédito",
 };
 
+/** Para encabezados de grupo. "Efectivo" no se pluraliza. */
+export const KIND_LABEL_PLURAL: Record<string, string> = {
+  debit: "Débitos",
+  cash: "Efectivo",
+  credit_card: "Tarjetas de crédito",
+  credito: "Créditos",
+  prestamo: "Préstamos",
+  investment: "Inversiones",
+  bien: "Bienes",
+  loan: "Créditos",
+};
+
 /**
  * Tipos de crédito. En la UI este catálogo **sustituye al frente** cuando la
  * cuenta es un crédito; el frente se deriva (empresarial → Empresa).

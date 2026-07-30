@@ -13,7 +13,7 @@ import {
 } from "@/lib/finanzas/queries";
 import {
   money,
-  KIND_LABEL,
+  KIND_LABEL_PLURAL,
   esActivo,
   esDeuda,
   esCredito,
@@ -289,7 +289,7 @@ export default async function FinanzasPage() {
             <GrupoColapsable
               key={g.kind}
               id={g.kind}
-              titulo={KIND_LABEL[g.kind]}
+              titulo={KIND_LABEL_PLURAL[g.kind] ?? g.kind}
               cantidad={g.items.length}
               total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
               tono={esDeuda(g.kind) ? "negativo" : "positivo"}
@@ -316,7 +316,7 @@ export default async function FinanzasPage() {
                 <GrupoColapsable
                   key={g.kind}
                   id={`fx-${g.kind}`}
-                  titulo={KIND_LABEL[g.kind]}
+                  titulo={KIND_LABEL_PLURAL[g.kind] ?? g.kind}
                   cantidad={g.items.length}
                   total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
                   tono={esDeuda(g.kind) ? "negativo" : "positivo"}

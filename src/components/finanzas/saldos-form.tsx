@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Lock, Pencil, X } from "lucide-react";
 import { updateBalancesAction, type SaldosState } from "@/app/finanzas/saldos/actions";
-import { KIND_LABEL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio";
+import { KIND_LABEL_PLURAL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
 const initial: SaldosState = { ok: false, updated: 0, skipped: 0, errors: [] };
@@ -89,7 +89,7 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
 
       {grouped.map((g) => (
         <section key={g.kind}>
-          <h2 className="mb-2 text-sm font-semibold text-muted">{KIND_LABEL[g.kind]}</h2>
+          <h2 className="mb-2 text-sm font-semibold text-muted">{KIND_LABEL_PLURAL[g.kind] ?? g.kind}</h2>
           <div className="space-y-2">
             {g.items.map((a) => (
               <div
