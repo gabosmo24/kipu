@@ -19,7 +19,6 @@ type Col = {
   salidas: number;
   neto: number;
   saldo_final: number;
-  runway: boolean;
 };
 
 // Monto compacto para celdas densas (25,000 -> "25k").
@@ -49,7 +48,6 @@ function buildCols(m: CashflowMatrix, gran: Gran): Col[] {
       groups.push({ key, label: `${MESES[mo]} '${String(y).slice(2)}`, sub: "", weeks: [w] });
     }
   }
-  const runwayStart = m.runway_week_index != null ? m.weeks[m.runway_week_index]?.start : null;
   return groups.map((g) => {
     const last = g.weeks[g.weeks.length - 1];
     return {
@@ -62,7 +60,6 @@ function buildCols(m: CashflowMatrix, gran: Gran): Col[] {
       salidas: g.weeks.reduce((s, w) => s + w.salidas, 0),
       neto: g.weeks.reduce((s, w) => s + w.neto, 0),
       saldo_final: last.saldo_final,
-      runway: runwayStart != null && g.weeks.some((w) => w.start === runwayStart),
     };
   });
 }
@@ -84,6 +81,25 @@ function escalaSaldo(cols: Col[]) {
   const pad = 4;
   const y = (v: number) => CHART_H - pad - ((v - min) / rango) * (CHART_H - pad * 2);
   return { y, cero: y(0), hayNegativos: min < 0 };
+}
+
+/**
+ * Dónde cruza el cero el tramo que dibuja esta celda, en coordenadas del
+ * viewBox (0 a 100). Se interpola sobre los mismos dos segmentos que se pintan,
+ * así que la marca cae justo donde la línea toca el cero, no al inicio de la
+ * columna.
+ */
+function crucesDelCero(izq: number, centro: number, der: number) {
+  const salida: Array<{ x: number; aPositivo: boolean }> = [];
+  const tramo = (x1: number, v1: number, x2: number, v2: number) => {
+    const negativo = (v: number) => v < 0;
+    if (negativo(v1) === negativo(v2)) return;
+    const t = v1 / (v1 - v2); // proporción del tramo en la que vale 0
+    salida.push({ x: x1 + t * (x2 - x1), aPositivo: !negativo(v2) });
+  };
+  tramo(0, izq, 50, centro);
+  tramo(50, centro, 100, der);
+  return salida;
 }
 
 export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
@@ -229,9 +245,9 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                 <td
                   key={c.key}
                   title={c.saldo_final.toLocaleString("es-MX")}
-                  className={`${cellW} font-semibold ${
-                    c.runway ? "bg-danger/10" : c.now ? "bg-accent-soft/40" : ""
-                  } ${c.saldo_final < 0 ? "text-danger" : "text-text"}`}
+                  className={`${cellW} font-semibold ${c.now ? "bg-accent-soft/40" : ""} ${
+                    c.saldo_final < 0 ? "text-danger" : "text-text"
+                  }`}
                 >
                   {compact(c.saldo_final)}
                 </td>
@@ -250,11 +266,12 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                 const der = i === cols.length - 1 ? v : (cols[i + 1].saldo_final + v) / 2;
                 const [yi, yv, yd] = [escala.y(izq), escala.y(v), escala.y(der)];
                 const linea = `M0,${yi.toFixed(1)} L50,${yv.toFixed(1)} L100,${yd.toFixed(1)}`;
+                const cruces = crucesDelCero(izq, v, der);
                 return (
                   <td
                     key={c.key}
                     title={`${c.label}: ${v.toLocaleString("es-MX")}`}
-                    className={`p-0 ${c.runway ? "bg-danger/10" : c.now ? "bg-accent-soft/40" : ""}`}
+                    className={`p-0 ${c.now ? "bg-accent-soft/40" : ""}`}
                   >
                     <svg
                       viewBox={`0 0 100 ${CHART_H}`}
@@ -289,6 +306,21 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                         vectorEffect="non-scaling-stroke"
                       />
                       <circle cx="50" cy={yv} r="2" fill={v < 0 ? "var(--danger)" : "var(--success)"} />
+
+                      {/* Punto de quiebre: rojo al pasar a negativo, verde al
+                          volver a positivo. */}
+                      {cruces.map((cr, k) => (
+                        <line
+                          key={k}
+                          x1={cr.x}
+                          y1="0"
+                          x2={cr.x}
+                          y2={CHART_H}
+                          stroke={cr.aPositivo ? "var(--success)" : "var(--danger)"}
+                          strokeWidth="1.5"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ))}
                     </svg>
                   </td>
                 );
