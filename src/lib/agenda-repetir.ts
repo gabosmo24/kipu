@@ -28,10 +28,22 @@ const aIso = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 /** Día de la semana, 0=domingo (igual que `repetir_dias`). */
 export const diaSemana = (iso: string): number => new Date(aMs(iso)).getUTCDay();
 
-/** ISO del día `d` del mes (m es 0-based), o null si ese mes no llega a ese día. */
-function delMes(y: number, m: number, d: number): string | null {
+/**
+ * ISO del día `d` del mes (m es 0-based). Si el mes no llega a ese día se toma
+ * el último: un “cada 31” cae el 30 en abril y el 28 (o 29) en febrero, para
+ * que ningún mes se quede sin su ocurrencia.
+ */
+function delMes(y: number, m: number, d: number): string {
   const ultimo = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return d > ultimo ? null : aIso(Date.UTC(y, m, d));
+  return aIso(Date.UTC(y, m, Math.min(d, ultimo)));
+}
+
+/** true si ese día no existe en ese mes y hubo que recorrerlo al último. */
+export function seAjustaAlFinDeMes(fecha: string, tipo: RepetirTipo): boolean {
+  const d = Number(fecha.slice(8, 10));
+  if (tipo === "mensual") return d > 28;
+  // En anual solo el 29 de febrero se queda sin día los años no bisiestos.
+  return tipo === "anual" && fecha.slice(5, 10) === "02-29";
 }
 
 /**
@@ -104,12 +116,12 @@ export function ocurrencias(
     (Number(inicio.slice(0, 4)) - y0) * 12 + (Number(inicio.slice(5, 7)) - 1 - m0);
   let k = Math.max(0, Math.floor(mesesAlInicio / pasoMeses));
 
-  // Un 31 (o un 29 de febrero) se salta los meses que no llegan a ese día, en
-  // vez de inventar otra fecha; por eso el tope cuenta intentos, no aciertos.
-  for (let intentos = 0; intentos < tope && salida.length < tope; intentos++, k++) {
+  // Cada paso cae siempre en algún día: los meses que no llegan al día elegido
+  // se recorren a su último día (ver delMes).
+  for (; salida.length < tope; k++) {
     const iso = delMes(y0 + Math.floor((m0 + k * pasoMeses) / 12), (m0 + k * pasoMeses) % 12, d0);
-    if (iso && iso > fin) break;
-    if (iso && iso >= inicio) salida.push(iso);
+    if (iso > fin) break;
+    if (iso >= inicio) salida.push(iso);
   }
   return vivas(salida);
 }

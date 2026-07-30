@@ -113,8 +113,11 @@ de la serie — al editar se manda `fecha_inicio`, si no la serie se recorre.
   llegan a 90 días y, de lo que quede más allá, agregan la siguiente ocurrencia.
 - `repetir_hasta` = fin de la serie (NULL = sin fin). `repetir_excepciones` =
   días que el usuario quitó uno por uno (`omitirOcurrenciaAction`).
-- Un día 31 (o un 29 de febrero) **se salta** los meses que no llegan a ese día
-  en vez de recorrerse a otra fecha.
+- Un día 31 (o un 29 de febrero) **se recorre al último día** de los meses que
+  no llegan a ese día: “cada 31” cae el 30 en abril y el 28 en febrero, para que
+  ningún mes se quede sin su ocurrencia. El ancla no se pierde (marzo vuelve al
+  31). Al guardar, el formulario lo confirma con un pop-up
+  (`seAjustaAlFinDeMes`).
 - Las listas llevan `key={`${e.id}-${e.fecha}`}`: el id ya no es único.
 
 ### Alertas de la agenda

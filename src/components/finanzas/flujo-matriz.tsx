@@ -67,16 +67,23 @@ function buildCols(m: CashflowMatrix, gran: Gran): Col[] {
   });
 }
 
-// Escala de la barrita del saldo: el cero queda a la misma altura en todas las
-// columnas, así que lo que está bajo la línea es saldo negativo de verdad.
+// Alto del mini-gráfico, en unidades del viewBox de cada celda.
+const CHART_H = 44;
+
+/**
+ * Escala compartida del saldo. Cada columna dibuja su propio SVG (así queda
+ * pegado a su celda), pero todos usan la misma `y`, y cada tramo empieza y
+ * termina en el promedio con su vecino: por eso la línea se ve corrida y sin
+ * escalones entre columna y columna.
+ */
 function escalaSaldo(cols: Col[]) {
-  const arriba = Math.max(0, ...cols.map((c) => c.saldo_final));
-  const abajo = Math.max(0, ...cols.map((c) => -c.saldo_final));
-  const total = arriba + abajo;
-  return {
-    cero: total === 0 ? 100 : (arriba / total) * 100,
-    alto: (v: number) => (total === 0 ? 0 : (Math.abs(v) / total) * 100),
-  };
+  const valores = cols.map((c) => c.saldo_final);
+  const max = Math.max(0, ...valores);
+  const min = Math.min(0, ...valores);
+  const rango = max - min || 1;
+  const pad = 4;
+  const y = (v: number) => CHART_H - pad - ((v - min) / rango) * (CHART_H - pad * 2);
+  return { y, cero: y(0), hayNegativos: min < 0 };
 }
 
 export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
@@ -230,39 +237,59 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                 </td>
               ))}
             </tr>
-            {/* El saldo, en barras: de un vistazo se ve dónde cruza el cero. */}
+            {/* El saldo como línea corrida: se ve en qué punto cruza el cero. */}
             <tr className="border-t border-line/50">
-              <td className={`${stickyCol} px-3 pb-2 pt-1 text-[11px] text-muted`}>Tendencia</td>
-              {cols.map((c) => {
-                const alto = escala.alto(c.saldo_final);
-                const negativo = c.saldo_final < 0;
+              <td className={`${stickyCol} px-3 pb-1.5 pt-1 text-[11px] text-muted`}>
+                Tendencia
+              </td>
+              {cols.map((c, i) => {
+                const v = c.saldo_final;
+                // El borde de la celda vale el promedio con la vecina: así el
+                // tramo de esta columna y el de la de al lado empatan exacto.
+                const izq = i === 0 ? v : (cols[i - 1].saldo_final + v) / 2;
+                const der = i === cols.length - 1 ? v : (cols[i + 1].saldo_final + v) / 2;
+                const [yi, yv, yd] = [escala.y(izq), escala.y(v), escala.y(der)];
+                const linea = `M0,${yi.toFixed(1)} L50,${yv.toFixed(1)} L100,${yd.toFixed(1)}`;
                 return (
                   <td
                     key={c.key}
-                    title={c.saldo_final.toLocaleString("es-MX")}
-                    className={`px-2 pb-2 pt-1 ${
-                      c.runway ? "bg-danger/10" : c.now ? "bg-accent-soft/40" : ""
-                    }`}
+                    title={`${c.label}: ${v.toLocaleString("es-MX")}`}
+                    className={`p-0 ${c.runway ? "bg-danger/10" : c.now ? "bg-accent-soft/40" : ""}`}
                   >
-                    <div className="relative h-10 w-full">
-                      {/* La línea del cero se repite por celda y se ve continua. */}
-                      <div
-                        className="absolute inset-x-0 border-t border-dashed border-line"
-                        style={{ top: `${escala.cero}%` }}
-                        aria-hidden
+                    <svg
+                      viewBox={`0 0 100 ${CHART_H}`}
+                      preserveAspectRatio="none"
+                      className="block h-11 w-full"
+                      aria-hidden
+                    >
+                      {/* Relleno hasta el cero, del color del signo. */}
+                      <path
+                        d={`${linea} L100,${escala.cero.toFixed(1)} L0,${escala.cero.toFixed(1)} Z`}
+                        fill={v < 0 ? "var(--danger)" : "var(--success)"}
+                        fillOpacity="0.14"
                       />
-                      <div
-                        className={`absolute inset-x-2 rounded-[2px] ${
-                          negativo ? "bg-danger/70" : "bg-success/70"
-                        }`}
-                        style={{
-                          height: `max(2px, ${alto}%)`,
-                          ...(negativo
-                            ? { top: `${escala.cero}%` }
-                            : { bottom: `${100 - escala.cero}%` }),
-                        }}
+                      {escala.hayNegativos && (
+                        <line
+                          x1="0"
+                          y1={escala.cero}
+                          x2="100"
+                          y2={escala.cero}
+                          stroke="var(--muted)"
+                          strokeDasharray="4 3"
+                          strokeWidth="1"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      )}
+                      <path
+                        d={linea}
+                        fill="none"
+                        stroke={v < 0 ? "var(--danger)" : "var(--success)"}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        vectorEffect="non-scaling-stroke"
                       />
-                    </div>
+                      <circle cx="50" cy={yv} r="2" fill={v < 0 ? "var(--danger)" : "var(--success)"} />
+                    </svg>
                   </td>
                 );
               })}

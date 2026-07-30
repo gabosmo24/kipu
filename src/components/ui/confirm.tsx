@@ -43,7 +43,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={pedir}>
       {children}
       {opts && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+        // Por encima de modales (60) y avisos (70): confirmar siempre gana.
+        <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-black/40" onClick={cerrar} aria-hidden />
           <div className="anim-in relative w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-lg">
             <div className="flex items-start gap-3">

@@ -14,9 +14,11 @@ import {
   hexAgenda,
   type RepetirTipo,
 } from "@/lib/agenda-ui";
+import { seAjustaAlFinDeMes } from "@/lib/agenda-repetir";
 import type { AgendaEvento } from "@/lib/agenda";
 import { useProyectosAgenda } from "./proyectos-context";
 import { useModalClose } from "@/components/ui/modal";
+import { useConfirm } from "@/components/ui/confirm";
 
 const initial: EventoState = { ok: false, errors: [] };
 const inputCls =
@@ -61,6 +63,9 @@ export default function AgendarForm({
   const [repetir, setRepetir] = useState<RepetirTipo>(evento?.repetir_tipo ?? "no");
   const [dias, setDias] = useState<number[]>(evento?.repetir_dias ?? []);
   const [hasta, setHasta] = useState(evento?.repetir_hasta ?? "");
+  // La fecha va en estado porque de ella depende el aviso de fin de mes.
+  const [fecha, setFecha] = useState(evento?.fecha_inicio ?? fechaInicial ?? todayMx());
+  const ajustaFinDeMes = seAjustaAlFinDeMes(fecha, repetir);
   const alertaInicial = evento?.alerta_minutos ?? null;
   const esFija = ALERTAS.some((a) => a.minutos === alertaInicial);
   const [alerta, setAlerta] = useState<string>(
@@ -79,7 +84,30 @@ export default function AgendarForm({
 
   const [state, formAction, pending] = useActionState(guardarAgendaAction, initial);
   const cerrarModal = useModalClose();
+  const confirmar = useConfirm();
   const formRef = useRef<HTMLFormElement>(null);
+  // Ya avisamos de lo del fin de mes: no volver a preguntar al reenviar.
+  const avisado = useRef(false);
+
+  // Elegir un 29, 30 o 31 tiene una consecuencia que conviene decir antes de
+  // guardar: en los meses cortos la cita se recorre al último día.
+  function alEnviar(e: React.FormEvent<HTMLFormElement>) {
+    if (!ajustaFinDeMes || avisado.current) return;
+    e.preventDefault();
+    const dia = Number(fecha.slice(8, 10));
+    confirmar({
+      titulo: "Meses que no tienen ese día",
+      mensaje:
+        repetir === "anual"
+          ? "Elegiste el 29 de febrero. Los años que no son bisiestos se tomará el 28."
+          : `Elegiste el día ${dia}. En los meses que no llegan a ese día se tomará el último (por ejemplo, el 30 de abril o el 28 de febrero).`,
+      confirmLabel: "Entendido",
+      onConfirm: () => {
+        avisado.current = true;
+        formRef.current?.requestSubmit();
+      },
+    });
+  }
 
   useEffect(() => {
     if (state.ok) {
@@ -98,7 +126,7 @@ export default function AgendarForm({
   }
 
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} action={formAction} onSubmit={alEnviar}>
       {evento && <input type="hidden" name="id" value={evento.id} />}
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="todo_el_dia" value={todoElDia ? "1" : "0"} />
@@ -198,7 +226,8 @@ export default function AgendarForm({
             name="fecha"
             type="date"
             required
-            defaultValue={evento?.fecha_inicio ?? fechaInicial ?? todayMx()}
+            value={fecha}
+            onChange={(e) => setFecha(e.target.value)}
             className={inputCls}
           />
         </div>
@@ -358,6 +387,14 @@ export default function AgendarForm({
               ))}
             </div>
           </div>
+        )}
+
+        {ajustaFinDeMes && (
+          <p className="col-span-2 -mt-1 text-[11px] text-muted">
+            {repetir === "anual"
+              ? "Los años que no son bisiestos se tomará el 28 de febrero."
+              : `Los meses que no llegan al día ${Number(fecha.slice(8, 10))} se tomará el último del mes.`}
+          </p>
         )}
 
         {repetir !== "no" && (
