@@ -107,6 +107,23 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Tailwind v4 ya no pone la manita en los botones (su preflight los deja en
+   `cursor: default`). Se repone aquí para todo lo que se puede hacer clic, en
+   vez de andar agregando `cursor-pointer` componente por componente.
+   Incluye las etiquetas que envuelven un control, que también se clican. */
+button:not(:disabled),
+summary,
+[role="button"]:not([aria-disabled="true"]),
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]),
+label:has(> input.sr-only) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* ---------------------------------------------------------------------------
    Movimiento — pulido premium. Curva de ease fuerte, entradas con stagger y
    feedback de press. Solo transform/opacity. Respeta prefers-reduced-motion.

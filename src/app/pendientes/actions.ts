@@ -7,7 +7,64 @@ import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
 function revalidar() {
   revalidatePath("/pendientes");
   revalidatePath("/");
+  revalidatePath("/calendario"); // los bloques de tiempo se ven ahí
 }
+
+const HORA = /^\d{2}:\d{2}$/;
+
+/**
+ * Deja la tarea con exactamente las etiquetas que vengan en el formulario.
+ * Las que el usuario escribe y no existen se crean sobre la marcha.
+ */
+async function guardarEtiquetas(tareaId: number, nombres: string[]) {
+  const limpios = [...new Set(nombres.map((n) => n.trim()).filter(Boolean))].slice(0, 12);
+  await query(`DELETE FROM tarea_etiquetas WHERE tarea_id = $1`, [tareaId]);
+  for (const nombre of limpios) {
+    // ON CONFLICT no aplica sobre un índice con lower(), así que se busca antes.
+    const existentes = await query<{ id: number }>(
+      `SELECT id FROM etiquetas WHERE lower(nombre) = lower($1)`,
+      [nombre]
+    );
+    const id =
+      existentes[0]?.id ??
+      (
+        await query<{ id: number }>(
+          `INSERT INTO etiquetas (nombre) VALUES ($1) RETURNING id`,
+          [nombre]
+        )
+      )[0].id;
+    await query(
+      `INSERT INTO tarea_etiquetas (tarea_id, etiqueta_id) VALUES ($1,$2)
+       ON CONFLICT DO NOTHING`,
+      [tareaId, id]
+    );
+  }
+}
+
+/**
+ * Deja la tarea dependiendo exactamente de los ids que vengan. Se descartan la
+ * propia tarea y las que la tienen a ella como dependencia (evita el ciclo
+ * A→B→A, que dejaría a las dos bloqueadas para siempre).
+ */
+async function guardarDependencias(tareaId: number, ids: number[]) {
+  await query(`DELETE FROM tarea_dependencias WHERE tarea_id = $1`, [tareaId]);
+  const limpios = [...new Set(ids.filter((n) => Number.isFinite(n) && n !== tareaId))].slice(0, 20);
+  if (limpios.length === 0) return;
+  await query(
+    `INSERT INTO tarea_dependencias (tarea_id, depende_de_id)
+     SELECT $1, x FROM unnest($2::bigint[]) x
+      WHERE EXISTS (SELECT 1 FROM tareas WHERE id = x)
+        AND NOT EXISTS (
+          SELECT 1 FROM tarea_dependencias
+           WHERE tarea_id = x AND depende_de_id = $1)
+     ON CONFLICT DO NOTHING`,
+    [tareaId, limpios]
+  );
+}
+
+const leerEtiquetas = (fd: FormData) => fd.getAll("etiqueta").map(String);
+const leerDependencias = (fd: FormData) =>
+  fd.getAll("depende_de").map((v) => Number(String(v)));
 
 const PRIORIDADES = new Set(["baja", "media", "alta"]);
 const fechaOk = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -38,6 +95,8 @@ export async function crearTareaAction(_prev: TareaState, fd: FormData): Promise
       [st, proyecto_id, padre]
     );
   }
+  await guardarEtiquetas(padre, leerEtiquetas(fd));
+  await guardarDependencias(padre, leerDependencias(fd));
   revalidar();
   return { ok: true, errors: [] };
 }
@@ -57,6 +116,8 @@ export async function editarTareaAction(_prev: TareaState, fd: FormData): Promis
             monto_centavos=$6, categoria=$7 WHERE id=$8`,
     [titulo, proyecto_id, prioridad, fecha_limite, notas, montoCentavos, categoria, id]
   );
+  await guardarEtiquetas(id, leerEtiquetas(fd));
+  await guardarDependencias(id, leerDependencias(fd));
   revalidar();
   return { ok: true, errors: [] };
 }
@@ -87,6 +148,54 @@ export async function alternarSubtarea(id: number, hecha: boolean) {
 
 export async function borrarTarea(id: number) {
   await query(`DELETE FROM tareas WHERE id = $1`, [id]);
+  revalidar();
+}
+
+/* ---- Bloques de tiempo ---- */
+
+export type BloqueState = { ok: boolean; errors: string[] };
+
+/** Aparta un rato en la agenda para trabajar una tarea. */
+export async function agregarBloqueAction(
+  _prev: BloqueState,
+  fd: FormData
+): Promise<BloqueState> {
+  const tareaId = Number(fd.get("tarea_id"));
+  const fecha = String(fd.get("fecha") ?? "").trim();
+  const inicio = String(fd.get("hora_inicio") ?? "").trim();
+  const fin = String(fd.get("hora_fin") ?? "").trim();
+
+  const errors: string[] = [];
+  if (!tareaId) errors.push("Pendiente inválido");
+  if (!fechaOk(fecha)) errors.push("Fecha requerida");
+  if (!HORA.test(inicio) || !HORA.test(fin)) errors.push("Horario requerido");
+  else if (fin <= inicio) errors.push("La hora de fin debe ir después de la de inicio");
+  if (errors.length) return { ok: false, errors };
+
+  // Avisar si se encima con otro bloque del mismo día, pero no impedirlo: a
+  // veces uno quiere apartar dos cosas a la misma hora y luego decidir.
+  const encimados = await query<{ titulo: string; hora_inicio: string }>(
+    `SELECT t.titulo, to_char(b.hora_inicio,'HH24:MI') AS hora_inicio
+       FROM bloques_tiempo b JOIN tareas t ON t.id = b.tarea_id
+      WHERE b.fecha = $1 AND b.hora_inicio < $3::time AND b.hora_fin > $2::time`,
+    [fecha, inicio, fin]
+  );
+
+  await query(
+    `INSERT INTO bloques_tiempo (tarea_id, fecha, hora_inicio, hora_fin) VALUES ($1,$2,$3,$4)`,
+    [tareaId, fecha, inicio, fin]
+  );
+  revalidar();
+  return {
+    ok: true,
+    errors: encimados.length
+      ? [`Ojo: se encima con “${encimados[0].titulo}” (${encimados[0].hora_inicio}).`]
+      : [],
+  };
+}
+
+export async function borrarBloqueAction(id: number) {
+  await query(`DELETE FROM bloques_tiempo WHERE id = $1`, [id]);
   revalidar();
 }
 

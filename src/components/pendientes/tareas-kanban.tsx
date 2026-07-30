@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, CalendarClock, Inbox, CalendarDays, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Check, CalendarClock, Inbox, CalendarDays, AlertTriangle, CheckCircle2 , Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { Proyecto, Tarea } from "@/lib/tareas";
+import type { Etiqueta, Proyecto, Tarea } from "@/lib/tareas";
+import { estaBloqueada } from "@/lib/tareas-ui";
 import { alternarTarea, revertirPagoTarea } from "@/app/pendientes/actions";
 import { money } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
@@ -37,11 +38,15 @@ export default function TareasKanban({
   proyectos,
   hoy,
   cuentas = [],
+  etiquetasDisponibles = [],
+  candidatas = [],
 }: {
   tareas: Tarea[];
   proyectos: Proyecto[];
   hoy: string;
   cuentas?: CuentaPago[];
+  etiquetasDisponibles?: Etiqueta[];
+  candidatas?: Array<{ id: number; titulo: string }>;
 }) {
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState<Tarea | null>(null);
@@ -109,12 +114,34 @@ export default function TareasKanban({
                             className="min-w-0 flex-1 text-left"
                           >
                             <span className={`block text-[13px] ${hecha ? "text-muted line-through" : "font-medium"}`}>
+                              {estaBloqueada(t) && (
+                                <Lock
+                                  size={11}
+                                  className="mr-1 inline align-[-1px] text-warning"
+                                  aria-label="Bloqueado"
+                                />
+                              )}
                               {t.titulo}
                             </span>
                           </button>
                         </div>
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-6">
+                          {t.etiquetas.map((e) => (
+                            <span
+                              key={e.id}
+                              className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                              style={{ backgroundColor: `${e.color}1f`, color: e.color }}
+                            >
+                              {e.nombre}
+                            </span>
+                          ))}
+                          {t.bloques.length > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-accent">
+                              <CalendarClock size={10} />
+                              {t.bloques[0].hora_inicio}
+                            </span>
+                          )}
                           {t.proyecto_nombre && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted">
                               <span
@@ -161,7 +188,15 @@ export default function TareasKanban({
       </div>
 
       <Modal open={editar !== null} onClose={() => setEditar(null)} title="Editar pendiente">
-        {editar && <TareaForm proyectos={proyectos} tarea={editar} onDone={() => setEditar(null)} />}
+        {editar && (
+          <TareaForm
+            proyectos={proyectos}
+            tarea={editar}
+            etiquetasDisponibles={etiquetasDisponibles}
+            candidatas={candidatas}
+            onDone={() => setEditar(null)}
+          />
+        )}
       </Modal>
 
       {pagando && (

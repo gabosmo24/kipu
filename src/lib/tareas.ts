@@ -12,6 +12,20 @@ export type Proyecto = {
 
 export type Prioridad = "baja" | "media" | "alta";
 
+export type Etiqueta = { id: number; nombre: string; color: string };
+
+/** Una tarea de la que depende otra, con su estado para saber si bloquea. */
+export type Dependencia = { id: number; titulo: string; estado: "abierta" | "hecha" };
+
+/** Rato apartado en la agenda para trabajar una tarea. */
+export type BloqueTiempo = {
+  id: number;
+  tarea_id: number;
+  fecha: string;
+  hora_inicio: string;
+  hora_fin: string;
+};
+
 export type Tarea = {
   id: number;
   proyecto_id: string | null;
@@ -25,8 +39,15 @@ export type Tarea = {
   monto: number | null;        // si es un pago, su importe
   categoria: string | null;    // categoría del pago
   pagado: boolean;             // ya generó el movimiento en finanzas
+  etiquetas: Etiqueta[];
+  /** De qué depende esta tarea. Si algo sigue abierto, está bloqueada. */
+  depende_de: Dependencia[];
+  bloques: BloqueTiempo[];
   subtareas: Tarea[];
 };
+
+// `estaBloqueada` vive en tareas-ui.ts: la usan componentes de cliente y este
+// módulo toca la BD.
 
 export async function getProyectos(): Promise<Proyecto[]> {
   return query<Proyecto>(
@@ -57,13 +78,122 @@ type TareaRow = {
   pago_card_txn_id: string | null;
 };
 
+// Las tres consultas de abajo se hacen en bloque para los ids que se van a
+// pintar: una sola vuelta a la BD por cosa, en vez de una por tarea.
+
+async function etiquetasDe(ids: number[]): Promise<Map<number, Etiqueta[]>> {
+  const salida = new Map<number, Etiqueta[]>();
+  if (ids.length === 0) return salida;
+  const filas = await query<{ tarea_id: number; id: number; nombre: string; color: string }>(
+    `SELECT te.tarea_id, e.id, e.nombre, e.color
+       FROM tarea_etiquetas te JOIN etiquetas e ON e.id = te.etiqueta_id
+      WHERE te.tarea_id = ANY($1::bigint[])
+      ORDER BY e.nombre ASC`,
+    [ids]
+  );
+  for (const f of filas) {
+    const lista = salida.get(f.tarea_id) ?? [];
+    lista.push({ id: f.id, nombre: f.nombre, color: f.color });
+    salida.set(f.tarea_id, lista);
+  }
+  return salida;
+}
+
+async function dependenciasDe(ids: number[]): Promise<Map<number, Dependencia[]>> {
+  const salida = new Map<number, Dependencia[]>();
+  if (ids.length === 0) return salida;
+  const filas = await query<{
+    tarea_id: number;
+    id: number;
+    titulo: string;
+    estado: "abierta" | "hecha";
+  }>(
+    `SELECT d.tarea_id, t.id, t.titulo, t.estado
+       FROM tarea_dependencias d JOIN tareas t ON t.id = d.depende_de_id
+      WHERE d.tarea_id = ANY($1::bigint[])
+      ORDER BY t.estado ASC, t.titulo ASC`,
+    [ids]
+  );
+  for (const f of filas) {
+    const lista = salida.get(f.tarea_id) ?? [];
+    lista.push({ id: f.id, titulo: f.titulo, estado: f.estado });
+    salida.set(f.tarea_id, lista);
+  }
+  return salida;
+}
+
+async function bloquesDe(ids: number[]): Promise<Map<number, BloqueTiempo[]>> {
+  const salida = new Map<number, BloqueTiempo[]>();
+  if (ids.length === 0) return salida;
+  const filas = await query<BloqueTiempo>(
+    `SELECT id, tarea_id, fecha,
+            to_char(hora_inicio,'HH24:MI') AS hora_inicio,
+            to_char(hora_fin,'HH24:MI') AS hora_fin
+       FROM bloques_tiempo
+      WHERE tarea_id = ANY($1::bigint[])
+      ORDER BY fecha ASC, hora_inicio ASC`,
+    [ids]
+  );
+  for (const f of filas) {
+    const lista = salida.get(f.tarea_id) ?? [];
+    lista.push(f);
+    salida.set(f.tarea_id, lista);
+  }
+  return salida;
+}
+
+/**
+ * Etiquetas en uso, con cuántas tareas abiertas tiene cada una. Las que se
+ * quedaron sin ninguna tarea no se listan: así una etiqueta escrita por error
+ * desaparece sola al quitarla de la última tarea, sin tener que borrarla.
+ */
+export async function getEtiquetas(): Promise<Array<Etiqueta & { abiertas: number }>> {
+  return query<Etiqueta & { abiertas: number }>(
+    `SELECT e.id, e.nombre, e.color,
+            COUNT(t.id) FILTER (WHERE t.estado = 'abierta')::int AS abiertas
+       FROM etiquetas e
+       JOIN tarea_etiquetas te ON te.etiqueta_id = e.id
+       JOIN tareas t ON t.id = te.tarea_id
+      GROUP BY e.id
+      ORDER BY e.nombre ASC`
+  );
+}
+
+/** Bloques de tiempo de un rango, con el título de su tarea (para el calendario). */
+export async function getBloquesEnRango(
+  desde: string,
+  hasta: string
+): Promise<Array<BloqueTiempo & { titulo: string; estado: "abierta" | "hecha"; proyecto_color: string | null }>> {
+  return query(
+    `SELECT b.id, b.tarea_id, b.fecha,
+            to_char(b.hora_inicio,'HH24:MI') AS hora_inicio,
+            to_char(b.hora_fin,'HH24:MI') AS hora_fin,
+            t.titulo, t.estado, p.color AS proyecto_color
+       FROM bloques_tiempo b
+       JOIN tareas t ON t.id = b.tarea_id
+       LEFT JOIN proyectos p ON p.id = t.proyecto_id
+      WHERE b.fecha BETWEEN $1 AND $2
+      ORDER BY b.fecha ASC, b.hora_inicio ASC`,
+    [desde, hasta]
+  );
+}
+
 // Tareas raíz con sus subtareas anidadas. Ordena por estado, prioridad y fecha.
-export async function getTareas(proyectoId?: string): Promise<Tarea[]> {
+export async function getTareas(proyectoId?: string, etiquetaId?: number): Promise<Tarea[]> {
   const params: unknown[] = [];
   let filtro = "";
   if (proyectoId) {
     params.push(proyectoId);
-    filtro = `AND (t.proyecto_id = $1 OR t.tarea_padre_id IN (SELECT id FROM tareas WHERE proyecto_id = $1))`;
+    const p = `$${params.length}`;
+    filtro += ` AND (t.proyecto_id = ${p} OR t.tarea_padre_id IN (SELECT id FROM tareas WHERE proyecto_id = ${p}))`;
+  }
+  if (etiquetaId) {
+    params.push(etiquetaId);
+    const p = `$${params.length}`;
+    // La subtarea se queda si su padre trae la etiqueta: si no, el filtro
+    // dejaría tareas sin sus hijas y se verían incompletas.
+    filtro += ` AND (t.id IN (SELECT tarea_id FROM tarea_etiquetas WHERE etiqueta_id = ${p})
+                  OR t.tarea_padre_id IN (SELECT tarea_id FROM tarea_etiquetas WHERE etiqueta_id = ${p}))`;
   }
   const rows = await query<TareaRow>(
     `SELECT t.id, t.proyecto_id, p.nombre AS proyecto_nombre, p.color AS proyecto_color,
@@ -77,6 +207,13 @@ export async function getTareas(proyectoId?: string): Promise<Tarea[]> {
               t.fecha_limite ASC NULLS LAST, t.creado_en DESC`,
     params
   );
+
+  const ids = rows.map((r) => r.id);
+  const [etiquetas, dependencias, bloques] = await Promise.all([
+    etiquetasDe(ids),
+    dependenciasDe(ids),
+    bloquesDe(ids),
+  ]);
 
   const map = new Map<number, Tarea>();
   for (const r of rows) {
@@ -93,6 +230,9 @@ export async function getTareas(proyectoId?: string): Promise<Tarea[]> {
       monto: r.monto_centavos == null ? null : Number(r.monto_centavos) / 100,
       categoria: r.categoria,
       pagado: r.pago_evento_id != null || r.pago_card_txn_id != null,
+      etiquetas: etiquetas.get(r.id) ?? [],
+      depende_de: dependencias.get(r.id) ?? [],
+      bloques: bloques.get(r.id) ?? [],
       subtareas: [],
     });
   }

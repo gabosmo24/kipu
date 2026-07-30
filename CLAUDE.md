@@ -172,7 +172,22 @@ Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
 - `financial_accounts.balance_centavos` es el saldo vigente y solo lo mueven
   esas funciones.
 
+### Pendientes: etiquetas, dependencias y bloques de tiempo
+- **Etiquetas** (`etiquetas` + `tarea_etiquetas`): se escriben en el formulario
+  y las que no existen se crean solas. `getEtiquetas()` solo lista las que
+  tienen alguna tarea, así una etiqueta con typo desaparece sola al quitarla de
+  la última tarea. Filtro por etiqueta en `/pendientes?etiqueta=<id>`.
+- **Dependencias** (`tarea_dependencias`): “esta va después de aquella”. Si algo
+  de lo que depende sigue abierto, la tarea sale **bloqueada** (candado). Se
+  puede completar igual, pero preguntando: la dependencia es guía, no traba. Al
+  guardar se descarta la auto-dependencia y el ciclo A→B→A.
+- **Bloques de tiempo** (`bloques_tiempo`): ratos apartados para trabajar una
+  tarea (varios por tarea). Aparecen en el calendario como `kind: "bloque"`.
+  Si el bloque se encima con otro se avisa, pero no se impide.
+- `estaBloqueada()` vive en **`lib/tareas-ui.ts`**, no en `tareas.ts`: importar
+  algo con valor (no solo tipos) desde `tareas.ts` en un componente de cliente
+  arrastra `db.ts` → `next/headers` al bundle y **rompe el build**.
+
 ## Lo que NO hace todavía
 - Cobro real de la suscripción: `/planes` cambia el plan sin pasarela.
 - Sin despliegue a producción (corre local).
-- De agenda-gs faltan: etiquetas, dependencias entre tareas y bloques de tiempo.

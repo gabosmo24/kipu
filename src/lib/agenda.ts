@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { getBloquesEnRango } from "@/lib/tareas";
 import { todayMx } from "@/lib/finanzas/dominio";
 import { ocurrencias, type ReglaRepeticion } from "@/lib/agenda-repetir";
 
@@ -136,7 +137,7 @@ function finDelMes(ym: string): string {
 
 export type CalendarItem = {
   date: string;
-  kind: "evento" | "recordatorio" | "inflow" | "outflow";
+  kind: "evento" | "recordatorio" | "inflow" | "outflow" | "bloque";
   label: string;
   amount: number | null;
   color?: string | null;
@@ -148,7 +149,7 @@ export type CalendarItem = {
 // calendario. Los eventos vienen ya expandidos: una serie aparece en todos los
 // días en que cae, no solo el que arrancó.
 async function calendarItems(desde: string, hasta: string): Promise<CalendarItem[]> {
-  const [eventos, fin] = await Promise.all([
+  const [eventos, fin, bloques] = await Promise.all([
     getEventosEnRango(desde, hasta),
     query<{ event_date: string; event_type: string; name: string; amount_centavos: number | null }>(
       `SELECT event_date, event_type, name, amount_centavos
@@ -159,6 +160,7 @@ async function calendarItems(desde: string, hasta: string): Promise<CalendarItem
        ORDER BY event_date ASC`,
       [desde, hasta]
     ),
+    getBloquesEnRango(desde, hasta),
   ]);
 
   const items: CalendarItem[] = eventos.map((e) => {
@@ -183,6 +185,17 @@ async function calendarItems(desde: string, hasta: string): Promise<CalendarItem
       kind: f.event_type as "inflow" | "outflow",
       label: f.name,
       amount: f.amount_centavos == null ? null : Number(f.amount_centavos) / 100,
+    });
+  }
+  // El tiempo apartado para un pendiente también ocupa lugar en el día.
+  for (const b of bloques) {
+    items.push({
+      date: b.fecha,
+      kind: "bloque",
+      label: `${b.hora_inicio}–${b.hora_fin} · ${b.titulo}`,
+      amount: null,
+      color: b.proyecto_color,
+      hora: b.hora_inicio,
     });
   }
   return items;

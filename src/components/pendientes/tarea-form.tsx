@@ -3,14 +3,14 @@
 import { useModalClose } from "@/components/ui/modal";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { X, Wallet } from "lucide-react";
+import { X, Wallet, Tag, Link2 } from "lucide-react";
 import { useCategorias } from "@/components/finanzas/categorias-context";
 import {
   crearTareaAction,
   editarTareaAction,
   type TareaState,
 } from "@/app/pendientes/actions";
-import type { Proyecto, Tarea } from "@/lib/tareas";
+import type { Etiqueta, Proyecto, Tarea } from "@/lib/tareas";
 import CampoMonto from "@/components/ui/campo-monto";
 
 const initial: TareaState = { ok: false, errors: [] };
@@ -22,11 +22,17 @@ export default function TareaForm({
   proyectos,
   tarea,
   proyectoInicial,
+  etiquetasDisponibles = [],
+  candidatas = [],
   onDone,
 }: {
   proyectos: Proyecto[];
   tarea?: Tarea;
   proyectoInicial?: string;
+  /** Catálogo del usuario, para sugerir mientras escribe. */
+  etiquetasDisponibles?: Etiqueta[];
+  /** Otras tareas abiertas que pueden bloquear a esta. */
+  candidatas?: Array<{ id: number; titulo: string }>;
   onDone?: () => void;
 }) {
   const editar = !!tarea;
@@ -38,8 +44,32 @@ export default function TareaForm({
   const [esPago, setEsPago] = useState(tarea?.monto != null);
   const [subtareas, setSubtareas] = useState<string[]>([]);
   const [sub, setSub] = useState("");
+  const [etiquetas, setEtiquetas] = useState<string[]>(
+    tarea?.etiquetas.map((e) => e.nombre) ?? []
+  );
+  const [etiqueta, setEtiqueta] = useState("");
+  const [depende, setDepende] = useState<number[]>(
+    tarea?.depende_de.map((d) => d.id) ?? []
+  );
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
+
+  // Ni ella misma ni las que ya están puestas.
+  const porElegir = candidatas.filter((c) => c.id !== tarea?.id && !depende.includes(c.id));
+  const tituloDe = (id: number) =>
+    candidatas.find((c) => c.id === id)?.titulo ??
+    tarea?.depende_de.find((d) => d.id === id)?.titulo ??
+    `#${id}`;
+
+  function addEtiqueta(valor?: string) {
+    const v = (valor ?? etiqueta).trim();
+    if (!v) return;
+    // Sin repetir, sin importar mayúsculas.
+    if (!etiquetas.some((e) => e.toLowerCase() === v.toLowerCase())) {
+      setEtiquetas((s) => [...s, v]);
+    }
+    setEtiqueta("");
+  }
 
   useEffect(() => {
     if (state.ok) {
@@ -95,6 +125,100 @@ export default function TareaForm({
           <label className={labelCls}>Fecha límite (opcional)</label>
           <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={inputCls} />
         </div>
+
+        <div>
+          <label className={labelCls}>
+            <Tag size={11} className="mr-1 inline" /> Etiquetas
+          </label>
+          <input
+            list="etiquetas-sugeridas"
+            value={etiqueta}
+            onChange={(e) => setEtiqueta(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                addEtiqueta();
+              }
+            }}
+            onBlur={() => addEtiqueta()}
+            placeholder="Escribe y Enter (ej. casa, urgente)"
+            autoComplete="off"
+            className={inputCls}
+          />
+          <datalist id="etiquetas-sugeridas">
+            {etiquetasDisponibles.map((e) => (
+              <option key={e.id} value={e.nombre} />
+            ))}
+          </datalist>
+          {etiquetas.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {etiquetas.map((e) => (
+                <span
+                  key={e}
+                  className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-xs text-accent"
+                >
+                  <input type="hidden" name="etiqueta" value={e} />
+                  {e}
+                  <button
+                    type="button"
+                    onClick={() => setEtiquetas((arr) => arr.filter((x) => x !== e))}
+                    className="opacity-70 hover:opacity-100"
+                    aria-label={`Quitar ${e}`}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {(porElegir.length > 0 || depende.length > 0) && (
+          <div>
+            <label className={labelCls}>
+              <Link2 size={11} className="mr-1 inline" /> Depende de (opcional)
+            </label>
+            <select
+              value=""
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                if (id) setDepende((d) => [...d, id]);
+              }}
+              className={inputCls}
+            >
+              <option value="">Elige un pendiente que va antes…</option>
+              {porElegir.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.titulo}
+                </option>
+              ))}
+            </select>
+            {depende.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {depende.map((id) => (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs"
+                  >
+                    <input type="hidden" name="depende_de" value={id} />
+                    {tituloDe(id)}
+                    <button
+                      type="button"
+                      onClick={() => setDepende((d) => d.filter((x) => x !== id))}
+                      className="text-muted hover:text-danger"
+                      aria-label="Quitar dependencia"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="mt-1 text-[11px] text-muted">
+              Mientras eso siga abierto, este pendiente se marca como bloqueado.
+            </p>
+          </div>
+        )}
 
         {/* Pendiente que es un pago: se registrará en finanzas al completarlo */}
         <div className="rounded-app border border-line p-3">

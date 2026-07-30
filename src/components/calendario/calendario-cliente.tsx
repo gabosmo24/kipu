@@ -10,6 +10,7 @@ import {
   CalendarClock,
   CalendarPlus,
   Bell,
+  Timer,
 } from "lucide-react";
 import type { CalendarItem } from "@/lib/agenda";
 import { mxn } from "@/lib/finanzas/dominio";
@@ -36,6 +37,11 @@ const chipCls = (it: CalendarItem) =>
 
 const chipStyle = (it: CalendarItem) =>
   it.kind === "inflow" || it.kind === "outflow" ? undefined : estiloChip(it.color);
+
+// El tiempo apartado para un pendiente cuenta como agenda: ocupa el día igual
+// que un evento.
+const esAgendaKind = (k: CalendarItem["kind"]) =>
+  k === "evento" || k === "recordatorio" || k === "bloque";
 
 export default function CalendarioCliente({
   items,
@@ -69,7 +75,7 @@ export default function CalendarioCliente({
     }
     // Orden del día: primero la agenda (todo el día y luego por hora) y al
     // final los movimientos.
-    const esAgenda = (k: CalendarItem["kind"]) => k === "evento" || k === "recordatorio";
+    const esAgenda = esAgendaKind;
     for (const lista of m.values()) {
       lista.sort((a, b) => {
         const ga = esAgenda(a.kind) ? 0 : 1;
@@ -214,7 +220,7 @@ export default function CalendarioCliente({
 }
 
 function itemsOrdenados(list: CalendarItem[]): CalendarItem[] {
-  const orden = (k: CalendarItem["kind"]) => (k === "evento" ? 0 : 1);
+  const orden = (k: CalendarItem["kind"]) => (k === "evento" || k === "bloque" ? 0 : 1);
   return [...list].sort((a, b) => orden(a.kind) - orden(b.kind) || a.label.localeCompare(b.label));
 }
 
@@ -241,6 +247,8 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
               >
                 {it.kind === "recordatorio" ? (
                   <Bell size={13} />
+                ) : it.kind === "bloque" ? (
+                  <Timer size={13} />
                 ) : it.kind === "evento" ? (
                   <CalendarClock size={13} />
                 ) : it.kind === "inflow" ? (

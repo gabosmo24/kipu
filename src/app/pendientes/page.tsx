@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ListTodo, List, LayoutGrid } from "lucide-react";
-import { getProyectos, getTareas } from "@/lib/tareas";
+import { ListTodo, List, LayoutGrid, Tag } from "lucide-react";
+import { getEtiquetas, getProyectos, getTareas } from "@/lib/tareas";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import { todayMx, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
@@ -13,16 +13,24 @@ export const dynamic = "force-dynamic";
 export default async function PendientesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ proyecto?: string; vista?: string }>;
+  searchParams: Promise<{ proyecto?: string; vista?: string; etiqueta?: string }>;
 }) {
   const sp = await searchParams;
   const proyectoSel = sp.proyecto;
+  const etiquetaSel = /^\d+$/.test(sp.etiqueta ?? "") ? Number(sp.etiqueta) : undefined;
   const kanban = sp.vista === "kanban";
-  const [proyectos, tareas, cuentasFull] = await Promise.all([
+  const [proyectos, tareas, cuentasFull, etiquetas] = await Promise.all([
     getProyectos(),
-    getTareas(proyectoSel),
+    getTareas(proyectoSel, etiquetaSel),
     getFinancialAccounts(),
+    getEtiquetas(),
   ]);
+  // Candidatas a bloquear: cualquier pendiente abierto, no solo los del filtro
+  // vigente, porque una dependencia puede vivir en otro proyecto.
+  const todas = proyectoSel || etiquetaSel ? await getTareas() : tareas;
+  const candidatas = todas
+    .filter((t) => t.estado === "abierta")
+    .map((t) => ({ id: t.id, titulo: t.titulo }));
   // Cuentas y tarjetas disponibles para registrar el pago de un pendiente.
   const cuentas = cuentasFull
     .filter((a) => !esCredito(a.kind) && !esPrestamo(a.kind))
@@ -32,23 +40,20 @@ export default async function PendientesPage({
   const abiertas = tareas.filter((t) => t.estado === "abierta");
   const hechas = tareas.filter((t) => t.estado === "hecha");
 
-  // Conserva la vista al cambiar de proyecto.
-  const hrefProyecto = (id?: string) => {
+  // Cambiar una cosa conserva las otras dos (proyecto, etiqueta y vista).
+  const href = (cambio: { proyecto?: string; etiqueta?: number; vista?: "lista" | "kanban" }) => {
+    const proyecto = "proyecto" in cambio ? cambio.proyecto : proyectoSel;
+    const etiqueta = "etiqueta" in cambio ? cambio.etiqueta : etiquetaSel;
+    const vista = "vista" in cambio ? cambio.vista : kanban ? "kanban" : "lista";
     const p = new URLSearchParams();
-    if (id) p.set("proyecto", id);
-    if (kanban) p.set("vista", "kanban");
+    if (proyecto) p.set("proyecto", proyecto);
+    if (etiqueta) p.set("etiqueta", String(etiqueta));
+    if (vista === "kanban") p.set("vista", "kanban");
     const qs = p.toString();
     return qs ? `/pendientes?${qs}` : "/pendientes";
   };
-
-  // Conserva el proyecto seleccionado al cambiar de vista.
-  const hrefVista = (v: "lista" | "kanban") => {
-    const p = new URLSearchParams();
-    if (proyectoSel) p.set("proyecto", proyectoSel);
-    if (v === "kanban") p.set("vista", "kanban");
-    const qs = p.toString();
-    return qs ? `/pendientes?${qs}` : "/pendientes";
-  };
+  const hrefProyecto = (id?: string) => href({ proyecto: id });
+  const hrefVista = (v: "lista" | "kanban") => href({ vista: v });
 
   return (
     <div className="w-full">
@@ -81,7 +86,12 @@ export default async function PendientesPage({
             </Link>
           </div>
           <BotonModal label="Nuevo pendiente" title="Nuevo pendiente" wide>
-            <TareaForm proyectos={proyectos} proyectoInicial={proyectoSel}/>
+            <TareaForm
+              proyectos={proyectos}
+              proyectoInicial={proyectoSel}
+              etiquetasDisponibles={etiquetas}
+              candidatas={candidatas}
+            />
           </BotonModal>
         </div>
       </header>
@@ -111,12 +121,45 @@ export default async function PendientesPage({
         ))}
       </div>
 
+      {/* Filtro por etiqueta */}
+      {etiquetas.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-1.5">
+          <Tag size={13} className="text-muted" />
+          {etiquetas.map((e) => {
+            const activa = etiquetaSel === e.id;
+            return (
+              <Link
+                key={e.id}
+                href={href({ etiqueta: activa ? undefined : e.id })}
+                className="rounded-full px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-100"
+                style={{
+                  backgroundColor: `${e.color}${activa ? "33" : "14"}`,
+                  color: e.color,
+                  opacity: activa ? 1 : 0.75,
+                  outline: activa ? `1px solid ${e.color}` : undefined,
+                }}
+              >
+                {e.nombre}
+                {e.abiertas > 0 && <span className="ml-1 opacity-70">{e.abiertas}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
       {tareas.length === 0 ? (
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           Nada aún. Agrega tu primer pendiente con “Nuevo pendiente”.
         </p>
       ) : kanban ? (
-        <TareasKanban tareas={tareas} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
+        <TareasKanban
+          tareas={tareas}
+          proyectos={proyectos}
+          hoy={hoy}
+          cuentas={cuentas}
+          etiquetasDisponibles={etiquetas}
+          candidatas={candidatas}
+        />
       ) : (
         <div className="space-y-6">
           {abiertas.length > 0 && (
@@ -124,7 +167,15 @@ export default async function PendientesPage({
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Por hacer</h2>
               <ul className="flex flex-col gap-2">
                 {abiertas.map((t) => (
-                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
+                  <TareaItem
+                    key={t.id}
+                    tarea={t}
+                    proyectos={proyectos}
+                    hoy={hoy}
+                    cuentas={cuentas}
+                    etiquetasDisponibles={etiquetas}
+                    candidatas={candidatas}
+                  />
                 ))}
               </ul>
             </section>
@@ -134,7 +185,15 @@ export default async function PendientesPage({
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Completadas</h2>
               <ul className="flex flex-col gap-2">
                 {hechas.map((t) => (
-                  <TareaItem key={t.id} tarea={t} proyectos={proyectos} hoy={hoy} cuentas={cuentas} />
+                  <TareaItem
+                    key={t.id}
+                    tarea={t}
+                    proyectos={proyectos}
+                    hoy={hoy}
+                    cuentas={cuentas}
+                    etiquetasDisponibles={etiquetas}
+                    candidatas={candidatas}
+                  />
                 ))}
               </ul>
             </section>

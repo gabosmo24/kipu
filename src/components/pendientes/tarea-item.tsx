@@ -1,8 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, ChevronRight, Pencil, Trash2, CalendarClock, Wallet } from "lucide-react";
-import type { Proyecto, Tarea } from "@/lib/tareas";
+import {
+  Check,
+  ChevronRight,
+  Pencil,
+  Trash2,
+  CalendarClock,
+  Wallet,
+  Lock,
+  CalendarPlus,
+} from "lucide-react";
+import type { Etiqueta, Proyecto, Tarea } from "@/lib/tareas";
+import { estaBloqueada } from "@/lib/tareas-ui";
+import BloquesModal from "./bloques-modal";
 import {
   alternarTarea,
   alternarSubtarea,
@@ -41,21 +52,47 @@ export default function TareaItem({
   proyectos,
   hoy,
   cuentas = [],
+  etiquetasDisponibles = [],
+  candidatas = [],
 }: {
   tarea: Tarea;
   proyectos: Proyecto[];
   hoy: string;
   cuentas?: CuentaPago[];
+  etiquetasDisponibles?: Etiqueta[];
+  candidatas?: Array<{ id: number; titulo: string }>;
 }) {
   const [pending, startTransition] = useTransition();
   const [abierto, setAbierto] = useState(false);
   const [editar, setEditar] = useState(false);
   const [pagando, setPagando] = useState(false);
+  const [apartando, setApartando] = useState(false);
   const confirmar = useConfirm();
   const hecha = tarea.estado === "hecha";
   const prio = PRIO[tarea.prioridad];
   const subHechas = tarea.subtareas.filter((s) => s.estado === "hecha").length;
   const vencida = tarea.fecha_limite && tarea.fecha_limite < hoy && !hecha;
+  const bloqueada = estaBloqueada(tarea);
+  const pendientesQueBloquean = tarea.depende_de.filter((d) => d.estado === "abierta");
+  const proximoBloque = tarea.bloques.find((b) => b.fecha >= hoy) ?? tarea.bloques[0];
+
+  // Completar algo bloqueado se permite, pero avisando: la dependencia es una
+  // guía, no una traba.
+  function completar() {
+    const marcar = () => startTransition(() => alternarTarea(tarea.id, !hecha));
+    if (bloqueada) {
+      confirmar({
+        titulo: "Sigue bloqueado",
+        mensaje: `Antes va ${pendientesQueBloquean
+          .map((d) => `“${d.titulo}”`)
+          .join(", ")}. ¿Marcarlo hecho de todos modos?`,
+        confirmLabel: "Marcar hecho",
+        onConfirm: marcar,
+      });
+      return;
+    }
+    marcar();
+  }
 
   return (
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
@@ -75,12 +112,19 @@ export default function TareaItem({
                 onConfirm: () => startTransition(() => revertirPagoTarea(tarea.id)),
               });
             } else {
-              startTransition(() => alternarTarea(tarea.id, !hecha));
+              completar();
             }
           }}
         />
         <div className="min-w-0 flex-1">
-          <div className={`truncate text-sm ${hecha ? "text-muted line-through" : "font-medium"}`}>{tarea.titulo}</div>
+          <div className="flex items-center gap-1.5">
+            {bloqueada && (
+              <Lock size={12} className="shrink-0 text-warning" aria-label="Bloqueado" />
+            )}
+            <span className={`truncate text-sm ${hecha ? "text-muted line-through" : "font-medium"}`}>
+              {tarea.titulo}
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
             {tarea.proyecto_nombre && (
               <span className="inline-flex items-center gap-1 text-muted">
@@ -99,13 +143,51 @@ export default function TareaItem({
                 <CalendarClock size={11} /> {tarea.fecha_limite === hoy ? "Hoy" : tarea.fecha_limite.slice(5)}
               </span>
             )}
+            {proximoBloque && (
+              <span className="inline-flex items-center gap-0.5 text-accent">
+                <CalendarClock size={11} />
+                {proximoBloque.fecha === hoy ? "Hoy" : proximoBloque.fecha.slice(5)}{" "}
+                {proximoBloque.hora_inicio}
+                {tarea.bloques.length > 1 && ` +${tarea.bloques.length - 1}`}
+              </span>
+            )}
             {tarea.subtareas.length > 0 && (
               <button type="button" onClick={() => setAbierto((v) => !v)} className="inline-flex items-center gap-0.5 text-muted hover:text-text">
                 <ChevronRight size={11} className={abierto ? "rotate-90" : ""} /> {subHechas}/{tarea.subtareas.length}
               </button>
             )}
           </div>
+
+          {(tarea.etiquetas.length > 0 || bloqueada) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {tarea.etiquetas.map((e) => (
+                <span
+                  key={e.id}
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                  style={{ backgroundColor: `${e.color}1f`, color: e.color }}
+                >
+                  {e.nombre}
+                </span>
+              ))}
+              {bloqueada && (
+                <span className="text-[10px] text-warning">
+                  espera a {pendientesQueBloquean.map((d) => d.titulo).join(", ")}
+                </span>
+              )}
+            </div>
+          )}
         </div>
+        {!hecha && (
+          <button
+            type="button"
+            onClick={() => setApartando(true)}
+            className="shrink-0 text-muted hover:text-accent"
+            aria-label="Apartar tiempo"
+            title="Apartar tiempo en la agenda"
+          >
+            <CalendarPlus size={14} />
+          </button>
+        )}
         <button type="button" onClick={() => setEditar(true)} className="shrink-0 text-muted hover:text-accent" aria-label="Editar">
           <Pencil size={14} />
         </button>
@@ -138,8 +220,23 @@ export default function TareaItem({
       )}
 
       <Modal open={editar} onClose={() => setEditar(false)} title="Editar pendiente">
-        <TareaForm proyectos={proyectos} tarea={tarea} onDone={() => setEditar(false)} />
+        <TareaForm
+          proyectos={proyectos}
+          tarea={tarea}
+          etiquetasDisponibles={etiquetasDisponibles}
+          candidatas={candidatas}
+          onDone={() => setEditar(false)}
+        />
       </Modal>
+
+      <BloquesModal
+        open={apartando}
+        onClose={() => setApartando(false)}
+        tareaId={tarea.id}
+        titulo={tarea.titulo}
+        bloques={tarea.bloques}
+        fechaLimite={tarea.fecha_limite}
+      />
 
       <PagarTareaModal
         open={pagando}
