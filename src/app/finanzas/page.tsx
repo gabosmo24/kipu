@@ -9,8 +9,17 @@ import {
   getPaymentsAgenda,
   getArchivedAccounts,
   getFrentes,
+  getBudgetComparison,
 } from "@/lib/finanzas/queries";
-import { money, KIND_LABEL, esDeuda, esCredito, esBien } from "@/lib/finanzas/dominio";
+import {
+  money,
+  KIND_LABEL,
+  esActivo,
+  esCredito,
+  esPrestamo,
+  esBien,
+  todayMx,
+} from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
@@ -35,32 +44,51 @@ function Kpi({
   value,
   tone = "text",
   sub,
+  barra,
 }: {
   label: string;
   value: string;
   tone?: "text" | "success" | "danger";
   sub?: string;
+  /** Avance de 0 a 1: dibuja una barrita bajo la cifra. */
+  barra?: number;
 }) {
   const toneCls =
     tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
+  const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
   return (
     <div className="rounded-xl border border-line bg-surface p-4">
       <div className="text-xs text-muted">{label}</div>
-      <div className={`mt-1 font-mono text-lg font-semibold ${toneCls}`}>{value}</div>
+      <div className="mt-1 flex items-center gap-2">
+        <div className={`font-mono text-lg font-semibold ${toneCls}`}>{value}</div>
+        {/* La barrita va al lado de la cifra para no crecer la tarjeta. */}
+        {pct !== null && (
+          <div className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className={`h-full rounded-full ${
+                pct > 0.8 ? "bg-danger" : pct > 0.5 ? "bg-warning" : "bg-accent"
+              }`}
+              style={{ width: `${pct * 100}%` }}
+            />
+          </div>
+        )}
+      </div>
       {sub && <div className="mt-0.5 text-[11px] text-muted">{sub}</div>}
     </div>
   );
 }
 
 export default async function FinanzasPage() {
-  const [accounts, kpis, base, agenda, archivadas, frentes] = await Promise.all([
+  const [accounts, kpis, base, agenda, archivadas, frentes, cmp] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
     getMonedaBase(),
-    getPaymentsAgenda(14),
+    getPaymentsAgenda(30),
     getArchivedAccounts(),
     getFrentes(),
+    getBudgetComparison(todayMx().slice(0, 7)),
   ]);
+  const porPagar30 = agenda.items.reduce((t, i) => t + i.amount, 0);
   const proximos = agenda.items.slice(0, 4);
   const ov = accountsOverview(accounts);
   const porCobrar = kpis.por_cobrar_liquido + kpis.por_cobrar_espejo;
@@ -71,10 +99,22 @@ export default async function FinanzasPage() {
   const enBase = accounts.filter((a) => a.currency === base);
   const extranjeras = accounts.filter((a) => a.currency !== base);
 
-  // Los bienes suman al patrimonio pero no son dinero disponible: se dice.
-  const totalBienes = accounts
-    .filter((a) => esBien(a.kind))
-    .reduce((t, a) => t + a.balance_base, 0);
+  // De qué está hecho el total de activos, para decirlo debajo de la cifra.
+  const hayBienes = accounts.some((a) => esBien(a.kind));
+  const hayInversion = accounts.some((a) => a.kind === "investment");
+  const componentesActivos = [
+    "Cuentas",
+    hayInversion ? "Inversiones" : null,
+    hayBienes ? "Bienes" : null,
+    porCobrar > 0 ? "Por cobrar" : null,
+  ].filter(Boolean) as string[];
+
+  // Y de qué está hecha la deuda.
+  const componentesPasivos = [
+    accounts.some((a) => a.kind === "credit_card") ? "Tarjetas" : null,
+    accounts.some((a) => esCredito(a.kind)) ? "Créditos" : null,
+    accounts.some((a) => esPrestamo(a.kind)) ? "Préstamos" : null,
+  ].filter(Boolean) as string[];
 
   const creditosOpc = accounts
     .filter((a) => esCredito(a.kind))
@@ -90,13 +130,14 @@ export default async function FinanzasPage() {
     items: extranjeras.filter((a) => a.kind === kind),
   })).filter((g) => g.items.length > 0);
 
-  // Desglose por divisa (carteras): total nativo por divisa + convertido a base.
+  // Flujo por divisa: solo el dinero que traes en cuentas e inversiones. Los
+  // bienes no son liquidez y las deudas no viven aquí.
   const porDivisa = new Map<string, { nativo: number; base: number }>();
   for (const a of accounts) {
-    const signo = esDeuda(a.kind) ? -1 : 1;
+    if (!esActivo(a.kind)) continue;
     const e = porDivisa.get(a.currency) ?? { nativo: 0, base: 0 };
-    e.nativo += signo * a.balance;
-    e.base += signo * a.balance_base;
+    e.nativo += a.balance;
+    e.base += a.balance_base;
     porDivisa.set(a.currency, e);
   }
   const divisas = [...porDivisa.entries()];
@@ -112,6 +153,35 @@ export default async function FinanzasPage() {
       </PageHead>
 
       {ov.cuentas_count > 0 && (
+        <section className="mb-3 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
+          <Kpi
+            label="Disponible"
+            value={fmt(agenda.saldo_hoy)}
+            tone="success"
+            sub="Débito y efectivo en MXN"
+          />
+          <Kpi
+            label="Cap. de ahorro"
+            value={fmt(cmp.income.cap_ahorro)}
+            tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
+            sub="Ingreso menos egresos del mes"
+          />
+          <Kpi
+            label="Por pagar (30d)"
+            value={fmt(porPagar30)}
+            tone="danger"
+            sub={`${agenda.items.length} compromiso${agenda.items.length === 1 ? "" : "s"}`}
+          />
+          <Kpi
+            label="Por cobrar"
+            value={fmt(porCobrar)}
+            tone={porCobrar > 0 ? "success" : "text"}
+            sub="Lo que te deben"
+          />
+        </section>
+      )}
+
+      {ov.cuentas_count > 0 && (
         <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
           <Kpi
             label={`Patrimonio neto (${base})`}
@@ -123,28 +193,22 @@ export default async function FinanzasPage() {
             label="Activos"
             value={fmt(kpis.activos_economicos)}
             tone="success"
-            sub={
-              [
-                totalBienes > 0 ? `${fmt(totalBienes)} en bienes` : null,
-                porCobrar > 0 ? `${fmt(porCobrar)} por cobrar` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ") || "Cuentas e inversiones"
-            }
+            sub={componentesActivos.join(" + ")}
           />
           <Kpi
-            label="Deudas"
+            label="Pasivos"
             value={fmt(kpis.pasivos_economicos)}
             tone="danger"
             sub={
               kpis.deuda_espejo > 0
                 ? `Sin contar ${fmt(kpis.deuda_espejo)} que paga alguien más`
-                : "Tarjetas y créditos"
+                : componentesPasivos.join(" + ") || "Tarjetas y créditos"
             }
           />
           <Kpi
             label="Uso de crédito"
             value={`${Math.round(kpis.ldc_pct_uso)}%`}
+            barra={kpis.ldc_pct_uso / 100}
             sub={`${fmt(kpis.ldc_usada)} de ${fmt(kpis.ldc_total)}`}
           />
         </section>
@@ -152,7 +216,7 @@ export default async function FinanzasPage() {
 
       {multiDivisa && (
         <section className="mb-8">
-          <h2 className="mb-2 text-sm font-semibold text-muted">Por divisa</h2>
+          <h2 className="mb-2 text-sm font-semibold text-muted">Flujo por divisa</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {divisas.map(([cur, v]) => (
               <div key={cur} className="rounded-xl border border-line bg-surface p-4">
@@ -177,7 +241,7 @@ export default async function FinanzasPage() {
         <section className="mb-8 rounded-xl border border-line bg-surface p-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarClock size={16} className="text-accent" /> Próximos pagos (14 días)
+              <CalendarClock size={16} className="text-accent" /> Próximos pagos (30 días)
             </h2>
             <Link href="/finanzas/pagos" className="text-xs text-accent">
               Ver agenda →
