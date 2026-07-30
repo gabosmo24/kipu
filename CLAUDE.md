@@ -244,9 +244,16 @@ Ver **`docs/cron.md`** para el detalle operativo (crontab, Windows, la nube).
   petición del navegador— funcionan bajo cron sin tocarles nada.
 - Cada corrida queda en `cron_corridas`. Un cron que se murió no avisa; esa
   tabla es la única forma de notarlo.
-- Canales en `lib/notificaciones/canales.ts`: `app` (real), `push` (a medias),
-  `email` y `sms` (declarados, sin transporte). Los no configurados se registran
-  como **omitidos con motivo**, no fallan en silencio.
+- Canales en `lib/notificaciones/canales.ts`: `app` y `push` entregan de verdad;
+  `email` arma y manda el correo pero le falta la llave del servicio; `sms` está
+  declarado sin transporte. Los no configurados se registran como **omitidos con
+  motivo**, no fallan en silencio.
+- **Web Push** (`lib/notificaciones/push.ts` + `public/sw.js`): VAPID gratis y
+  generado en local; el reparto lo hace el servicio del navegador. Exige HTTPS
+  fuera de localhost. Se prende por dispositivo en Perfil → Notificaciones.
+  `/sw.js` está exento del guardia de sesión: el navegador lo pide por su cuenta.
+- El correo se arma en `lib/notificaciones/correo.ts`; el diseño está ahí y el
+  transporte se elige por entorno (`RESEND_API_KEY`).
 - `alerta_envios` lleva una fila por (alerta, canal) con índice único: el cron
   puede correr de más sin mandar nada dos veces. Lo `fallido` se reintenta, lo
   `omitido` no.

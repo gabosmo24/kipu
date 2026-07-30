@@ -35,6 +35,10 @@ export async function proxy(req: NextRequest) {
   // endpoint. Si pasara por aquí, terminaría redirigido a /login.
   if (pathname.startsWith("/api/cron/")) return NextResponse.next();
 
+  // El service worker lo pide el navegador por su cuenta y tiene que poder
+  // bajarlo siempre; redirigido a /login no se registra nunca.
+  if (pathname === "/sw.js") return NextResponse.next();
+
   const publica = pathname === "/login" || pathname === "/registro";
   const token = req.cookies.get("kipu_sesion")?.value;
   const conSesion = token ? await firmaValida(token) : false;

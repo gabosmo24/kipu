@@ -6,14 +6,16 @@
  * el despachador recorre este registro, y la bitácora `alerta_envios` ya guarda
  * una fila por (alerta, canal) sin saber cuáles existen.
  *
- * Hoy `app` entrega siempre y `email` ya sabe armar y mandar el correo (le
- * falta la llave del servicio). `push` funciona a medias: el navegador avisa
- * mientras Kipu esté abierto. `sms` está declarado pero sin transporte. Lo que
- * no está configurado se marca como omitido con el motivo, para que se vea qué
- * falta en vez de fallar en silencio.
+ * Hoy entregan de verdad `app` y `push` (Web Push con VAPID, funciona con Kipu
+ * cerrado). `email` ya arma y manda el correo, solo le falta la llave del
+ * servicio. `sms` está declarado pero sin transporte. Lo que no está
+ * configurado se marca como omitido con el motivo, para que se vea qué falta en
+ * vez de fallar en silencio.
  */
 
+import { query } from "@/lib/db";
 import { armarCorreo, enviarCorreo, transporteDeCorreo } from "./correo";
+import { enviarPush, pushConfigurado } from "./push";
 
 export type ClaveCanal = "app" | "push" | "email" | "sms";
 
@@ -59,19 +61,26 @@ const app: Canal = {
 };
 
 /**
- * Notificación del navegador. Hoy la dispara el propio cliente cuando está
- * abierto, así que desde el servidor no hay nada que empujar todavía: eso
- * necesita Web Push (VAPID + service worker + la suscripción del navegador
- * guardada en `usuario_canales.destino`).
+ * Notificación del navegador, incluso con Kipu cerrado: el service worker la
+ * recibe. La suscripción del navegador vive en `usuario_canales.destino`.
  */
 const push: Canal = {
   clave: "push",
   label: "Notificación del navegador",
-  configurado: () => Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+  configurado: pushConfigurado,
   pideDestino: true,
-  enviar: async (_alerta, destino) => {
+  enviar: async (alerta, destino) => {
     if (!destino) return { estado: "omitido", motivo: "sin suscripción de push" };
-    return { estado: "omitido", motivo: "falta implementar el envío Web Push" };
+    const r = await enviarPush(alerta, destino);
+    // Si el navegador ya no existe (desinstalado, permiso revocado, perfil
+    // borrado) el servicio contesta 404/410. Guardarla es reintentar por
+    // siempre contra nadie: se apaga el canal y el usuario lo vuelve a prender.
+    if (r.caducada) {
+      await query(
+        `UPDATE usuario_canales SET activo = false, destino = NULL WHERE canal = 'push'`
+      );
+    }
+    return r;
   },
 };
 

@@ -6,13 +6,20 @@ import { logoutAction } from "./actions";
 import CambiarPasswordForm from "@/components/auth/cambiar-password-form";
 import PreferenciasForm from "@/components/auth/preferencias-form";
 import NotificacionesForm from "@/components/auth/notificaciones-form";
-import PermisoAvisos from "@/components/agenda/permiso-avisos";
+import SuscripcionPush from "@/components/alertas/suscripcion-push";
+import { query } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export default async function PerfilPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  // Si este usuario ya tiene una suscripción de push guardada y activa.
+  const [push] = await query<{ n: number }>(
+    `SELECT count(*)::int n FROM usuario_canales WHERE canal = 'push' AND activo`
+  );
+  const suscritoAPush = (push?.n ?? 0) > 0;
 
   const iniciales = user.nombre
     .split(" ")
@@ -79,10 +86,13 @@ export default async function PerfilPage() {
         <div className="mt-5 border-t border-line pt-4">
           <h3 className="mb-1 text-sm font-medium">Alertas de la agenda</h3>
           <p className="mb-3 text-xs text-muted">
-            Cada evento define su propia antelación al agendarlo. Aquí solo
-            decides si además te avisa el sistema cuando Kipu no está a la vista.
+            Cada alerta define su propia antelación al configurarla. Aquí decides
+            cómo te llega cuando Kipu no está a la vista.
           </p>
-          <PermisoAvisos />
+          <SuscripcionPush
+            llavePublica={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
+            suscrito={suscritoAPush}
+          />
         </div>
       </section>
 

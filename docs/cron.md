@@ -58,12 +58,38 @@ configurado (por variables de entorno) y cómo manda. Hoy:
 | Canal | Estado |
 |---|---|
 | `app` | Funciona: la alerta queda en el historial |
-| `push` | A medias: el navegador avisa con Kipu abierto. Falta Web Push real (VAPID + service worker) |
+| `push` | Funciona: Web Push con VAPID, llega con Kipu cerrado (necesita HTTPS fuera de localhost) |
 | `email` | Arma y manda el correo; falta la llave del servicio (`RESEND_API_KEY`) |
 | `sms` | Declarado, sin transporte |
 
 Los que no están configurados se registran como **omitidos con motivo**, no
 fallan en silencio: en `alerta_envios` se ve exactamente qué faltó.
+
+### Web Push
+
+Ya está implementado: llaves VAPID + service worker (`public/sw.js`) + envío
+desde el cron con `web-push`.
+
+Lo que hay que saber:
+
+- **Las tres piezas son gratuitas.** Las llaves VAPID se generan en local
+  (`npx web-push generate-vapid-keys`), y el reparto lo hace el servicio de push
+  del navegador —Google, Mozilla o Apple— sin cuenta ni cobro. Kipu **no le
+  habla al dispositivo**: le habla a ese servicio, cuya URL viene en la
+  suscripción.
+- **Exige HTTPS**, salvo en `localhost`. Para que llegue a un teléfono, ese
+  teléfono tiene que haber entrado al sitio por HTTPS con certificado válido.
+- **En iPhone** funciona desde iOS 16.4, pero solo si el sitio se agrega a la
+  pantalla de inicio. Desde Safari normal no llega.
+- El servidor tiene que estar prendido cuando el cron dispara.
+
+Variables: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y
+`VAPID_SUBJECT` (un `mailto:` que identifica al responsable).
+
+Se prende por dispositivo en **Perfil → Notificaciones**; ahí se pide el permiso
+y se guarda la suscripción en `usuario_canales`. Si el servicio contesta 404 o
+410 la suscripción caducó: se apaga el canal en vez de reintentar para siempre
+contra un navegador que ya no existe.
 
 ### Correo
 
