@@ -32,12 +32,6 @@ export type FinancialAccount = {
   installment_amount: number | null;
   /** Créditos: personal | nomina | automotriz | hipotecario | empresarial | otro. */
   credit_type: string | null;
-  /** Créditos: parte de la mensualidad que no baja la deuda (seguros, comisión). */
-  payment_extras: number | null;
-  /** Créditos: la tasa no es fija, el banco la mueve. */
-  rate_variable: boolean;
-  /** Créditos de pago creciente: % que sube la mensualidad cada año. */
-  payment_growth_pct: number | null;
   notes: string | null;
   mirror_holder: string | null;
 };
@@ -396,8 +390,6 @@ export type PagoCredito = {
   capital: number;
   extras: number;
   saldo_antes: number | null;
-  /** Tasa anual con la que se calculó ese interés (null si se capturó a mano). */
-  tasa: number | null;
   /** Conceptos extra tal como los nombró el usuario (seguros, comisiones). */
   conceptos: Array<{ label: string; monto: number }>;
   source_account_id: string | null;

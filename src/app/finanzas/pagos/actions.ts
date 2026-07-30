@@ -95,21 +95,17 @@ export async function payAction(
           );
         }
       } else {
-        // Crédito: el pago se reparte en interés, capital y seguros; solo el
-        // capital baja la deuda. Préstamo: sin tasa, el abono baja completo.
-        // Los dos quedan con su historial (mismo camino que la ficha).
-        const prestamo = esPrestamo(target.kind);
+        // Crédito o préstamo pagado desde la agenda: sin desglose, así que todo
+        // baja capital. Para capturar el desglose del estado de cuenta se usa
+        // la ficha del crédito.
         await aplicarPagoCredito(q, {
           accountId: targetId,
           saldoCentavos: Math.round(Number(target.balance) * 100),
-          tasaAnual: prestamo ? null : target.interest_rate_tia,
-          extrasCentavos: prestamo ? 0 : Math.round(Number(target.payment_extras ?? 0) * 100),
           montoCentavos: centavos,
           date,
           sourceAccountId: sourceId,
           eventId: ev[0].id,
-          soloCapital: prestamo,
-          avanzarMensualidad: !prestamo,
+          avanzarMensualidad: !esPrestamo(target.kind),
           proximoPago: target.next_due_date,
         });
       }

@@ -20,7 +20,6 @@ import {
   esCredito,
   esPrestamo,
 } from "@/lib/finanzas/dominio";
-import { proyectar, tablaAmortizacion } from "@/lib/finanzas/amortizacion";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CreditoPagoForm from "@/components/finanzas/credito-pago-form";
 import CreditoCotejarForm from "@/components/finanzas/credito-cotejar-form";
@@ -83,7 +82,8 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
               {esCredito(account.kind) && account.credit_type
                 ? ` · ${CREDIT_TYPE_LABEL[account.credit_type] ?? ""}`
                 : ""}
-              {account.institution ? ` · ${account.institution}` : ""} · {ENTITY_LABEL[account.entity]}
+              {account.institution ? ` · ${account.institution}` : ""}
+              {esCredito(account.kind) ? "" : ` · ${ENTITY_LABEL[account.entity]}`}
             </div>
           </div>
           <div className="text-right">
@@ -400,8 +400,7 @@ async function CreditoAcciones({ cuenta }: { cuenta: FinancialAccount }) {
         <CreditoPagoForm
           accountId={cuenta.id}
           saldo={cuenta.balance}
-          tasaAnual={cuenta.interest_rate_tia}
-          mensualidad={cuenta.installment_amount}
+          mensualidad={cuenta.next_due_amount ?? cuenta.installment_amount}
           origenes={origenes}
           conceptosPrevios={detalle.conceptosPrevios}
           modo={modo}
@@ -442,8 +441,8 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
   return (
     <div className="mt-6 space-y-6">
       <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
-        Un préstamo no lleva tasa ni tabla de pagos: lo que abonas baja completo de la deuda. Si el
-        saldo se desfasa de lo que traes con esa persona, ajústalo con “Ajustar saldo”.
+        Lo que abonas baja completo de la deuda. Si el saldo se desfasa de lo que traes con esa
+        persona, ajústalo con “Ajustar saldo”.
       </p>
       <section>
         <h2 className="mb-2 text-sm font-semibold text-muted">Abonos registrados</h2>
@@ -470,75 +469,25 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
 
 async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
   const detalle = await getCreditoDetalle(cuenta.id);
-  const seguros = cuenta.payment_extras ?? 0;
-  const mensualidad = cuenta.installment_amount ?? 0;
-  const faltanDatos = cuenta.interest_rate_tia == null || mensualidad === 0;
-
-  const proyeccion =
-    mensualidad > 0 && cuenta.balance > 0
-      ? proyectar({
-          saldo: cuenta.balance,
-          tasaAnual: cuenta.interest_rate_tia,
-          pago: mensualidad,
-          extras: seguros,
-          proximoPago: cuenta.next_due_date,
-          crecimientoAnual: cuenta.payment_growth_pct ?? 0,
-        })
-      : null;
-
-  const tabla =
-    mensualidad > 0 && cuenta.balance > 0
-      ? tablaAmortizacion({
-          saldo: cuenta.balance,
-          tasaAnual: cuenta.interest_rate_tia,
-          pago: mensualidad,
-          extras: seguros,
-          desdeFecha: cuenta.next_due_date,
-          desdePago: (cuenta.installments_paid ?? 0) + 1,
-          maxFilas: 12,
-          crecimientoAnual: cuenta.payment_growth_pct ?? 0,
-        })
-      : [];
-
-  // Tasa que implica el último pago capturado: interés / saldo × 12. Es la que
-  // de verdad te está cobrando el banco, sin depender de lo que se capturó.
-  const ultimo = detalle.pagos.find((p) => p.interes > 0 && (p.saldo_antes ?? 0) > 0);
-  const tasaEfectiva =
-    ultimo && ultimo.saldo_antes
-      ? (ultimo.interes / ultimo.saldo_antes) * 12 * 100
-      : null;
-
-  const faltanPorPlazo =
-    cuenta.installments_total != null
-      ? cuenta.installments_total - (cuenta.installments_paid ?? 0)
-      : null;
-  const descuadre =
-    proyeccion?.pagosRestantes != null && faltanPorPlazo != null
-      ? proyeccion.pagosRestantes - faltanPorPlazo
-      : null;
+  // Todo lo que se muestra es dato capturado: la próxima mensualidad la dice el
+  // banco (o el último pago registrado), no una fórmula.
+  const proxima = cuenta.next_due_amount ?? cuenta.installment_amount ?? 0;
   const corte = detalle.ultimoCorte;
   const deriva = corte?.estimado != null ? corte.balance - corte.estimado : null;
 
   return (
     <div className="mt-6 space-y-6">
-      {faltanDatos && (
-        <p className="rounded-app border border-warning/40 bg-warning/5 px-3 py-2.5 text-xs leading-snug text-warning">
-          Para que los cálculos salgan bien, captura la tasa de interés anual y la mensualidad en
-          “Datos del crédito”. Mientras falten, un pago se aplicaría completo a la deuda.
-        </p>
-      )}
-
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Dato label="Mensualidad" valor={mensualidad > 0 ? mxn(mensualidad) : "—"} />
         <Dato
-          label={cuenta.rate_variable ? "Tasa anual (variable)" : "Tasa anual"}
+          label="Próxima mensualidad"
+          valor={proxima > 0 ? mxn(proxima) : "—"}
+          sub={cuenta.next_due_date ?? undefined}
+        />
+        <Dato
+          label="Tasa anual"
           valor={cuenta.interest_rate_tia != null ? `${cuenta.interest_rate_tia}%` : "—"}
           sub={
-            tasaEfectiva != null
-              ? `${tasaEfectiva.toFixed(2)}% según tu último pago`
-              : cuenta.interest_rate_cat != null
-                ? `CAT ${cuenta.interest_rate_cat}%`
-                : undefined
+            cuenta.interest_rate_cat != null ? `CAT ${cuenta.interest_rate_cat}%` : "informativa"
           }
         />
         <Dato
@@ -549,32 +498,15 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
               : "—"
           }
         />
-        <Dato
-          label="Liquidación estimada"
-          valor={proyeccion?.fechaLiquidacion ?? "—"}
-          sub={
-            proyeccion?.pagosRestantes != null ? `en ${proyeccion.pagosRestantes} pagos` : undefined
-          }
-        />
+        <Dato label="Pagos registrados" valor={String(detalle.pagos.length)} />
       </section>
-
-      {descuadre !== null && Math.abs(descuadre) > 2 && (
-        <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
-          Ojo: por plazo te faltan <span className="font-mono text-text">{faltanPorPlazo}</span>{" "}
-          pagos, pero con estos datos el saldo se liquida en{" "}
-          <span className="font-mono text-text">{proyeccion?.pagosRestantes}</span>.{" "}
-          {cuenta.rate_variable || (cuenta.payment_growth_pct ?? 0) > 0
-            ? "En un crédito de tasa variable o pago creciente es normal: la proyección usa los datos de hoy y se acomoda cuando los actualices."
-            : "Suele ser que la mensualidad incluye seguros o comisión, o que tu crédito es de pago creciente. Ajústalo en “Datos del crédito”."}
-        </p>
-      )}
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-muted">Lo que llevas pagado</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Dato label="A capital" valor={mxn(detalle.capitalPagado)} tono="text-success" />
           <Dato label="En intereses" valor={mxn(detalle.interesesPagados)} tono="text-danger" />
-          <Dato label="En seguros" valor={mxn(detalle.extrasPagados)} />
+          <Dato label="En seguros y otros" valor={mxn(detalle.extrasPagados)} />
         </div>
         <p className="mt-2 text-[11px] leading-snug text-muted">
           Solo cuenta los pagos registrados en Kipu
@@ -599,49 +531,6 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
             )}
             {corte.nota ? ` · ${corte.nota}` : ""}
           </div>
-        </section>
-      )}
-
-      {tabla.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-sm font-semibold text-muted">
-            Próximos pagos (proyección)
-          </h2>
-          <div className="overflow-x-auto rounded-app border border-line">
-            <table className="w-full min-w-[520px] text-xs">
-              <thead className="bg-surface-2 text-muted">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">#</th>
-                  <th className="px-3 py-2 text-left font-medium">Fecha</th>
-                  <th className="px-3 py-2 text-right font-medium">Pago</th>
-                  <th className="px-3 py-2 text-right font-medium">Interés</th>
-                  <th className="px-3 py-2 text-right font-medium">Capital</th>
-                  <th className="px-3 py-2 text-right font-medium">Saldo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tabla.map((f) => (
-                  <tr key={f.n} className="border-t border-line">
-                    <td className="px-3 py-1.5 text-muted">{f.n}</td>
-                    <td className="px-3 py-1.5">{f.fecha ?? "—"}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{mxn(f.pago)}</td>
-                    <td className="px-3 py-1.5 text-right font-mono text-danger">{mxn(f.interes)}</td>
-                    <td className="px-3 py-1.5 text-right font-mono text-success">{mxn(f.capital)}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{mxn(f.saldo)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-[11px] leading-snug text-muted">
-            Es una estimación con los datos de hoy
-            {(cuenta.payment_growth_pct ?? 0) > 0
-              ? ` (la mensualidad sube ${cuenta.payment_growth_pct}% cada 12 pagos)`
-              : ""}
-            ; tu banco puede diferir por días exactos, seguros o comisiones
-            {cuenta.rate_variable ? ", y tu tasa es variable" : ""}. Cuando lo cotejes, el saldo
-            real manda.
-          </p>
         </section>
       )}
 

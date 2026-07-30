@@ -7,9 +7,30 @@
 //   · Cada pago queda desglosado en `credit_payments` (interés / capital /
 //     otros conceptos), así se puede auditar y revertir.
 //   · Cada cotejo con el banco queda en `credit_snapshots` junto con lo que
-//     Kipu estimaba, para ver la deriva. El banco siempre gana.
+//     Kipu traía, para ver la diferencia. El banco siempre gana.
+//
+// Kipu **no estima ni proyecta** nada del crédito: el saldo se mueve solo con
+// lo que el usuario registra. La tasa y el CAT son informativos.
 import type { TxQuery } from "@/lib/db";
-import { desglosarPago, masMeses, type Desglose } from "./amortizacion";
+
+/** 'YYYY-MM-DD' + n meses, recortando al último día del mes destino. */
+function masMeses(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const destino = new Date(Date.UTC(y, m - 1 + n, 1));
+  const ultimo = new Date(
+    Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0)
+  ).getUTCDate();
+  destino.setUTCDate(Math.min(d, ultimo));
+  return destino.toISOString().slice(0, 10);
+}
+
+export type Desglose = {
+  interes: number;
+  capital: number;
+  extras: number;
+  /** El pago excede lo que faltaba: el sobrante no se aplica. */
+  sobrante: number;
+};
 
 /** Concepto extra del pago, con el nombre que le puso el usuario. */
 export type ConceptoPago = { label: string; centavos: number };
@@ -17,28 +38,25 @@ export type ConceptoPago = { label: string; centavos: number };
 export type DatosPago = {
   accountId: string;
   saldoCentavos: number;
-  tasaAnual: number | null;
-  /** Parte de la mensualidad que no baja la deuda (seguros, comisión). */
-  extrasCentavos: number;
   montoCentavos: number;
   date: string;
   sourceAccountId?: string | null;
   eventId?: string | null;
-  /** Pago extra: no hay interés ni seguros, todo baja capital. */
-  soloCapital?: boolean;
   /** Cuenta como una mensualidad más (avanza el contador y el próximo pago). */
   avanzarMensualidad?: boolean;
   proximoPago?: string | null;
   nota?: string | null;
   /**
-   * Desglose capturado del estado de cuenta. Si viene, MANDA: el saldo se mueve
-   * con el capital que dice el banco, sin estimar nada con la tasa.
+   * Desglose capturado del estado de cuenta. Si no viene, el pago entero se
+   * aplica a capital (que es lo que pasa en un préstamo o en un pago a capital).
    */
   capturado?: {
     capital: number;
     interes: number;
     conceptos: ConceptoPago[];
   } | null;
+  /** Monto de la próxima mensualidad, si el banco ya lo dice. */
+  proximaMensualidadCentavos?: number | null;
 };
 
 /**
@@ -47,28 +65,14 @@ export type DatosPago = {
  */
 export async function aplicarPagoCredito(q: TxQuery, d: DatosPago): Promise<Desglose> {
   const conceptos = d.capturado?.conceptos ?? [];
-  const desglose = d.capturado
-    ? {
-        interes: d.capturado.interes,
-        capital: Math.min(d.capturado.capital, d.saldoCentavos),
-        extras: conceptos.reduce((s, c) => s + c.centavos, 0),
-        insuficiente: false,
-        sobrante: Math.max(0, d.capturado.capital - d.saldoCentavos),
-      }
-    : d.soloCapital
-      ? {
-          interes: 0,
-          capital: Math.min(d.montoCentavos, d.saldoCentavos),
-          extras: 0,
-          insuficiente: false,
-          sobrante: Math.max(0, d.montoCentavos - d.saldoCentavos),
-        }
-      : desglosarPago({
-          saldoCentavos: d.saldoCentavos,
-          montoCentavos: d.montoCentavos,
-          tasaAnual: d.tasaAnual,
-          extrasCentavos: d.extrasCentavos,
-        });
+  // Sin desglose, todo el pago baja capital: nada se supone.
+  const capitalCrudo = d.capturado ? d.capturado.capital : d.montoCentavos;
+  const desglose: Desglose = {
+    interes: d.capturado?.interes ?? 0,
+    capital: Math.min(capitalCrudo, d.saldoCentavos),
+    extras: conceptos.reduce((s, c) => s + c.centavos, 0),
+    sobrante: Math.max(0, capitalCrudo - d.saldoCentavos),
+  };
 
   await q(
     `INSERT INTO credit_payments
@@ -84,8 +88,7 @@ export async function aplicarPagoCredito(q: TxQuery, d: DatosPago): Promise<Desg
       desglose.capital,
       desglose.extras,
       d.saldoCentavos,
-      // Con desglose capturado la tasa no se usó para calcular nada.
-      d.capturado || d.soloCapital ? null : d.tasaAnual,
+      null, // rate_annual_used: Kipu no calcula intereses, se capturan
       d.sourceAccountId ?? null,
       d.eventId ?? null,
       d.nota ?? null,
@@ -93,19 +96,15 @@ export async function aplicarPagoCredito(q: TxQuery, d: DatosPago): Promise<Desg
     ]
   );
 
-  // Si el pago no alcanzó a cubrir el interés, el capital sale negativo y la
-  // deuda sube: es lo que hace el banco.
   const nuevoSaldo = Math.max(0, d.saldoCentavos - desglose.capital);
-  const avanzar = d.avanzarMensualidad !== false && !d.soloCapital;
+  const avanzar = d.avanzarMensualidad !== false;
   const siguiente = avanzar
     ? masMeses(d.proximoPago && d.proximoPago >= d.date ? d.proximoPago : d.date, 1)
     : d.proximoPago ?? null;
 
-  // El pago capturado es el mejor dato para proyectar el siguiente: la
-  // mensualidad y los seguros del crédito se calibran con lo que se pagó de
-  // verdad (importa en créditos de pago creciente). El usuario los puede
-  // cambiar a mano en "Datos del crédito".
-  const calibrar = Boolean(d.capturado) && avanzar;
+  // La próxima mensualidad: la que dijo el usuario o, si no la puso, el mismo
+  // monto de este pago (es el mejor dato que hay, y se puede editar después).
+  const proxima = d.proximaMensualidadCentavos ?? (avanzar ? d.montoCentavos : null);
 
   await q(
     `UPDATE financial_accounts
@@ -114,19 +113,9 @@ export async function aplicarPagoCredito(q: TxQuery, d: DatosPago): Promise<Desg
             installments_paid = CASE WHEN $3 THEN COALESCE(installments_paid, 0) + 1
                                      ELSE installments_paid END,
             next_due_date = $4,
-            installment_amount_centavos = CASE WHEN $6 THEN $7 ELSE installment_amount_centavos END,
-            payment_extras_centavos = CASE WHEN $6 THEN $8 ELSE payment_extras_centavos END
+            next_due_amount_centavos = COALESCE($6, next_due_amount_centavos)
       WHERE id = $5`,
-    [
-      nuevoSaldo,
-      d.date,
-      avanzar,
-      siguiente,
-      d.accountId,
-      calibrar,
-      d.montoCentavos,
-      desglose.extras,
-    ]
+    [nuevoSaldo, d.date, avanzar, siguiente, d.accountId, proxima]
   );
 
   return desglose;

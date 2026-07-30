@@ -76,13 +76,9 @@ CREATE TABLE IF NOT EXISTS financial_accounts (
   interest_rate_cat           NUMERIC,
   interest_rate_tia           NUMERIC,                         -- tasa de interés anual % (con la que se calcula)
 
-  -- Créditos: tipo y la parte de la mensualidad que no baja la deuda
-  -- (seguros, comisión de manejo).
+  -- Créditos: tipo de crédito (sustituye al frente en la UI).
   credit_type                 TEXT CHECK (credit_type IS NULL OR credit_type IN
                                 ('personal','nomina','automotriz','hipotecario','empresarial','otro')),
-  payment_extras_centavos     BIGINT,
-  rate_variable               BOOLEAN NOT NULL DEFAULT FALSE,  -- la tasa se mueve con el tiempo
-  payment_growth_pct          NUMERIC,                         -- % anual que sube la mensualidad
 
   cut_day                     INTEGER CHECK (cut_day BETWEEN 1 AND 31),
   due_day                     INTEGER CHECK (due_day BETWEEN 1 AND 31),

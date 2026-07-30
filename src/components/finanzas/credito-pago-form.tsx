@@ -4,7 +4,6 @@ import { useActionState, useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { pagarCreditoAction, type CreditoState } from "@/app/finanzas/creditos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
-import { interesDelPeriodo } from "@/lib/finanzas/amortizacion";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 
@@ -24,15 +23,14 @@ let siguienteId = 1;
 /**
  * Registra un pago del crédito **tal como lo desglosa el banco**: el usuario
  * captura capital, intereses y los conceptos que traiga su estado de cuenta
- * (seguros, comisiones). El saldo baja exactamente el capital capturado, así
- * la información siempre coincide con el banco.
+ * (seguros, comisiones). El saldo baja exactamente el capital capturado; Kipu
+ * no estima nada.
  *
  * Los nombres de los conceptos se recuerdan del pago anterior.
  */
 export default function CreditoPagoForm({
   accountId,
   saldo,
-  tasaAnual,
   mensualidad,
   origenes,
   conceptosPrevios = [],
@@ -41,7 +39,7 @@ export default function CreditoPagoForm({
 }: {
   accountId: string;
   saldo: number;
-  tasaAnual: number | null;
+  /** Próxima mensualidad conocida: solo se usa para prellenar el monto. */
   mensualidad: number | null;
   origenes: CuentaOrigen[];
   /** Conceptos del pago anterior: sirven de plantilla. */
@@ -79,7 +77,6 @@ export default function CreditoPagoForm({
   const resto = montoNum - desglosado;
   const excede = desglosado > montoNum + 0.004;
   const hayDesglose = desglosado > 0;
-  const interesSugerido = interesDelPeriodo(saldo, tasaAnual);
 
   if (esPrestamoModo) {
     return (
@@ -147,18 +144,7 @@ export default function CreditoPagoForm({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-full min-w-0 text-sm">
-              Intereses
-              {tasaAnual != null && interesSugerido > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setInteres(interesSugerido.toFixed(2))}
-                  className="ml-2 text-[11px] text-accent hover:opacity-80"
-                >
-                  usar {mxn(interesSugerido)}
-                </button>
-              )}
-            </span>
+            <span className="w-full min-w-0 text-sm">Intereses</span>
             <div className="w-36 shrink-0">
               <CampoMonto
                 name="interes"
@@ -230,10 +216,7 @@ export default function CreditoPagoForm({
               Faltan {mxn(resto)} por desglosar · se guardan como “Sin desglosar”
             </span>
           ) : !hayDesglose ? (
-            <span className="text-muted">
-              Si no desglosas, Kipu lo estima con la tasa
-              {tasaAnual != null ? ` (${tasaAnual}%)` : ""}
-            </span>
+            <span className="text-muted">Sin desglose, todo el pago baja capital</span>
           ) : (
             <span className="text-success">Cuadra con el pago</span>
           )}
@@ -253,7 +236,15 @@ export default function CreditoPagoForm({
             desmárcalo si es un pago extra fuera del plan
           </span>
         </label>
-        <div className="col-span-2">
+        <div>
+          <label className={labelCls}>Próxima mensualidad (opcional)</label>
+          <CampoMonto name="proxima_mensualidad" placeholder="Lo que sigue" className={inputCls} />
+          <p className="mt-1 text-[11px] leading-snug text-muted">
+            Si tu banco ya te dice el siguiente pago, captúralo. Si lo dejas vacío se toma el monto
+            de este pago.
+          </p>
+        </div>
+        <div>
           <label className={labelCls}>Nota (opcional)</label>
           <input
             name="nota"

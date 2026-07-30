@@ -74,7 +74,6 @@ export async function createAccountAction(formData: FormData) {
   const mensualidad = esCred
     ? toCentavos(formData.get("installment_amount") as string | null) || null
     : null;
-  const seguros = esCred ? toCentavos(formData.get("payment_extras") as string | null) || null : null;
   const proximoPago =
     esCred && dueDay ? siguienteDiaDelMes(dueDay, openingDate) : null;
 
@@ -84,9 +83,9 @@ export async function createAccountAction(formData: FormData) {
          (entity, kind, name, institution, currency, balance_centavos,
           opening_balance_centavos, opening_date, credit_limit_centavos,
           cut_day, due_day, credit_type, interest_rate_tia,
-          installments_total, installments_paid, installment_amount_centavos,
-          payment_extras_centavos, next_due_date)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+          installments_total, installments_paid, next_due_amount_centavos,
+          next_due_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        RETURNING id`,
       [
         esCred ? frenteDeCredito(creditType) : entity,
@@ -105,7 +104,6 @@ export async function createAccountAction(formData: FormData) {
         plazo,
         pagosHechos,
         mensualidad,
-        seguros,
         proximoPago,
       ]
     );

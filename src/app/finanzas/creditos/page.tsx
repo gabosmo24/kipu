@@ -11,7 +11,6 @@ import {
   CREDIT_TYPE_LABEL,
   diffDiasIso,
 } from "@/lib/finanzas/dominio";
-import { desglosarPago, proyectar } from "@/lib/finanzas/amortizacion";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 
@@ -29,7 +28,7 @@ export default async function CreditosPage() {
   if (creditos.length === 0 && prestamos.length === 0) {
     return (
       <div className="w-full">
-        <PageHead icon={Landmark} title="Créditos" sub="Créditos con tabla de pagos y préstamos." />
+        <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas." />
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           No tienes créditos ni préstamos. Agrega uno desde “Cuentas → Nueva cuenta”.
         </p>
@@ -39,7 +38,7 @@ export default async function CreditosPage() {
 
   return (
     <div className="w-full">
-      <PageHead icon={Landmark} title="Créditos" sub="Créditos con tabla de pagos y préstamos." />
+      <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas." />
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">
         <div className="text-xs text-muted">Deuda en créditos y préstamos</div>
@@ -61,7 +60,7 @@ export default async function CreditosPage() {
         <section>
           <h2 className="mb-2 text-sm font-semibold text-muted">Préstamos</h2>
           <p className="mb-2 text-[11px] text-muted">
-            Dinero que te prestaron: lo que abonas baja directo, sin tabla de amortización.
+            Dinero que te prestaron: lo que abonas baja directo del saldo.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {prestamos.map((a) => (
@@ -101,36 +100,12 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
     a.installments_total && a.installments_paid != null
       ? a.installments_paid / a.installments_total
       : null;
-  const seguros = a.payment_extras ?? 0;
-  const mensualidad = a.installment_amount ?? 0;
-
-  // Desglose del próximo pago: cuánto se va en interés y cuánto baja la deuda.
-  const d =
-    mensualidad > 0 && a.balance > 0
-      ? desglosarPago({
-          saldoCentavos: Math.round(a.balance * 100),
-          montoCentavos: Math.round(mensualidad * 100),
-          tasaAnual: a.interest_rate_tia,
-          extrasCentavos: Math.round(seguros * 100),
-        })
-      : null;
-
-  const proyeccion =
-    mensualidad > 0 && a.balance > 0
-      ? proyectar({
-          saldo: a.balance,
-          tasaAnual: a.interest_rate_tia,
-          pago: mensualidad,
-          extras: seguros,
-          proximoPago: a.next_due_date,
-          crecimientoAnual: a.payment_growth_pct ?? 0,
-        })
-      : null;
+  // La próxima mensualidad es un dato capturado, no un cálculo.
+  const proxima = a.next_due_amount ?? a.installment_amount ?? 0;
 
   const diasSinCotejar = a.balance_as_of
     ? diffDiasIso(a.balance_as_of.slice(0, 10), todayMx())
     : null;
-  const faltanDatos = a.interest_rate_tia == null || !a.installments_total || mensualidad === 0;
 
   return (
     <Link
@@ -170,46 +145,20 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
         </div>
       )}
 
-      {d && (
-        <div className="mt-3 rounded-app border border-line bg-surface-2 px-2.5 py-2 text-[11px] leading-snug text-muted">
-          Del próximo pago de <span className="font-mono text-text">{mxn(mensualidad)}</span>:{" "}
-          <span className="font-mono text-danger">{mxn(d.interes / 100)}</span> de interés y{" "}
-          <span className="font-mono text-success">{mxn(d.capital / 100)}</span> a la deuda
-          {seguros > 0 && (
-            <>
-              , más <span className="font-mono">{mxn(seguros)}</span> de seguros
-            </>
-          )}
-          .
-        </div>
-      )}
-
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
-        {a.next_due_date && <span>Próximo: {a.next_due_date}</span>}
-        {a.interest_rate_tia != null && (
+        {proxima > 0 && (
           <span>
-            Tasa {a.interest_rate_tia}%{a.rate_variable ? " variable" : ""}
+            Próxima mensualidad <span className="font-mono text-text">{mxn(proxima)}</span>
           </span>
         )}
-        {a.payment_growth_pct != null && a.payment_growth_pct > 0 && (
-          <span>Pago +{a.payment_growth_pct}%/año</span>
-        )}
-        {proyeccion?.pagosRestantes != null && (
-          <span>
-            Faltan {proyeccion.pagosRestantes} pagos
-            {proyeccion.fechaLiquidacion ? ` · liquida ${proyeccion.fechaLiquidacion}` : ""}
-          </span>
-        )}
+        {a.next_due_date && <span>el {a.next_due_date}</span>}
+        {a.interest_rate_tia != null && <span>Tasa {a.interest_rate_tia}%</span>}
       </div>
 
-      {(faltanDatos || (diasSinCotejar != null && diasSinCotejar > DIAS_PARA_COTEJAR)) && (
+      {diasSinCotejar != null && diasSinCotejar > DIAS_PARA_COTEJAR && (
         <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-warning">
           <TriangleAlert size={12} className="mt-0.5 shrink-0" />
-          <span>
-            {faltanDatos
-              ? "Faltan datos del crédito (tasa, plazo o mensualidad) para calcular bien."
-              : `Llevas ${diasSinCotejar} días sin cotejar con tu banco.`}
-          </span>
+          <span>Llevas {diasSinCotejar} días sin cotejar con tu banco.</span>
         </div>
       )}
     </Link>

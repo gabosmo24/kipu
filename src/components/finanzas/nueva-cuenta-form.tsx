@@ -117,8 +117,9 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
           <CampoMonto name="saldo" className={inputCls} />
           {isCredito && (
             <p className="mt-1 text-[11px] leading-snug text-muted">
-              Este monto queda como el corte de arranque. De aquí en adelante Kipu amortiza
-              cada pago; cuando cotejes con tu banco puedes volver a ajustarlo.
+              Este monto queda como el corte de arranque. De aquí en adelante el saldo baja con
+              el capital de los pagos que registres, y con “Cotejar con el banco” lo vuelves a
+              ajustar cuando quieras.
             </p>
           )}
         </div>
@@ -142,7 +143,7 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
         {isCredito && (
           <>
             <div>
-              <label className={labelCls}>Tasa de interés anual (%)</label>
+              <label className={labelCls}>Tasa de interés anual (%, informativa)</label>
               <input
                 name="interest_rate"
                 type="number"
@@ -154,7 +155,7 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
               />
             </div>
             <div>
-              <label className={labelCls}>Mensualidad ({moneda})</label>
+              <label className={labelCls}>Próxima mensualidad ({moneda})</label>
               <CampoMonto name="installment_amount" className={inputCls} />
             </div>
             <div>
@@ -168,10 +169,6 @@ export default function NuevaCuentaForm({ frentes = [] }: { frentes?: Frente[] }
             <div>
               <label className={labelCls}>Día de pago (opcional)</label>
               <input name="due_day" type="number" min="1" max="31" className={inputCls} />
-            </div>
-            <div>
-              <label className={labelCls}>De la mensualidad, seguros ({moneda})</label>
-              <CampoMonto name="payment_extras" placeholder="Opcional" className={inputCls} />
             </div>
           </>
         )}

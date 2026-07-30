@@ -46,7 +46,6 @@ export default function CreditoPagoItem({
                   Seguros <span className="font-mono">{mxn(pago.extras)}</span>
                 </span>
               )}
-          {pago.tasa != null && <span>tasa {pago.tasa}% (estimado)</span>}
           {pago.source_name && <span>desde {pago.source_name}</span>}
           {pago.nota && <span>· {pago.nota}</span>}
         </div>

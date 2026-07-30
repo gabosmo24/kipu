@@ -104,28 +104,31 @@ src/
   **Agenda** y **Calendario**.
 
 ### Créditos y préstamos
-`credito` = crédito de institución con tabla de pagos; `prestamo` = alguien te
-prestó (abonos libres). En la UI, para un crédito el campo del **frente** se
+`credito` = crédito de institución (mensualidades, seguros); `prestamo` = alguien
+te prestó (abonos libres). En la UI, para un crédito el campo del **frente** se
 convierte en **tipo de crédito** (`credit_type`: personal, nómina, automotriz,
 hipotecario, empresarial, otro) y el frente se deriva (`frenteDeCredito`).
 Ninguno de los dos tiene Ingresos/Egresos: solo **pagos** y **ajustes**.
 
 Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
+- **Kipu no estima ni proyecta nada.** No hay tabla de amortización ni cálculo
+  de intereses: el saldo se mueve solo con lo que el usuario registra. La tasa
+  y el CAT son datos informativos.
 - Al **registrar un pago** se captura el desglose **como lo trae el estado de
   cuenta**: capital, intereses y los conceptos que el usuario nombre (seguros,
-  comisiones). Eso manda: el saldo baja exactamente el capital capturado y no se
-  estima nada. Los conceptos del último pago son la plantilla del siguiente.
-- Si el usuario no desglosa, se estima con la tasa (`amortizacion.ts`,
-  sistema francés) — es el respaldo, no la fuente de verdad.
-- Cada pago vive en `credit_payments` (con su `desglose` JSONB) y se puede
-  deshacer; el capital regresa al saldo.
+  comisiones), con filas que se agregan/quitan. El desglose no puede pasar del
+  monto total; lo que falte queda como “Sin desglosar”. El saldo baja
+  exactamente el capital capturado. Sin desglose, todo baja capital.
+- Los conceptos del último pago (nombre y monto) son la **plantilla** del
+  siguiente; viven en `credit_payments.desglose` (JSONB).
+- En el mismo pago se puede capturar la **próxima mensualidad**
+  (`next_due_amount_centavos`), que es la que usa la agenda de pagos. Si no se
+  captura, se toma el monto de ese pago.
 - **Cotejar con el banco** guarda un corte en `credit_snapshots` con el saldo
-  real y lo que Kipu calculaba, para ver la deriva. El banco siempre gana.
-- La mensualidad y los seguros del crédito se **calibran** con el último pago
-  capturado (importa en créditos de pago creciente); la tasa no se toca.
+  real y el que Kipu traía, y ajusta el saldo. El banco siempre gana.
+- Cada pago se puede deshacer: el capital regresa al saldo.
 - `financial_accounts.balance_centavos` es el saldo vigente y solo lo mueven
-  esas funciones. Soporta **tasa variable** (`rate_variable`) y **mensualidad
-  creciente** (`payment_growth_pct`); el CAT es informativo.
+  esas funciones.
 
 ## Lo que NO hace todavía
 - Cobro real de la suscripción: `/planes` cambia el plan sin pasarela.

@@ -108,9 +108,6 @@ type AccountRow = {
   installments_paid: number | null;
   installment_amount_centavos: number | null;
   credit_type: string | null;
-  payment_extras_centavos: number | null;
-  rate_variable: boolean;
-  payment_growth_pct: number | null;
   notes: string | null;
   mirror_holder: string | null;
 };
@@ -150,9 +147,6 @@ function mapAccount(r: AccountRow): FinancialAccount {
     installments_paid: r.installments_paid,
     installment_amount: c2pn(r.installment_amount_centavos),
     credit_type: r.credit_type,
-    payment_extras: c2pn(r.payment_extras_centavos),
-    rate_variable: r.rate_variable ?? false,
-    payment_growth_pct: r.payment_growth_pct,
     notes: r.notes,
     mirror_holder: r.mirror_holder,
     balance_base: c2p(r.balance_centavos), // se recalcula abajo con FX
@@ -176,8 +170,7 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
             credit_limit_centavos, interest_rate_cat, interest_rate_tia,
             cut_day, due_day, next_due_date, next_due_amount_centavos,
             total_principal_centavos, installments_total, installments_paid,
-            installment_amount_centavos, credit_type, payment_extras_centavos,
-            rate_variable, payment_growth_pct, notes, mirror_holder
+            installment_amount_centavos, credit_type, notes, mirror_holder
      FROM financial_accounts
      WHERE archived_at IS NULL
      ORDER BY kind ASC, balance_centavos DESC`
@@ -2137,7 +2130,6 @@ export async function getCreditoDetalle(accountId: string): Promise<CreditoDetal
       principal_centavos: number;
       extras_centavos: number;
       saldo_antes_centavos: number | null;
-      rate_annual_used: number | null;
       desglose: Array<{ label: string; centavos: number }> | null;
       source_account_id: string | null;
       source_name: string | null;
@@ -2145,7 +2137,7 @@ export async function getCreditoDetalle(accountId: string): Promise<CreditoDetal
     }>(
       `SELECT p.id, p.paid_on, p.amount_centavos, p.interest_centavos,
               p.principal_centavos, p.extras_centavos, p.saldo_antes_centavos,
-              p.rate_annual_used, p.desglose, p.source_account_id,
+              p.desglose, p.source_account_id,
               s.name AS source_name, p.nota
          FROM credit_payments p
          LEFT JOIN financial_accounts s ON s.id = p.source_account_id
@@ -2177,7 +2169,6 @@ export async function getCreditoDetalle(accountId: string): Promise<CreditoDetal
     capital: c2p(r.principal_centavos),
     extras: c2p(r.extras_centavos),
     saldo_antes: c2pn(r.saldo_antes_centavos),
-    tasa: r.rate_annual_used != null ? Number(r.rate_annual_used) : null,
     conceptos: (r.desglose ?? []).map((c) => ({
       label: String(c.label),
       monto: c2p(c.centavos),

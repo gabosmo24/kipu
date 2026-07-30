@@ -48,6 +48,7 @@ if (movidas.rowCount) console.log(`Cuentas loan -> credito: ${movidas.rowCount}`
 //      installments_paid           pagos hechos
 //      installment_amount_centavos mensualidad
 //      due_day / next_due_date     día y fecha del próximo pago
+//      next_due_amount_centavos    monto de la próxima mensualidad
 await c.query(`
   ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS credit_type TEXT
 `);
@@ -58,19 +59,12 @@ await c.query(
      CHECK (credit_type IS NULL OR credit_type IN
        ('personal','nomina','automotriz','hipotecario','empresarial','otro'))`
 );
-// Parte de la mensualidad que no baja la deuda (seguros, comisión de manejo).
-await c.query(
-  `ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS payment_extras_centavos BIGINT`
-);
-// Créditos de tasa variable con mensualidad creciente (hipotecarios en MX):
-// la tasa se actualiza cuando el banco la mueve y el pago sube cada año, así
-// que la proyección tiene que contemplar ese crecimiento.
-await c.query(
-  `ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS rate_variable BOOLEAN NOT NULL DEFAULT FALSE`
-);
-await c.query(
-  `ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS payment_growth_pct NUMERIC`
-);
+// Kipu no estima nada del crédito: el saldo se mueve con los pagos que se
+// registran y con los cortes cotejados. Estas columnas eran para proyectar
+// (seguros dentro de la mensualidad, tasa variable, pago creciente) y se van.
+for (const col of ["payment_extras_centavos", "rate_variable", "payment_growth_pct"]) {
+  await c.query(`ALTER TABLE financial_accounts DROP COLUMN IF EXISTS ${col}`);
+}
 
 // Tipo de crédito por el nombre, solo para las cuentas que ya existían.
 const inferido = await c.query(`
