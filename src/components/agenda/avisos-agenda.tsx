@@ -35,8 +35,10 @@ function guardarVisto(clave: string) {
   }
 }
 
+// 24 h como en el resto de la app: es-MX por defecto da "02:06 p.m." y
+// chocaba con el "14:36" del propio evento, en el mismo renglón.
 const horaCorta = (d: Date) =>
-  d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+  d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 export default function AvisosAgenda() {
   const [lista, setLista] = useState<AvisoAgenda[]>([]);
@@ -107,7 +109,7 @@ export default function AvisosAgenda() {
   if (sonando.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[70] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2">
+    <div className="fixed bottom-4 right-4 z-[70] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
       {sonando.map((a) => {
         const cuando = instanteAlerta(a);
         return (
@@ -128,16 +130,19 @@ export default function AvisosAgenda() {
                   />
                   <span className="truncate text-sm font-medium">{a.titulo}</span>
                 </div>
-                <p className="mt-0.5 text-xs text-muted">
-                  {a.todo_el_dia || !a.hora ? "Hoy" : `A las ${a.hora}`}
+                <p className="mt-0.5 truncate text-xs text-muted">
+                  {a.todo_el_dia || !a.hora
+                    ? cuando
+                      ? `Hoy · aviso de las ${horaCorta(cuando)}`
+                      : "Hoy"
+                    : `A las ${a.hora}`}
                   {a.lugar ? ` · ${a.lugar}` : ""}
-                  {cuando ? ` · avisado ${horaCorta(cuando)}` : ""}
                 </p>
-                <div className="mt-1.5 flex items-center gap-3">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Link
                     href="/agenda"
                     onClick={() => cerrar(a)}
-                    className="text-xs font-medium text-accent"
+                    className="whitespace-nowrap text-xs font-medium text-accent"
                   >
                     Ver agenda
                   </Link>
@@ -147,9 +152,9 @@ export default function AvisosAgenda() {
                       onClick={() =>
                         Notification.requestPermission().then((p) => setPermiso(p))
                       }
-                      className="flex items-center gap-1 text-xs text-muted transition-colors hover:text-text"
+                      className="flex items-center gap-1 whitespace-nowrap text-xs text-muted transition-colors hover:text-text"
                     >
-                      <Bell size={11} /> Avisar aunque Kipu esté en otra pestaña
+                      <Bell size={11} /> Activar avisos del sistema
                     </button>
                   )}
                 </div>
