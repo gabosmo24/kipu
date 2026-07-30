@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { getEventosEnRango } from "@/lib/agenda";
 import { colorValido, type RepetirTipo } from "@/lib/agenda-ui";
+import { todayMx } from "@/lib/finanzas/dominio";
 
 export type EventoState = { ok: boolean; errors: string[] };
 
@@ -127,6 +129,47 @@ export async function guardarAgendaAction(
 export async function borrarEventoAction(id: number) {
   await query(`DELETE FROM agenda_eventos WHERE id = $1`, [id]);
   revalidar();
+}
+
+/** Lo mínimo para disparar un aviso en el navegador. */
+export type AvisoAgenda = {
+  id: number;
+  fecha: string;
+  titulo: string;
+  tipo: "evento" | "recordatorio";
+  color: string;
+  hora: string | null;
+  todo_el_dia: boolean;
+  alerta_minutos: number;
+  lugar: string | null;
+};
+
+// Ventana que se le manda al navegador. Cubre de sobra las alertas de "1 día
+// antes" y las personalizadas de varios días.
+const DIAS_DE_AVISO = 8;
+
+/**
+ * Lo que trae alerta en los próximos días. **Cuándo** suena lo decide el
+ * navegador con su propio reloj, que es el del usuario.
+ */
+export async function avisosDeAgendaAction(): Promise<AvisoAgenda[]> {
+  const hoy = todayMx();
+  const hasta = new Date(`${hoy}T00:00:00Z`);
+  hasta.setUTCDate(hasta.getUTCDate() + DIAS_DE_AVISO);
+  const eventos = await getEventosEnRango(hoy, hasta.toISOString().slice(0, 10));
+  return eventos
+    .filter((e) => e.alerta_minutos != null)
+    .map((e) => ({
+      id: e.id,
+      fecha: e.fecha,
+      titulo: e.titulo,
+      tipo: e.tipo,
+      color: e.color,
+      hora: e.hora,
+      todo_el_dia: e.todo_el_dia,
+      alerta_minutos: e.alerta_minutos as number,
+      lugar: e.lugar,
+    }));
 }
 
 /**

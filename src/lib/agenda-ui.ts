@@ -55,6 +55,32 @@ export const ALERTAS = [
   { minutos: 1440, label: "1 día antes" },
 ];
 
+/** A qué hora se avisa lo que dura todo el día (o no tiene hora puesta). */
+export const HORA_SIN_HORA = "09:00";
+
+/**
+ * Momento exacto en que toca avisar, en la zona horaria de quien lo lee (por eso
+ * se arma con Date local y no en UTC). null si el evento no tiene alerta.
+ */
+export function instanteAlerta(e: {
+  fecha: string;
+  hora: string | null;
+  todo_el_dia: boolean;
+  alerta_minutos: number | null;
+}): Date | null {
+  if (e.alerta_minutos == null) return null;
+  const hhmm = e.todo_el_dia || !e.hora ? HORA_SIN_HORA : e.hora;
+  const d = new Date(
+    Number(e.fecha.slice(0, 4)),
+    Number(e.fecha.slice(5, 7)) - 1,
+    Number(e.fecha.slice(8, 10)),
+    Number(hhmm.slice(0, 2)),
+    Number(hhmm.slice(3, 5))
+  );
+  d.setMinutes(d.getMinutes() - e.alerta_minutos);
+  return d;
+}
+
 export function etiquetaAlerta(minutos: number | null): string {
   const fija = ALERTAS.find((a) => a.minutos === minutos);
   if (fija) return fija.label;

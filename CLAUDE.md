@@ -117,6 +117,21 @@ de la serie — al editar se manda `fecha_inicio`, si no la serie se recorre.
   en vez de recorrerse a otra fecha.
 - Las listas llevan `key={`${e.id}-${e.fecha}`}`: el id ya no es único.
 
+### Alertas de la agenda
+`alerta_minutos` es la antelación del aviso. Quien decide **cuándo suena** es el
+navegador, con el reloj del usuario: `avisosDeAgendaAction()` manda lo que trae
+alerta en los próximos 8 días y `AvisosAgenda` (montado en el layout) compara
+contra la hora local cada 30 s, recargando la lista cada 10 min y al volver a la
+pestaña. Así no hay que adivinar el huso horario en el servidor.
+- `instanteAlerta()` (`agenda-ui.ts`) arma el momento con `Date` **local**. Lo
+  de todo el día (o sin hora) avisa a las 09:00.
+- Un aviso se identifica por `id:fecha`, así que cada ocurrencia de una serie
+  avisa por separado. Lo descartado se guarda en `localStorage`.
+- Si pasaron más de 12 h del momento del aviso, ya no se muestra.
+- El aviso del sistema necesita permiso del navegador (por dispositivo): se pide
+  desde el toast o en Perfil → Notificaciones. Sin permiso solo se ve dentro de
+  Kipu; sin la pestaña abierta no hay aviso (no hay push todavía).
+
 ### Bienes (casa, auto, terreno)
 `kind = 'bien'`: vale dinero y **suma al patrimonio**, pero no es dinero
 disponible. No tiene movimientos, no entra en traspasos ni en pagos; su valor se

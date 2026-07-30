@@ -6,6 +6,7 @@ import { logoutAction } from "./actions";
 import CambiarPasswordForm from "@/components/auth/cambiar-password-form";
 import PreferenciasForm from "@/components/auth/preferencias-form";
 import NotificacionesForm from "@/components/auth/notificaciones-form";
+import PermisoAvisos from "@/components/agenda/permiso-avisos";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,15 @@ export default async function PerfilPage() {
           correo llega cuando conectemos el servicio.
         </p>
         <NotificacionesForm user={user} />
+
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="mb-1 text-sm font-medium">Alertas de la agenda</h3>
+          <p className="mb-3 text-xs text-muted">
+            Cada evento define su propia antelación al agendarlo. Aquí solo
+            decides si además te avisa el sistema cuando Kipu no está a la vista.
+          </p>
+          <PermisoAvisos />
+        </div>
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-5 anim-in">
