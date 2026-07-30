@@ -70,6 +70,8 @@ const TABLES = [
   "recurring_items",
   "card_transactions",
   "goals",
+  "credit_snapshots",
+  "credit_payments",
 ];
 
 for (const t of TABLES) {

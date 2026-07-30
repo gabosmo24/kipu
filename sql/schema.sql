@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS agenda_eventos_fecha_idx ON agenda_eventos (fecha, ho
 CREATE TABLE IF NOT EXISTS financial_accounts (
   id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   entity                      TEXT NOT NULL DEFAULT 'personal',  -- frente: personal/empresa/los que agregue el usuario
-  kind                        TEXT NOT NULL CHECK (kind IN ('debit','cash','credit_card','loan','investment')),
+  kind                        TEXT NOT NULL CHECK (kind IN ('debit','cash','credit_card','credito','prestamo','investment')),
   name                        TEXT NOT NULL,
   institution                 TEXT,
   account_mask                TEXT,
@@ -74,7 +74,15 @@ CREATE TABLE IF NOT EXISTS financial_accounts (
 
   credit_limit_centavos       BIGINT,
   interest_rate_cat           NUMERIC,
-  interest_rate_tia           NUMERIC,
+  interest_rate_tia           NUMERIC,                         -- tasa de interés anual % (con la que se calcula)
+
+  -- Créditos: tipo y la parte de la mensualidad que no baja la deuda
+  -- (seguros, comisión de manejo).
+  credit_type                 TEXT CHECK (credit_type IS NULL OR credit_type IN
+                                ('personal','nomina','automotriz','hipotecario','empresarial','otro')),
+  payment_extras_centavos     BIGINT,
+  rate_variable               BOOLEAN NOT NULL DEFAULT FALSE,  -- la tasa se mueve con el tiempo
+  payment_growth_pct          NUMERIC,                         -- % anual que sube la mensualidad
 
   cut_day                     INTEGER CHECK (cut_day BETWEEN 1 AND 31),
   due_day                     INTEGER CHECK (due_day BETWEEN 1 AND 31),
@@ -280,6 +288,40 @@ CREATE INDEX IF NOT EXISTS idx_card_txn_subcat  ON card_transactions (category, 
 DROP TRIGGER IF EXISTS trg_card_txn_updated ON card_transactions;
 CREATE TRIGGER trg_card_txn_updated BEFORE UPDATE ON card_transactions
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- 8b) Créditos: cortes cotejados con el banco. El saldo del crédito se ancla
+--     al último corte y de ahí se amortiza con los pagos registrados; la
+--     fórmula sola nunca manda (el banco puede traer conceptos que no vemos).
+CREATE TABLE IF NOT EXISTS credit_snapshots (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id        UUID NOT NULL REFERENCES financial_accounts(id) ON DELETE CASCADE,
+  as_of             DATE NOT NULL,
+  balance_centavos  BIGINT NOT NULL,         -- lo que dice el banco
+  payments_made     INTEGER,
+  estimado_centavos BIGINT,                  -- lo que Kipu calculaba en ese momento
+  nota              TEXT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS credit_snapshots_cuenta_idx ON credit_snapshots (account_id, as_of DESC);
+
+-- 8c) Pagos de un crédito, desglosados en interés / capital / otros conceptos.
+CREATE TABLE IF NOT EXISTS credit_payments (
+  id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id           UUID NOT NULL REFERENCES financial_accounts(id) ON DELETE CASCADE,
+  paid_on              DATE NOT NULL,
+  amount_centavos      BIGINT NOT NULL,
+  interest_centavos    BIGINT NOT NULL DEFAULT 0,
+  principal_centavos   BIGINT NOT NULL DEFAULT 0,
+  extras_centavos      BIGINT NOT NULL DEFAULT 0,
+  saldo_antes_centavos BIGINT,
+  rate_annual_used     NUMERIC,                  -- tasa con la que se calculó ese interés
+  desglose             JSONB,                    -- conceptos extra: [{ label, centavos }]
+  source_account_id    UUID REFERENCES financial_accounts(id) ON DELETE SET NULL,
+  event_id             UUID REFERENCES financial_events(id) ON DELETE SET NULL,
+  nota                 TEXT,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS credit_payments_cuenta_idx ON credit_payments (account_id, paid_on DESC);
 
 -- 9) Objetivos / metas (ahorro, reducir gasto, pagar deuda, fondo, compra).
 --    baseline_centavos = snapshot de la métrica al crear; el avance se deriva.

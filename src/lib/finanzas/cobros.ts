@@ -4,7 +4,7 @@
 
 import { query, withTx, type TxQuery } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 
 export type CobroResult = { ok: boolean; errors: string[] };
 
@@ -91,7 +91,7 @@ export async function aplicarCobro(input: {
            VALUES ($1,$2,'payment',$3,'creditos',$4,$5::jsonb)`,
           [accountId, date, centavos, nombre, meta]
         );
-      } else if (account.kind === "loan") {
+      } else if (esCredito(account.kind) || esPrestamo(account.kind)) {
         await q(
           `UPDATE financial_accounts
              SET balance_centavos = GREATEST(0, balance_centavos - $1), balance_as_of = $2

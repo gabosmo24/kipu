@@ -6,6 +6,10 @@ import {
   todayMx,
   guessCategory,
   esActivo,
+  esCredito,
+  esPrestamo,
+  CREDIT_TYPES,
+  frenteDeCredito,
   slugCategoria,
   FRENTES_BASE,
 } from "@/lib/finanzas/dominio";
@@ -50,31 +54,86 @@ export async function createAccountAction(formData: FormData) {
       : null;
   const cutDay = kind === "credit_card" ? intOrNull(formData.get("cut_day") as string | null) : null;
   const dueDay =
-    kind === "credit_card" || kind === "loan"
+    kind === "credit_card" || esCredito(kind) || esPrestamo(kind)
       ? intOrNull(formData.get("due_day") as string | null)
       : null;
 
-  await query(
-    `INSERT INTO financial_accounts
-       (entity, kind, name, institution, currency, balance_centavos,
-        opening_balance_centavos, opening_date, credit_limit_centavos,
-        cut_day, due_day)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [
-      entity,
-      kind,
-      name,
-      institution,
-      currency,
-      saldoCentavos,
-      openingBalance,
-      isAsset ? openingDate : null,
-      creditLimit,
-      cutDay,
-      dueDay,
-    ]
-  );
+  // Crédito: tipo (sustituye al frente), tasa, plazo y mensualidad. El saldo
+  // capturado es el corte de arranque cotejado con el banco.
+  const esCred = esCredito(kind);
+  const tipoRaw = String(formData.get("credit_type") ?? "").trim();
+  const creditType = esCred
+    ? CREDIT_TYPES.some((t) => t.key === tipoRaw)
+      ? tipoRaw
+      : "personal"
+    : null;
+  const tasaRaw = Number(String(formData.get("interest_rate") ?? "").replace(/[^0-9.]/g, ""));
+  const tasa = esCred && Number.isFinite(tasaRaw) && tasaRaw > 0 ? tasaRaw : null;
+  const plazo = esCred ? intOrNull(formData.get("installments_total") as string | null) : null;
+  const pagosHechos = esCred ? intOrNull(formData.get("installments_paid") as string | null) : null;
+  const mensualidad = esCred
+    ? toCentavos(formData.get("installment_amount") as string | null) || null
+    : null;
+  const seguros = esCred ? toCentavos(formData.get("payment_extras") as string | null) || null : null;
+  const proximoPago =
+    esCred && dueDay ? siguienteDiaDelMes(dueDay, openingDate) : null;
+
+  await withTx(async (q) => {
+    const filas = await q<{ id: string }>(
+      `INSERT INTO financial_accounts
+         (entity, kind, name, institution, currency, balance_centavos,
+          opening_balance_centavos, opening_date, credit_limit_centavos,
+          cut_day, due_day, credit_type, interest_rate_tia,
+          installments_total, installments_paid, installment_amount_centavos,
+          payment_extras_centavos, next_due_date)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+       RETURNING id`,
+      [
+        esCred ? frenteDeCredito(creditType) : entity,
+        kind,
+        name,
+        institution,
+        currency,
+        saldoCentavos,
+        openingBalance,
+        isAsset ? openingDate : null,
+        creditLimit,
+        cutDay,
+        dueDay,
+        creditType,
+        tasa,
+        plazo,
+        pagosHechos,
+        mensualidad,
+        seguros,
+        proximoPago,
+      ]
+    );
+    // El corte de arranque: de aquí parte la amortización.
+    if (esCred && saldoCentavos > 0) {
+      await q(
+        `INSERT INTO credit_snapshots
+           (account_id, as_of, balance_centavos, payments_made, estimado_centavos, nota)
+         VALUES ($1,$2,$3,$4,NULL,'Corte de arranque')`,
+        [filas[0].id, openingDate, saldoCentavos, pagosHechos]
+      );
+    }
+  });
   revalidatePath("/finanzas");
+  revalidatePath("/finanzas/creditos");
+}
+
+/** Próxima fecha con ese día del mes, a partir de hoy. */
+function siguienteDiaDelMes(dia: number, hoy: string): string {
+  const [y, m] = hoy.split("-").map(Number);
+  const d = Number(hoy.slice(8, 10));
+  const mes = dia > d ? m : m + 1;
+  const base = new Date(Date.UTC(y, mes - 1, 1));
+  const ultimo = new Date(
+    Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)
+  ).getUTCDate();
+  base.setUTCDate(Math.min(dia, ultimo));
+  return base.toISOString().slice(0, 10);
 }
 
 // Archivar = ocultar de listados y cálculos, sin borrar. Se puede restaurar
@@ -404,7 +463,11 @@ export async function updateAccountAction(
   const institution = String(fd.get("institution") ?? "").trim() || null;
   const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
   const account_mask = String(fd.get("account_mask") ?? "").trim() || null;
-  const entity = String(fd.get("entity") ?? "").trim() || "personal";
+  let entity = String(fd.get("entity") ?? "").trim() || "personal";
+  // En un crédito el campo del frente es el tipo de crédito: el frente se deriva.
+  const tipoCred = String(fd.get("credit_type") ?? "").trim();
+  const creditType = CREDIT_TYPES.some((t) => t.key === tipoCred) ? tipoCred : null;
+  if (creditType) entity = frenteDeCredito(creditType);
   // Deuda espejo: quién paga realmente esta deuda (vacío = la pagas tú).
   const mirror_holder = String(fd.get("mirror_holder") ?? "").trim() || null;
 
@@ -424,11 +487,13 @@ export async function updateAccountAction(
       `UPDATE financial_accounts
          SET name=$1, institution=$2, currency=$3, account_mask=$4, mirror_holder=$5,
              credit_limit_centavos=$6, cut_day=$7, due_day=$8,
-             next_due_date=$9, next_due_amount_centavos=$10, entity=$11
-       WHERE id=$12`,
+             next_due_date=$9, next_due_amount_centavos=$10, entity=$11,
+             credit_type=COALESCE($12, credit_type)
+       WHERE id=$13`,
       [
         name, institution, currency, account_mask, mirror_holder,
-        creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, entity, id,
+        creditLimit, cutDay, dueDay, nextDueDate, nextDueAmount, entity,
+        creditType, id,
       ]
     );
   } catch (e) {

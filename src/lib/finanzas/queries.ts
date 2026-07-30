@@ -16,6 +16,7 @@ import type {
   MatrixWeek,
   MatrixCell,
   Subcategory,
+  CreditoDetalle,
   SpendClass,
   BudgetStatus,
   BudgetComparison,
@@ -48,6 +49,9 @@ import {
   FRENTES_BASE,
   esActivo,
   esLiquida,
+  esDeuda,
+  esCredito,
+  pagoDelPeriodo,
   CATEGORIA_MAP,
   type Categoria,
 } from "./dominio";
@@ -86,7 +90,8 @@ type AccountRow = {
   account_mask: string | null;
   short_label: string | null;
   balance_centavos: number;
-  balance_as_of: string | null;
+  // TIMESTAMPTZ: el driver lo entrega como Date (solo DATE viene como string).
+  balance_as_of: string | Date | null;
   currency: string;
   fx_rate: number;
   opening_balance_centavos: number | null;
@@ -102,9 +107,20 @@ type AccountRow = {
   installments_total: number | null;
   installments_paid: number | null;
   installment_amount_centavos: number | null;
+  credit_type: string | null;
+  payment_extras_centavos: number | null;
+  rate_variable: boolean;
+  payment_growth_pct: number | null;
   notes: string | null;
   mirror_holder: string | null;
 };
+
+/** Normaliza un timestamp a 'YYYY-MM-DD' (el driver puede dar Date o string). */
+function soloFecha(v: string | Date | null): string | null {
+  if (v == null) return null;
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v).slice(0, 10);
+}
 
 function mapAccount(r: AccountRow): FinancialAccount {
   return {
@@ -116,7 +132,7 @@ function mapAccount(r: AccountRow): FinancialAccount {
     account_mask: r.account_mask,
     short_label: r.short_label,
     balance: c2p(r.balance_centavos),
-    balance_as_of: r.balance_as_of,
+    balance_as_of: soloFecha(r.balance_as_of),
     currency: r.currency,
     fx_rate: r.fx_rate ?? 1,
     opening_balance: c2pn(r.opening_balance_centavos),
@@ -133,6 +149,10 @@ function mapAccount(r: AccountRow): FinancialAccount {
     installments_total: r.installments_total,
     installments_paid: r.installments_paid,
     installment_amount: c2pn(r.installment_amount_centavos),
+    credit_type: r.credit_type,
+    payment_extras: c2pn(r.payment_extras_centavos),
+    rate_variable: r.rate_variable ?? false,
+    payment_growth_pct: r.payment_growth_pct,
     notes: r.notes,
     mirror_holder: r.mirror_holder,
     balance_base: c2p(r.balance_centavos), // se recalcula abajo con FX
@@ -156,7 +176,8 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
             credit_limit_centavos, interest_rate_cat, interest_rate_tia,
             cut_day, due_day, next_due_date, next_due_amount_centavos,
             total_principal_centavos, installments_total, installments_paid,
-            installment_amount_centavos, notes, mirror_holder
+            installment_amount_centavos, credit_type, payment_extras_centavos,
+            rate_variable, payment_growth_pct, notes, mirror_holder
      FROM financial_accounts
      WHERE archived_at IS NULL
      ORDER BY kind ASC, balance_centavos DESC`
@@ -442,12 +463,10 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
 
   // 1) Vencimientos de tarjeta/crédito — pagables.
   for (const a of accounts) {
-    if (a.kind !== "credit_card" && a.kind !== "loan") continue;
+    if (!esDeuda(a.kind)) continue;
     if (!a.next_due_date || a.next_due_date < floor || a.next_due_date > horizon) continue;
-    const amount =
-      a.next_due_amount != null && Number(a.next_due_amount) > 0
-        ? Number(a.next_due_amount)
-        : Number(a.balance);
+    // En un crédito el pago del mes es la mensualidad, no el saldo total.
+    const amount = pagoDelPeriodo(a);
     if (amount <= 0) continue;
     items.push({
       id: `due-${a.id}`,
@@ -555,15 +574,15 @@ export async function getPaymentsAgenda(days: number = 30): Promise<PaymentsAgen
     const key = recKey(e.name, day);
     if (seen.has(key)) continue;
     seen.add(key);
-    const esDeuda = e.category === "creditos";
+    const esCompromisoDeuda = e.category === "creditos";
     for (const occ of recurringOccurrences(day, today, horizon)) {
       items.push({
         id: `tpl-${key}-${occ}`,
         date: occ,
         name: e.name.replace(/\s*\(?\d+\/\d+\)?\s*$/, "").trim(),
         meta: `Compromiso mensual · ${catMap.get(e.category ?? "")?.label ?? e.category ?? "otros"}`,
-        tipo: esDeuda ? "deuda" : "gasto",
-        kind: esDeuda ? "loan" : e.category === "servicios" || e.category === "suscripciones" ? "bolt" : "home",
+        tipo: esCompromisoDeuda ? "deuda" : "gasto",
+        kind: esCompromisoDeuda ? "loan" : e.category === "servicios" || e.category === "suscripciones" ? "bolt" : "home",
         amount: c2p(e.amount_centavos),
         account_id: null,
       });
@@ -1516,8 +1535,8 @@ export async function getGoalsProgress(month: string): Promise<GoalsProgress> {
   const ov = accountsOverview(accounts);
   const capAhorro = Math.max(0, comparison.income.cap_ahorro);
   const amortMensual = accounts
-    .filter((a) => a.kind === "loan" && !a.mirror_holder && Number(a.next_due_amount ?? 0) > 0)
-    .reduce((s, a) => s + Number(a.next_due_amount), 0);
+    .filter((a) => esCredito(a.kind) && !a.mirror_holder)
+    .reduce((s, a) => s + pagoDelPeriodo(a), 0);
   const balanceById = new Map(accounts.map((a) => [a.id, Number(a.balance) || 0]));
   const realByCat = new Map(comparison.rows.map((r) => [r.category, r.real]));
 
@@ -2103,5 +2122,87 @@ export function accountsOverview(accounts: FinancialAccount[]): AccountsOverview
     ldc_usada,
     ldc_pct_uso: ldc_total > 0 ? ldc_usada / ldc_total : 0,
     cuentas_count: accounts.length,
+  };
+}
+
+/* ---- Créditos: pagos registrados y cortes cotejados con el banco ---- */
+
+export async function getCreditoDetalle(accountId: string): Promise<CreditoDetalle> {
+  const [pagosRows, cortesRows] = await Promise.all([
+    query<{
+      id: string;
+      paid_on: string;
+      amount_centavos: number;
+      interest_centavos: number;
+      principal_centavos: number;
+      extras_centavos: number;
+      saldo_antes_centavos: number | null;
+      rate_annual_used: number | null;
+      desglose: Array<{ label: string; centavos: number }> | null;
+      source_account_id: string | null;
+      source_name: string | null;
+      nota: string | null;
+    }>(
+      `SELECT p.id, p.paid_on, p.amount_centavos, p.interest_centavos,
+              p.principal_centavos, p.extras_centavos, p.saldo_antes_centavos,
+              p.rate_annual_used, p.desglose, p.source_account_id,
+              s.name AS source_name, p.nota
+         FROM credit_payments p
+         LEFT JOIN financial_accounts s ON s.id = p.source_account_id
+        WHERE p.account_id = $1
+        ORDER BY p.paid_on DESC, p.created_at DESC`,
+      [accountId]
+    ),
+    query<{
+      id: string;
+      as_of: string;
+      balance_centavos: number;
+      payments_made: number | null;
+      estimado_centavos: number | null;
+      nota: string | null;
+    }>(
+      `SELECT id, as_of, balance_centavos, payments_made, estimado_centavos, nota
+         FROM credit_snapshots
+        WHERE account_id = $1
+        ORDER BY created_at DESC`,
+      [accountId]
+    ),
+  ]);
+
+  const pagos = pagosRows.map((r) => ({
+    id: r.id,
+    paid_on: r.paid_on,
+    amount: c2p(r.amount_centavos),
+    interes: c2p(r.interest_centavos),
+    capital: c2p(r.principal_centavos),
+    extras: c2p(r.extras_centavos),
+    saldo_antes: c2pn(r.saldo_antes_centavos),
+    tasa: r.rate_annual_used != null ? Number(r.rate_annual_used) : null,
+    conceptos: (r.desglose ?? []).map((c) => ({
+      label: String(c.label),
+      monto: c2p(c.centavos),
+    })),
+    source_account_id: r.source_account_id,
+    source_name: r.source_name,
+    nota: r.nota,
+  }));
+  const cortes = cortesRows.map((r) => ({
+    id: r.id,
+    as_of: r.as_of,
+    balance: c2p(r.balance_centavos),
+    payments_made: r.payments_made,
+    estimado: c2pn(r.estimado_centavos),
+    nota: r.nota,
+  }));
+
+  return {
+    pagos,
+    cortes,
+    // El pago más reciente define los conceptos que se ofrecen la próxima vez.
+    conceptosPrevios: pagos.find((p) => p.conceptos.length > 0)?.conceptos ?? [],
+    interesesPagados: pagos.reduce((s, p) => s + p.interes, 0),
+    capitalPagado: pagos.reduce((s, p) => s + p.capital, 0),
+    extrasPagados: pagos.reduce((s, p) => s + p.extras, 0),
+    ultimoCorte: cortes[0] ?? null,
   };
 }

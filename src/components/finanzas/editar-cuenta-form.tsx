@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { Users } from "lucide-react";
 import { updateAccountAction, type CuentaState } from "@/app/finanzas/actions";
-import { MONEDAS } from "@/lib/finanzas/dominio";
+import { MONEDAS, CREDIT_TYPES, esCredito, esPrestamo, esDeuda } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
@@ -34,7 +34,8 @@ export default function EditarCuentaForm({
   }, [state, onDone, cerrarModal]);
 
   const esTarjeta = account.kind === "credit_card";
-  const esDeuda = esTarjeta || account.kind === "loan";
+  const esCred = esCredito(account.kind);
+  const deuda = esDeuda(account.kind);
 
   return (
     <form action={formAction}>
@@ -58,7 +59,24 @@ export default function EditarCuentaForm({
             ))}
           </select>
         </div>
-        <FrenteSelect frentes={frentes} defaultValue={account.entity} />
+        {esCred ? (
+          <div>
+            <label className={labelCls}>Tipo de crédito</label>
+            <select
+              name="credit_type"
+              defaultValue={account.credit_type ?? "personal"}
+              className={inputCls}
+            >
+              {CREDIT_TYPES.map((t) => (
+                <option key={t.key} value={t.key}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <FrenteSelect frentes={frentes} defaultValue={account.entity} />
+        )}
         <div>
           <label className={labelCls}>Últimos 4 dígitos (opcional)</label>
           <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={inputCls} />
@@ -85,14 +103,20 @@ export default function EditarCuentaForm({
           </>
         )}
 
-        {account.kind === "loan" && (
+        {(esCred || esPrestamo(account.kind)) && (
           <div className="col-span-2">
             <label className={labelCls}>Día de pago</label>
             <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
           </div>
         )}
+        {esCred && (
+          <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] leading-snug text-muted">
+            La tasa, el plazo, la mensualidad y los seguros se editan en “Datos del crédito”,
+            desde la ficha del crédito.
+          </p>
+        )}
 
-        {esDeuda && (
+        {deuda && (
           <>
             <div>
               <label className={labelCls}>Próximo vencimiento</label>

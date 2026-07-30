@@ -86,7 +86,7 @@ const azul = await acc({
   next_due_date: "2026-08-05", next_due_amount_centavos: p(3000),
 });
 await acc({
-  entity: "personal", kind: "loan", name: "Crédito Auto", institution: "BBVA",
+  entity: "personal", kind: "credito", credit_type: "automotriz", name: "Crédito Auto", institution: "BBVA",
   balance_centavos: p(120000), due_day: 10, next_due_date: "2026-08-10",
   next_due_amount_centavos: p(6500), installment_amount_centavos: p(6500),
   installments_total: 48, installments_paid: 12,

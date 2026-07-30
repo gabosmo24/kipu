@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { withTx } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { todayMx, mxn, esLiquida } from "@/lib/finanzas/dominio";
+import { aplicarPagoCredito } from "@/lib/finanzas/creditos";
+import { todayMx, mxn, esLiquida, esDeuda, esPrestamo } from "@/lib/finanzas/dominio";
 
 export type PayState = { ok: boolean; errors: string[] };
 
@@ -30,7 +31,7 @@ export async function payAction(
   const target = accounts.find((a) => a.id === targetId);
   if (!source || !esLiquida(source.kind))
     return { ok: false, errors: ["La cuenta origen debe ser de débito"] };
-  if (!target || (target.kind !== "credit_card" && target.kind !== "loan"))
+  if (!target || !esDeuda(target.kind))
     return { ok: false, errors: ["El destino debe ser tarjeta o crédito"] };
 
   const disponible = Math.round(Number(source.balance) * 100);
@@ -58,10 +59,11 @@ export async function payAction(
 
   try {
     await withTx(async (q) => {
-      await q(
+      const ev = await q<{ id: string }>(
         `INSERT INTO financial_events
            (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, category, metadata)
-         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed',$5,$6::jsonb)`,
+         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed',$5,$6::jsonb)
+         RETURNING id`,
         [date, `Pago ${target.name}`, centavos, sourceId, category, meta]
       );
 
@@ -93,12 +95,23 @@ export async function payAction(
           );
         }
       } else {
-        await q(
-          `UPDATE financial_accounts
-             SET balance_centavos = GREATEST(0, balance_centavos - $1), balance_as_of = $2
-           WHERE id = $3`,
-          [centavos, date, targetId]
-        );
+        // Crédito: el pago se reparte en interés, capital y seguros; solo el
+        // capital baja la deuda. Préstamo: sin tasa, el abono baja completo.
+        // Los dos quedan con su historial (mismo camino que la ficha).
+        const prestamo = esPrestamo(target.kind);
+        await aplicarPagoCredito(q, {
+          accountId: targetId,
+          saldoCentavos: Math.round(Number(target.balance) * 100),
+          tasaAnual: prestamo ? null : target.interest_rate_tia,
+          extrasCentavos: prestamo ? 0 : Math.round(Number(target.payment_extras ?? 0) * 100),
+          montoCentavos: centavos,
+          date,
+          sourceAccountId: sourceId,
+          eventId: ev[0].id,
+          soloCapital: prestamo,
+          avanzarMensualidad: !prestamo,
+          proximoPago: target.next_due_date,
+        });
       }
     });
   } catch (e) {

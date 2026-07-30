@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Archive, Pencil } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { money, ENTITY_LABEL } from "@/lib/finanzas/dominio";
+import { money, ENTITY_LABEL, esDeuda } from "@/lib/finanzas/dominio";
 import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
@@ -23,7 +23,7 @@ export default function CuentaCard({
   const [pending, startTransition] = useTransition();
   const [editar, setEditar] = useState(false);
   const confirmar = useConfirm();
-  const isDebt = account.kind === "credit_card" || account.kind === "loan";
+  const isDebt = esDeuda(account.kind);
   const foranea = account.currency !== base;
   const usoPct =
     account.kind === "credit_card" && account.credit_limit

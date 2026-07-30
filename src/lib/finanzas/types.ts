@@ -5,7 +5,7 @@ export type FinancialAccount = {
   id: string;
   /** Frente: "persona", "empresa" o el que haya creado el usuario. */
   entity: string;
-  kind: "debit" | "cash" | "credit_card" | "loan" | "investment";
+  kind: "debit" | "cash" | "credit_card" | "credito" | "prestamo" | "investment";
   name: string;
   institution: string | null;
   account_mask: string | null;
@@ -30,6 +30,14 @@ export type FinancialAccount = {
   installments_total: number | null;
   installments_paid: number | null;
   installment_amount: number | null;
+  /** Créditos: personal | nomina | automotriz | hipotecario | empresarial | otro. */
+  credit_type: string | null;
+  /** Créditos: parte de la mensualidad que no baja la deuda (seguros, comisión). */
+  payment_extras: number | null;
+  /** Créditos: la tasa no es fija, el banco la mueve. */
+  rate_variable: boolean;
+  /** Créditos de pago creciente: % que sube la mensualidad cada año. */
+  payment_growth_pct: number | null;
   notes: string | null;
   mirror_holder: string | null;
 };
@@ -291,7 +299,7 @@ export type PaymentDue = {
   id: string;
   name: string;
   institution: string | null;
-  kind: "credit_card" | "loan";
+  kind: "credit_card" | "credito" | "prestamo";
   next_due_date: string;
   amount: number;
   days_until: number;
@@ -376,4 +384,45 @@ export type RecurringItem = {
   account_name: string | null;
   active: boolean;
   notes: string | null;
+};
+
+/* ---- Créditos (institución, con tabla de amortización) ---- */
+
+export type PagoCredito = {
+  id: string;
+  paid_on: string;
+  amount: number;
+  interes: number;
+  capital: number;
+  extras: number;
+  saldo_antes: number | null;
+  /** Tasa anual con la que se calculó ese interés (null si se capturó a mano). */
+  tasa: number | null;
+  /** Conceptos extra tal como los nombró el usuario (seguros, comisiones). */
+  conceptos: Array<{ label: string; monto: number }>;
+  source_account_id: string | null;
+  source_name: string | null;
+  nota: string | null;
+};
+
+/** Corte cotejado con el banco: el saldo real en una fecha. */
+export type CorteCredito = {
+  id: string;
+  as_of: string;
+  balance: number;
+  payments_made: number | null;
+  /** Lo que Kipu calculaba en ese momento (para ver la deriva). */
+  estimado: number | null;
+  nota: string | null;
+};
+
+export type CreditoDetalle = {
+  pagos: PagoCredito[];
+  /** Conceptos del último pago: plantilla para el siguiente. */
+  conceptosPrevios: Array<{ label: string; monto: number }>;
+  cortes: CorteCredito[];
+  interesesPagados: number;
+  capitalPagado: number;
+  extrasPagados: number;
+  ultimoCorte: CorteCredito | null;
 };

@@ -33,7 +33,7 @@ function SaldoInput({ id, valor }: { id: string; valor: number }) {
     />
   );
 }
-const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "cash", "investment", "credit_card", "loan"];
+const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "cash", "investment", "credit_card", "credito", "prestamo"];
 
 export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] }) {
   // Bloqueado por defecto: evita mover saldos por error. Se desbloquea con "Editar".

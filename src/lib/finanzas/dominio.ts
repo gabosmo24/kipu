@@ -232,6 +232,12 @@ export function addDaysIso(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Días completos entre dos fechas ISO (negativo si `b` es anterior). */
+export function diffDiasIso(a: string, b: string): number {
+  const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);
+  return Math.round(ms / 86400000);
+}
+
 export function mxn(pesos: number): string {
   return money(pesos, "MXN");
 }
@@ -276,9 +282,69 @@ export const KIND_LABEL: Record<string, string> = {
   debit: "Débito",
   cash: "Efectivo",
   credit_card: "Tarjeta de crédito",
-  loan: "Crédito / Préstamo",
+  credito: "Crédito",
+  prestamo: "Préstamo",
   investment: "Inversión",
+  // Alias por si quedó alguna fila con el tipo viejo.
+  loan: "Crédito",
 };
+
+/**
+ * Tipos de crédito. En la UI este catálogo **sustituye al frente** cuando la
+ * cuenta es un crédito; el frente se deriva (empresarial → Empresa).
+ */
+export const CREDIT_TYPES: Array<{ key: string; label: string }> = [
+  { key: "personal", label: "Personal" },
+  { key: "nomina", label: "Nómina" },
+  { key: "automotriz", label: "Automotriz" },
+  { key: "hipotecario", label: "Hipotecario" },
+  { key: "empresarial", label: "Empresarial" },
+  { key: "otro", label: "Otro" },
+];
+
+export const CREDIT_TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  CREDIT_TYPES.map((t) => [t.key, t.label])
+);
+
+/** Frente que le toca a un crédito según su tipo. */
+export function frenteDeCredito(creditType: string | null | undefined): string {
+  return creditType === "empresarial" ? "empresa" : "personal";
+}
+
+/** Crédito de institución, con tabla de amortización. */
+export function esCredito(kind: string): boolean {
+  return kind === "credito" || kind === "loan";
+}
+
+/** Préstamo informal: alguien te prestó y abonas libre, sin tabla. */
+export function esPrestamo(kind: string): boolean {
+  return kind === "prestamo";
+}
+
+/**
+ * Lo que toca pagar el próximo periodo de una deuda. En un crédito la
+ * mensualidad manda: su saldo total no es el pago del mes.
+ */
+export function pagoDelPeriodo(a: {
+  kind: string;
+  next_due_amount: number | null;
+  installment_amount: number | null;
+  balance: number;
+}): number {
+  const due = Number(a.next_due_amount ?? 0);
+  if (due > 0) return due;
+  if (esCredito(a.kind) || esPrestamo(a.kind)) {
+    const mens = Number(a.installment_amount ?? 0);
+    if (mens > 0) return mens;
+    if (esCredito(a.kind)) return 0; // sin mensualidad no se puede suponer el pago
+  }
+  return Number(a.balance ?? 0);
+}
+
+/** Cuentas que representan algo que debes. */
+export function esDeuda(kind: string): boolean {
+  return kind === "credit_card" || esCredito(kind) || esPrestamo(kind);
+}
 
 /** Cuentas de las que sale y entra dinero disponible (débito y efectivo). */
 export function esLiquida(kind: string): boolean {

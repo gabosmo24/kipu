@@ -31,6 +31,8 @@ const usuarioArg = idx !== -1 ? args[idx + 1] : null;
 
 // Orden de borrado: primero lo que apunta a otras tablas.
 const TABLAS = [
+  "credit_payments",
+  "credit_snapshots",
   "financial_events",
   "card_transactions",
   "installment_plans",

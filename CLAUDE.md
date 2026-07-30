@@ -22,7 +22,7 @@ Regla del proyecto: **no instalar dependencias hasta que se necesiten.**
 cp .env.example .env.local     # pon tu password de Postgres y un SESSION_SECRET
 npm run db:setup               # crea la base "kipu" y las tablas (usa pg, no psql)
 npm run db:auth                # crea usuarios + RLS y el usuario demo (gabo2495/12345)
-npm run db:migrate             # migraciones incrementales (espejo, categorías, frentes…)
+npm run db:migrate             # migraciones incrementales (espejo, categorías, frentes, créditos…)
 npm run db:seed                # datos demo (opcional)
 npm run dev                    # http://localhost:3000
 ```
@@ -97,11 +97,35 @@ src/
 ## Estado
 - ✅ Login, multiusuario con RLS, perfil, planes (Free/Pro/Elite) y avisos.
 - ✅ **Finanzas** completo: cuentas (débito, efectivo, inversión, tarjeta,
-  crédito) con saldos derivados y multi-divisa; movimientos; por cobrar con
-  cobros a meses; MSI; recurrentes; pronósticos; presupuesto con filas propias;
-  flujo semanal; análisis; agenda de pagos.
+  crédito, préstamo) con saldos derivados y multi-divisa; movimientos; por cobrar
+  con cobros a meses; MSI; recurrentes; pronósticos; presupuesto con filas
+  propias; flujo semanal; análisis; agenda de pagos.
 - ✅ **Pendientes** (con pago que se refleja en finanzas), **Proyectos**,
   **Agenda** y **Calendario**.
+
+### Créditos y préstamos
+`credito` = crédito de institución con tabla de pagos; `prestamo` = alguien te
+prestó (abonos libres). En la UI, para un crédito el campo del **frente** se
+convierte en **tipo de crédito** (`credit_type`: personal, nómina, automotriz,
+hipotecario, empresarial, otro) y el frente se deriva (`frenteDeCredito`).
+Ninguno de los dos tiene Ingresos/Egresos: solo **pagos** y **ajustes**.
+
+Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
+- Al **registrar un pago** se captura el desglose **como lo trae el estado de
+  cuenta**: capital, intereses y los conceptos que el usuario nombre (seguros,
+  comisiones). Eso manda: el saldo baja exactamente el capital capturado y no se
+  estima nada. Los conceptos del último pago son la plantilla del siguiente.
+- Si el usuario no desglosa, se estima con la tasa (`amortizacion.ts`,
+  sistema francés) — es el respaldo, no la fuente de verdad.
+- Cada pago vive en `credit_payments` (con su `desglose` JSONB) y se puede
+  deshacer; el capital regresa al saldo.
+- **Cotejar con el banco** guarda un corte en `credit_snapshots` con el saldo
+  real y lo que Kipu calculaba, para ver la deriva. El banco siempre gana.
+- La mensualidad y los seguros del crédito se **calibran** con el último pago
+  capturado (importa en créditos de pago creciente); la tasa no se toca.
+- `financial_accounts.balance_centavos` es el saldo vigente y solo lo mueven
+  esas funciones. Soporta **tasa variable** (`rate_variable`) y **mensualidad
+  creciente** (`payment_growth_pct`); el CAT es informativo.
 
 ## Lo que NO hace todavía
 - Cobro real de la suscripción: `/planes` cambia el plan sin pasarela.

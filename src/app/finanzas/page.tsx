@@ -10,7 +10,7 @@ import {
   getArchivedAccounts,
   getFrentes,
 } from "@/lib/finanzas/queries";
-import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
+import { money, KIND_LABEL, esDeuda } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
@@ -25,7 +25,8 @@ const KIND_ORDER: FinancialAccount["kind"][] = [
   "cash",
   "investment",
   "credit_card",
-  "loan",
+  "credito",
+  "prestamo",
 ];
 
 function Kpi({
@@ -82,7 +83,7 @@ export default async function FinanzasPage() {
   // Desglose por divisa (carteras): total nativo por divisa + convertido a base.
   const porDivisa = new Map<string, { nativo: number; base: number }>();
   for (const a of accounts) {
-    const signo = a.kind === "credit_card" || a.kind === "loan" ? -1 : 1;
+    const signo = esDeuda(a.kind) ? -1 : 1;
     const e = porDivisa.get(a.currency) ?? { nativo: 0, base: 0 };
     e.nativo += signo * a.balance;
     e.base += signo * a.balance_base;

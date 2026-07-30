@@ -25,7 +25,7 @@ await c.query(`ALTER TABLE financial_accounts DROP CONSTRAINT IF EXISTS financia
 await c.query(
   `ALTER TABLE financial_accounts
      ADD CONSTRAINT financial_accounts_kind_check
-     CHECK (kind IN ('debit','cash','credit_card','loan','investment'))`
+     CHECK (kind IN ('debit','cash','credit_card','credito','prestamo','investment'))`
 );
 console.log("• cuentas: tipo 'cash' permitido");
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ListTodo, List, LayoutGrid } from "lucide-react";
 import { getProyectos, getTareas } from "@/lib/tareas";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
-import { todayMx } from "@/lib/finanzas/dominio";
+import { todayMx, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
 import TareaForm from "@/components/pendientes/tarea-form";
 import TareasKanban from "@/components/pendientes/tareas-kanban";
@@ -25,7 +25,7 @@ export default async function PendientesPage({
   ]);
   // Cuentas y tarjetas disponibles para registrar el pago de un pendiente.
   const cuentas = cuentasFull
-    .filter((a) => a.kind !== "loan")
+    .filter((a) => !esCredito(a.kind) && !esPrestamo(a.kind))
     .map((a) => ({ id: a.id, name: a.name, kind: a.kind, currency: a.currency, balance: a.balance }));
   const hoy = todayMx();
 
