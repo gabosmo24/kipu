@@ -1,11 +1,16 @@
+"use client";
+
+import { useState } from "react";
 import { mxn } from "@/lib/finanzas/dominio";
 
-// Gráfico de área de la proyección de saldo (SVG server-rendered, sin librería).
+// Gráfico de área de la proyección de saldo (SVG a mano, sin librería).
 // El SVG lleva solo la línea: las etiquetas van en HTML encima, porque el
 // estirado horizontal (preserveAspectRatio="none") deformaría cualquier texto.
 const W = 320;
 const H = 96;
 const PAD = 6;
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** Monto corto para las guías del eje: 15,000 → "15k". */
 function corto(n: number): string {
@@ -19,13 +24,18 @@ function corto(n: number): string {
 export default function SaldoSparkline({
   values,
   labels,
+  fechas,
   runwayIndex,
 }: {
   values: number[];
   /** Una etiqueta por punto; se muestran la primera y la última. */
   labels?: string[];
+  /** Fecha ISO de cada punto; con ella se separan los meses y se arma el tooltip. */
+  fechas?: string[];
   runwayIndex: number | null;
 }) {
+  const [activo, setActivo] = useState<number | null>(null);
+
   if (values.length < 2) return null;
 
   const min = Math.min(...values, 0);
@@ -38,6 +48,7 @@ export default function SaldoSparkline({
   // Dónde queda el cero, en % de la altura: con eso se parte el color de la
   // línea (verde arriba, rojo abajo) y se coloca su etiqueta en HTML.
   const zeroPct = (zeroY / H) * 100;
+  const pctX = (i: number) => (x(i) / W) * 100;
 
   const punto = (i: number) => `${x(i).toFixed(1)},${y(values[i]).toFixed(1)}`;
   const line = values.map((_, i) => `${i === 0 ? "M" : "L"}${punto(i)}`).join(" ");
@@ -46,9 +57,30 @@ export default function SaldoSparkline({
   const ultimo = values.length - 1;
   const hayRunway = runwayIndex != null && runwayIndex < values.length;
 
+  // Primer punto de cada mes: ahí va la divisoria y la etiqueta del mes.
+  const cortesDeMes =
+    fechas && fechas.length === values.length
+      ? fechas
+          .map((f, i) => ({ i, mes: f.slice(0, 7) }))
+          .filter((c, k, arr) => k > 0 && c.mes !== arr[k - 1].mes)
+      : [];
+
+  const mesDe = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1];
+
   return (
     <div>
-      <div className="relative">
+      <div
+        className="relative"
+        onMouseLeave={() => setActivo(null)}
+        // Se busca el punto más cercano al cursor en vez de poner un área por
+        // punto: con 20+ semanas serían 20 elementos y el mismo resultado.
+        onMouseMove={(e) => {
+          const caja = e.currentTarget.getBoundingClientRect();
+          const rel = ((e.clientX - caja.left) / caja.width) * W;
+          const i = Math.round((rel - PAD) / dx);
+          setActivo(Math.min(values.length - 1, Math.max(0, i)));
+        }}
+      >
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-24 w-full"
@@ -72,9 +104,24 @@ export default function SaldoSparkline({
             </linearGradient>
           </defs>
 
-          {/* Guías: máximo, cero y mínimo */}
+          {/* Guías: máximo y mínimo */}
           <line x1={PAD} y1={y(max)} x2={W - PAD} y2={y(max)} stroke="var(--border)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           <line x1={PAD} y1={y(min)} x2={W - PAD} y2={y(min)} stroke="var(--border)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+
+          {/* Divisoria al empezar cada mes */}
+          {cortesDeMes.map((c) => (
+            <line
+              key={c.mes}
+              x1={x(c.i)}
+              y1={PAD}
+              x2={x(c.i)}
+              y2={H - PAD}
+              stroke="var(--border)"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+
           {min < 0 && (
             <line
               x1={PAD}
@@ -112,7 +159,53 @@ export default function SaldoSparkline({
               vectorEffect="non-scaling-stroke"
             />
           )}
+
+          {activo != null && (
+            <line
+              x1={x(activo)}
+              y1={PAD}
+              x2={x(activo)}
+              y2={H - PAD}
+              stroke="var(--muted)"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
+
+        {/* El punto va en HTML: dentro del SVG estirado saldría como óvalo. */}
+        {activo != null && (
+          <span
+            className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[var(--surface)]"
+            style={{
+              left: `${pctX(activo)}%`,
+              top: `${(y(values[activo]) / H) * 100}%`,
+              backgroundColor: values[activo] < 0 ? "var(--danger)" : "var(--success)",
+            }}
+          />
+        )}
+
+        {activo != null && (
+          <div
+            className="pointer-events-none absolute z-10 -translate-y-full whitespace-nowrap rounded-app border border-line bg-surface px-2 py-1 text-[11px] shadow-lg"
+            style={{
+              // Se pega al borde para no salirse en los extremos.
+              left: `clamp(0px, calc(${pctX(activo)}% - 50%), calc(100% - 7rem))`,
+              top: `calc(${(y(values[activo]) / H) * 100}% - 8px)`,
+            }}
+          >
+            <div className="text-muted">
+              {fechas?.[activo] ? textoFecha(fechas[activo]) : labels?.[activo]}
+            </div>
+            <div
+              className={`font-mono font-semibold ${
+                values[activo] < 0 ? "text-danger" : "text-text"
+              }`}
+            >
+              {mxn(values[activo])}
+            </div>
+          </div>
+        )}
 
         {/* Etiquetas de valor, ancladas a la altura exacta de cada guía. */}
         <span
@@ -137,14 +230,39 @@ export default function SaldoSparkline({
         )}
       </div>
 
-      {/* Eje horizontal: de cuándo a cuándo va la proyección. */}
-      {labels && labels.length === values.length && (
-        <div className="mt-1 flex items-center justify-between text-[10px] text-muted">
-          <span>{labels[0]}</span>
-          {hayRunway && <span className="text-danger">▼ {labels[runwayIndex]}</span>}
-          <span>{labels[ultimo]}</span>
-        </div>
-      )}
+      {/* Eje horizontal: el mes en que arranca cada tramo. */}
+      <div className="relative mt-1 h-7 text-[10px] text-muted">
+        <span className="absolute left-0">{labels?.[0] ?? "hoy"}</span>
+        {cortesDeMes.map((c) => (
+          <span
+            key={c.mes}
+            className="absolute -translate-x-1/2"
+            // El corte del último mes cae en el borde: se clampea para que la
+            // etiqueta no se salga de la tarjeta.
+            style={{ left: `clamp(0.9rem, ${pctX(c.i)}%, calc(100% - 0.9rem))` }}
+          >
+            {mesDe(c.mes + "-01")}
+          </span>
+        ))}
+        {hayRunway && (
+          <span
+            className="absolute -translate-x-1/2 font-medium text-danger"
+            style={{ left: `${pctX(runwayIndex)}%`, top: "0.9rem" }}
+          >
+            ▲ {labels?.[runwayIndex] ?? "saldo negativo"}
+          </span>
+        )}
+      </div>
     </div>
   );
+}
+
+/** "lun 17 de agosto" — lo que se lee en el tooltip. */
+function textoFecha(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("es-MX", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 }

@@ -96,6 +96,9 @@ export default async function Home() {
   // posición: el índice del runway hay que recorrerlo igual.
   const saldoValues = [matrix.saldo_inicial, ...matrix.weeks.map((w) => w.saldo_final)];
   const saldoLabels = ["hoy", ...matrix.weeks.map((w) => w.label)];
+  // El saldo de cada semana es el del cierre, así que ese es el día que toca
+  // mostrar al pasar el cursor.
+  const saldoFechas = [hoy, ...matrix.weeks.map((w) => w.end)];
   const runwayWeek = matrix.runway_week_index != null ? matrix.weeks[matrix.runway_week_index] : null;
   const runwayPunto = matrix.runway_week_index == null ? null : matrix.runway_week_index + 1;
   const shortcuts = NAV_LINKS.filter((l) => l.href !== "/");
@@ -223,7 +226,12 @@ export default async function Home() {
             Ver flujo →
           </Link>
         </div>
-        <SaldoSparkline values={saldoValues} labels={saldoLabels} runwayIndex={runwayPunto} />
+        <SaldoSparkline
+          values={saldoValues}
+          labels={saldoLabels}
+          fechas={saldoFechas}
+          runwayIndex={runwayPunto}
+        />
         {runwayWeek ? (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
             <TriangleAlert size={13} /> Saldo negativo hacia la semana del {runwayWeek.label}.
