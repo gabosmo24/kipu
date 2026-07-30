@@ -280,11 +280,49 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                       className="block h-12 w-full"
                       aria-hidden
                     >
-                      {/* Relleno hasta el cero, del color del signo. */}
+                      {/* El color va por ALTURA, no por columna: dos paradas en
+                          el mismo punto cortan justo en el cero, así el tramo
+                          que todavía va arriba se ve verde aunque la columna
+                          cierre en negativo. userSpaceOnUse para que el corte
+                          no dependa del alto de cada trazo. */}
+                      <defs>
+                        <linearGradient
+                          id={`flujoLinea-${i}`}
+                          gradientUnits="userSpaceOnUse"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2={CHART_H}
+                        >
+                          <stop offset={escala.cero / CHART_H} stopColor="var(--success)" />
+                          <stop offset={escala.cero / CHART_H} stopColor="var(--danger)" />
+                        </linearGradient>
+                        <linearGradient
+                          id={`flujoArea-${i}`}
+                          gradientUnits="userSpaceOnUse"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2={CHART_H}
+                        >
+                          <stop offset="0" stopColor="var(--success)" stopOpacity="0.18" />
+                          <stop
+                            offset={escala.cero / CHART_H}
+                            stopColor="var(--success)"
+                            stopOpacity="0.04"
+                          />
+                          <stop
+                            offset={escala.cero / CHART_H}
+                            stopColor="var(--danger)"
+                            stopOpacity="0.04"
+                          />
+                          <stop offset="1" stopColor="var(--danger)" stopOpacity="0.18" />
+                        </linearGradient>
+                      </defs>
+
                       <path
                         d={`${linea} L100,${escala.cero.toFixed(1)} L0,${escala.cero.toFixed(1)} Z`}
-                        fill={v < 0 ? "var(--danger)" : "var(--success)"}
-                        fillOpacity="0.14"
+                        fill={`url(#flujoArea-${i})`}
                       />
                       {escala.hayNegativos && (
                         <line
@@ -301,7 +339,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                       <path
                         d={linea}
                         fill="none"
-                        stroke={v < 0 ? "var(--danger)" : "var(--success)"}
+                        stroke={`url(#flujoLinea-${i})`}
                         strokeWidth="2"
                         strokeLinecap="round"
                         vectorEffect="non-scaling-stroke"

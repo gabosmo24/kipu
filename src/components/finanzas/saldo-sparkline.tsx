@@ -89,18 +89,18 @@ export default function SaldoSparkline({
           aria-label={`Proyección de saldo, de ${mxn(values[0])} a ${mxn(values[ultimo])}`}
         >
           <defs>
-            {/* Dos paradas en el mismo punto = corte seco justo en el cero. */}
-            <linearGradient id="saldoLinea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--success)" />
-              <stop offset={`${zeroPct}%`} stopColor="var(--success)" />
-              <stop offset={`${zeroPct}%`} stopColor="var(--danger)" />
-              <stop offset="100%" stopColor="var(--danger)" />
+            {/* Dos paradas en el mismo punto = corte seco justo en el cero.
+                userSpaceOnUse y no el bounding box del trazo: si no, el corte
+                se corre según qué tan alto sea cada path. */}
+            <linearGradient id="saldoLinea" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
+              <stop offset={zeroY / H} stopColor="var(--success)" />
+              <stop offset={zeroY / H} stopColor="var(--danger)" />
             </linearGradient>
-            <linearGradient id="saldoArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--success)" stopOpacity="0.22" />
-              <stop offset={`${zeroPct}%`} stopColor="var(--success)" stopOpacity="0.04" />
-              <stop offset={`${zeroPct}%`} stopColor="var(--danger)" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="var(--danger)" stopOpacity="0.22" />
+            <linearGradient id="saldoArea" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={H}>
+              <stop offset="0" stopColor="var(--success)" stopOpacity="0.22" />
+              <stop offset={zeroY / H} stopColor="var(--success)" stopOpacity="0.04" />
+              <stop offset={zeroY / H} stopColor="var(--danger)" stopOpacity="0.04" />
+              <stop offset="1" stopColor="var(--danger)" stopOpacity="0.22" />
             </linearGradient>
           </defs>
 
