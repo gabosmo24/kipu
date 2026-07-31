@@ -228,11 +228,12 @@ button:not(:disabled):active {
 }
 
 /* El destello que cruza la tarjeta al pasar el cursor: lo que termina de
-   venderla como metal es que el reflejo se mueva. En reposo no existe
+   venderla como metal es que el reflejo se mueva. Solo en las marcadas
+   `.metal`; sin él la tarjeta se lee como plástico mate. En reposo no existe
    (opacidad 0) y la animación no deja rastro —fill-mode por defecto—, así que
    al terminar vuelve solo. La tarjeta recorta, de modo que entra y sale por
    los cantos. */
-.tarjeta-plastico::after {
+.tarjeta-plastico.metal::after {
   content: "";
   position: absolute;
   top: -60%;
@@ -250,7 +251,7 @@ button:not(:disabled):active {
   );
 }
 
-.tarjeta-plastico:hover::after {
+.tarjeta-plastico.metal:hover::after {
   animation: kipu-destello 0.9s var(--ease-out);
 }
 
@@ -302,7 +303,7 @@ button:not(:disabled):active {
   .tarjeta-plastico:hover {
     transform: none;
   }
-  .tarjeta-plastico:hover::after {
+  .tarjeta-plastico.metal:hover::after {
     animation: none;
   }
 }

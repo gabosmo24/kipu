@@ -37,6 +37,8 @@ export type FinancialAccount = {
   /** Degradado de la tarjeta; null = el que toca por tipo de cuenta. */
   color_a: string | null;
   color_b: string | null;
+  /** Acabado metálico: la línea de luz y el destello al pasar el cursor. */
+  metalico: boolean;
   notes: string | null;
   mirror_holder: string | null;
 };

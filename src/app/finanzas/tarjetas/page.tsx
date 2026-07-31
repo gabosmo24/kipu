@@ -38,10 +38,10 @@ function Plastico({
   const uso = esCredito && a.credit_limit ? Math.min(1, a.balance / a.credit_limit) : null;
 
   return (
-    <TarjetaPlastico kind={a.kind} colorA={a.color_a} colorB={a.color_b}>
+    <TarjetaPlastico kind={a.kind} colorA={a.color_a} colorB={a.color_b} metalico={a.metalico}>
       {/* Toda la tarjeta lleva al detalle; la paleta va por encima. */}
       <Link
-        href={`/finanzas/cuenta/${a.id}`}
+        href={`/finanzas/cuenta/${a.id}?de=tarjetas`}
         aria-label={`Ver ${a.name}`}
         className="absolute inset-0 rounded-xl"
       />

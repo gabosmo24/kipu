@@ -555,14 +555,14 @@ export async function updateAccountAction(
 export async function guardarEstiloTarjetaAction(
   accountId: string,
   a: string | null,
-  b: string | null
+  b: string | null,
+  metalico: boolean
 ) {
   const validos = a && b && ES_HEX_TARJETA.test(a) && ES_HEX_TARJETA.test(b);
-  await query(`UPDATE financial_accounts SET color_a = $1, color_b = $2 WHERE id = $3`, [
-    validos ? aclarar(a) : null,
-    validos ? aclarar(b) : null,
-    accountId,
-  ]);
+  await query(
+    `UPDATE financial_accounts SET color_a = $1, color_b = $2, metalico = $3 WHERE id = $4`,
+    [validos ? aclarar(a) : null, validos ? aclarar(b) : null, metalico, accountId]
+  );
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/tarjetas");
   revalidatePath(`/finanzas/cuenta/${accountId}`);

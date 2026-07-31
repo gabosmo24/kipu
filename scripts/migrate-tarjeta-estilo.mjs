@@ -24,5 +24,11 @@ await c.connect();
 await c.query(`ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS color_a TEXT`);
 await c.query(`ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS color_b TEXT`);
 
+// Acabado metálico: la línea de luz y el destello al pasar el cursor. Va en
+// TRUE para todas porque así se venían viendo; quien lo quiera liso lo apaga.
+await c.query(
+  `ALTER TABLE financial_accounts ADD COLUMN IF NOT EXISTS metalico BOOLEAN NOT NULL DEFAULT TRUE`
+);
+
 console.log("Estilo de tarjeta listo ✅");
 await c.end();

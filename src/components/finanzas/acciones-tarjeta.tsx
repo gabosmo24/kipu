@@ -57,6 +57,7 @@ export default function AccionesTarjeta({
           kind={account.kind}
           colorA={account.color_a}
           colorB={account.color_b}
+          metalico={account.metalico}
         />
       )}
       <button

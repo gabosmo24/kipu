@@ -103,7 +103,7 @@ export default async function CreditosPage() {
             {prestamos.map((a) => (
               <Link
                 key={a.id}
-                href={`/finanzas/cuenta/${a.id}`}
+                href={`/finanzas/cuenta/${a.id}?de=creditos`}
                 className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -146,7 +146,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
 
   return (
     <Link
-      href={`/finanzas/cuenta/${a.id}`}
+      href={`/finanzas/cuenta/${a.id}?de=creditos`}
       className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent"
     >
       <div className="flex items-start justify-between gap-3">

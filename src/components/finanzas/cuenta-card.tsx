@@ -194,6 +194,7 @@ export default function CuentaCard({
       kind={account.kind}
       colorA={account.color_a}
       colorB={account.color_b}
+      metalico={account.metalico}
     >
       {cuerpo}
     </TarjetaPlastico>

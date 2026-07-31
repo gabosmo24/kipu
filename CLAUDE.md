@@ -261,7 +261,13 @@ neutra de siempre.
 - **`Modal` se monta en el `body` con `createPortal`**: la tarjeta recorta con
   `overflow: hidden`, así que un modal declarado dentro salía cortado.
 - El selector de color solo pinta la vista previa; **guarda hasta “Guardar”**, y
-  cancelar descarta.
+  cancelar descarta. Eso incluye “Color por defecto”: marca la intención y se
+  escribe (como NULL) al guardar, igual que cualquier otro color.
+- **Acabado metálico** (`metalico`, default TRUE): la línea fina de luz que
+  cruza la tarjeta y el destello del hover. Apagado queda el lavado suave, que
+  es como se ve un plástico mate. Las capas de reflejo viven en
+  `reflejoTarjeta()` para que la vista previa del modal enseñe exactamente lo
+  mismo que la tarjeta; el destello es `.tarjeta-plastico.metal::after`.
 - Estilos en `lib/finanzas/tarjeta-estilos.ts` (puro): cinco de fábrica —azul,
   verde, plateado, dorado, acero— más personalizado de dos tonos, con el botón
   de paleta en cada tarjeta (`estilo-tarjeta.tsx`).
@@ -275,6 +281,9 @@ neutra de siempre.
   Ahí mismo se respeta `prefers-reduced-motion`.
 - `color_a`/`color_b` en `financial_accounts`; NULL = el degradado por defecto
   del tipo de cuenta, así que las cuentas viejas no necesitan nada.
+- El detalle de una cuenta se abre desde tres pantallas, así que el enlace de
+  volver sigue a `?de=tarjetas|creditos` y cae a **Cuentas** cuando no viene:
+  quien entró por Tarjetas espera regresar a Tarjetas.
 - `NuevaCuentaForm` acepta `kinds` para limitar los tipos: desde **Tarjetas**
   solo débito y crédito; desde **Créditos**, solo crédito y préstamo.
 

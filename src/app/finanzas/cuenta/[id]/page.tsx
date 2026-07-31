@@ -42,15 +42,34 @@ import PagoButton from "@/components/finanzas/pago-button";
 
 export const dynamic = "force-dynamic";
 
-export default async function CuentaPage({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * De dónde se entró al detalle. La misma cuenta se abre desde tres pantallas,
+ * así que "volver" tiene que regresar a la de origen: quien entró por Tarjetas
+ * espera Tarjetas, no Cuentas. Lo marca `?de=` en el enlace; sin él —enlace
+ * pegado, favorito, recarga— cae a Cuentas, que es la lista completa.
+ */
+const ORIGENES: Record<string, { href: string; label: string }> = {
+  tarjetas: { href: "/finanzas/tarjetas", label: "Tarjetas" },
+  creditos: { href: "/finanzas/creditos", label: "Créditos" },
+};
+
+export default async function CuentaPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ de?: string }>;
+}) {
   const { id } = await params;
+  const { de } = await searchParams;
+  const origen = ORIGENES[de ?? ""] ?? { href: "/finanzas", label: "Cuentas" };
   const account = await getAccount(id);
 
   if (!account) {
     return (
       <div className="w-full">
-        <Link href="/finanzas" className="text-sm text-accent">
-          ← Volver a Finanzas
+        <Link href={origen.href} className="text-sm text-accent">
+          ← Volver a {origen.label}
         </Link>
         <p className="mt-6 rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           Cuenta no encontrada.
@@ -80,8 +99,8 @@ export default async function CuentaPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="w-full">
-      <Link href="/finanzas" className="inline-flex items-center gap-1 text-sm text-accent">
-        <ArrowLeft size={15} /> Cuentas
+      <Link href={origen.href} className="inline-flex items-center gap-1 text-sm text-accent">
+        <ArrowLeft size={15} /> {origen.label}
       </Link>
 
       <div className="mt-3 rounded-xl border border-line bg-surface p-5">

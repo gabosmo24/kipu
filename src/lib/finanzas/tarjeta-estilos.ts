@@ -83,6 +83,22 @@ export function fondoTarjeta(e: EstiloTarjeta): string {
 }
 
 /**
+ * Las capas de reflejo que van encima del degradado.
+ *
+ * El lavado diagonal lo llevan las dos; la línea fina —filo claro con un punto
+ * oscuro justo detrás— es lo que se lee como metal. Vive aquí y no en el
+ * componente para que la vista previa del selector de color enseñe exactamente
+ * lo mismo que la tarjeta.
+ */
+export function reflejoTarjeta(metalico: boolean): string {
+  const lavado =
+    "linear-gradient(115deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 28%, rgba(255,255,255,0) 48%, rgba(255,255,255,0) 62%, rgba(255,255,255,.16) 100%)";
+  const linea =
+    "linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.55) 37%, rgba(255,255,255,.62) 39%, rgba(255,255,255,0) 46%, rgba(15,23,42,.05) 52%, rgba(255,255,255,0) 62%)";
+  return metalico ? `${linea},${lavado}` : lavado;
+}
+
+/**
  * El número como se ve en el plástico: `**** 4732` si están capturados los
  * últimos cuatro dígitos, y `**** ****` cuando no. Nada de un número inventado
  * de 16 posiciones: solo se enseña lo que de verdad se sabe.

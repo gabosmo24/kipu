@@ -1,53 +1,66 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { Palette, Plus, RotateCcw } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Palette, RotateCcw } from "lucide-react";
 import { guardarEstiloTarjetaAction } from "@/app/finanzas/actions";
 import {
   ESTILOS,
   esOscuro,
   aclarar,
   fondoTarjeta,
+  reflejoTarjeta,
   resolverEstilo,
   type EstiloTarjeta,
 } from "@/lib/finanzas/tarjeta-estilos";
 import Modal from "@/components/ui/modal";
 
 /**
- * Botón de paleta para cambiar el degradado de una tarjeta.
+ * Botón de paleta para cambiar el aspecto de una tarjeta: los dos tonos del
+ * degradado y si lleva acabado metálico.
  *
- * Los cinco de fábrica más un personalizado de dos tonos. No se aceptan tonos
- * oscuros: el contenido va en oscuro encima del plástico, así que un fondo
- * oscuro lo dejaría ilegible. En vez de rechazarlos se aclaran, y se avisa.
+ * Nada se guarda mientras se elige —todo va a la vista previa— y "Guardar" es
+ * lo único que escribe. No se aceptan tonos oscuros: el contenido va en oscuro
+ * encima del plástico, así que un fondo oscuro lo dejaría ilegible. En vez de
+ * rechazarlos se aclaran, y se avisa.
  */
 export default function EstiloTarjeta({
   accountId,
   kind,
   colorA,
   colorB,
+  metalico,
 }: {
   accountId: string;
   kind: string;
   colorA: string | null;
   colorB: string | null;
+  metalico: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const actual = resolverEstilo(kind, colorA, colorB);
-  const [propio, setPropio] = useState<EstiloTarjeta>(actual);
-  const refA = useRef<HTMLInputElement>(null);
-  const refB = useRef<HTMLInputElement>(null);
-
-  const esPreset = (e: EstiloTarjeta) =>
-    ESTILOS.some((p) => p.a === e.a && p.b === e.b);
-  const personalizado = !esPreset(propio);
-  const seAclaro = esOscuro(propio.a) || esOscuro(propio.b);
   const guardado = resolverEstilo(kind, colorA, colorB);
-  const hayCambios = propio.a !== guardado.a || propio.b !== guardado.b;
+  const [propio, setPropio] = useState<EstiloTarjeta>(guardado);
+  const [metal, setMetal] = useState(metalico);
+  // "Color por defecto" también es una elección a confirmar: se marca aquí y
+  // se escribe (como NULL) hasta Guardar, igual que cualquier otro color.
+  const [porDefecto, setPorDefecto] = useState(colorA == null || colorB == null);
 
-  function aplicar(a: string | null, b: string | null) {
+  const seAclaro = esOscuro(propio.a) || esOscuro(propio.b);
+  const eraPorDefecto = colorA == null || colorB == null;
+  const hayCambios =
+    metal !== metalico ||
+    porDefecto !== eraPorDefecto ||
+    (!porDefecto && (propio.a !== guardado.a || propio.b !== guardado.b));
+
+  function elegir(e: EstiloTarjeta) {
+    setPropio(e);
+    setPorDefecto(false);
+  }
+
+  function guardar() {
+    const [a, b] = porDefecto ? [null, null] : [aclarar(propio.a), aclarar(propio.b)];
     startTransition(async () => {
-      await guardarEstiloTarjetaAction(accountId, a, b);
+      await guardarEstiloTarjetaAction(accountId, a, b, metal);
       setOpen(false);
     });
   }
@@ -62,6 +75,8 @@ export default function EstiloTarjeta({
           // Se arranca siempre desde lo guardado: si se canceló antes, no debe
           // reaparecer la elección a medias.
           setPropio(resolverEstilo(kind, colorA, colorB));
+          setMetal(metalico);
+          setPorDefecto(eraPorDefecto);
           setOpen(true);
         }}
         aria-label="Cambiar color de la tarjeta"
@@ -73,11 +88,18 @@ export default function EstiloTarjeta({
 
       <Modal open={open} onClose={() => setOpen(false)} title="Color de la tarjeta" icon="tarjeta">
         <div className="space-y-4">
-          {/* Vista previa: lo que se va a ver. */}
+          {/* Vista previa: mismo degradado y mismos reflejos que la tarjeta, de
+              modo que lo que se ve aquí es lo que va a quedar. */}
           <div
-            className="h-24 rounded-xl shadow-md ring-1 ring-black/5"
+            className="relative h-24 overflow-hidden rounded-xl shadow-md ring-1 ring-black/5"
             style={{ background: fondoTarjeta(propio) }}
-          />
+          >
+            <span
+              aria-hidden
+              className="absolute inset-0"
+              style={{ background: reflejoTarjeta(metal) }}
+            />
+          </div>
 
           <div>
             <p className="mb-2 text-xs font-medium text-muted">De fábrica</p>
@@ -85,12 +107,12 @@ export default function EstiloTarjeta({
               {ESTILOS.map((e) => {
                 // Se marca contra la vista previa, no contra lo guardado: así
                 // se ve cuál está elegido antes de confirmar.
-                const activo = propio.a === e.a && propio.b === e.b;
+                const activo = !porDefecto && propio.a === e.a && propio.b === e.b;
                 return (
                   <button
                     key={e.key}
                     type="button"
-                    onClick={() => setPropio({ a: e.a, b: e.b })}
+                    onClick={() => elegir({ a: e.a, b: e.b })}
                     disabled={pending}
                     title={e.label}
                     aria-label={e.label}
@@ -102,21 +124,6 @@ export default function EstiloTarjeta({
                   />
                 );
               })}
-
-              {/* El + abre los dos selectores del sistema. */}
-              <button
-                type="button"
-                onClick={() => refA.current?.click()}
-                disabled={pending}
-                title="Personalizado"
-                aria-label="Color personalizado"
-                aria-pressed={personalizado}
-                className={`grid h-9 w-14 place-items-center rounded-lg border border-dashed border-line text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50 ${
-                  personalizado ? "outline outline-2 outline-offset-2 outline-accent" : ""
-                }`}
-              >
-                <Plus size={15} />
-              </button>
             </div>
           </div>
 
@@ -126,23 +133,21 @@ export default function EstiloTarjeta({
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-xs text-muted">
                 <input
-                  ref={refA}
                   type="color"
                   value={propio.a}
-                  onChange={(e) => setPropio((p) => ({ ...p, a: e.target.value }))}
+                  onChange={(e) => elegir({ ...propio, a: e.target.value })}
                   className="h-8 w-12 cursor-pointer rounded border border-line bg-surface"
                 />
-                Desde
+                Color 1
               </label>
               <label className="flex items-center gap-2 text-xs text-muted">
                 <input
-                  ref={refB}
                   type="color"
                   value={propio.b}
-                  onChange={(e) => setPropio((p) => ({ ...p, b: e.target.value }))}
+                  onChange={(e) => elegir({ ...propio, b: e.target.value })}
                   className="h-8 w-12 cursor-pointer rounded border border-line bg-surface"
                 />
-                Hasta
+                Color 2
               </label>
             </div>
             {seAclaro && (
@@ -153,11 +158,30 @@ export default function EstiloTarjeta({
             )}
           </div>
 
+          <label className="flex items-start gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={metal}
+              onChange={(e) => setMetal(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+            />
+            <span>
+              <span className="font-medium">Efecto metálico</span>
+              <span className="block text-[11px] text-muted">
+                La línea de luz que cruza la tarjeta y el destello al pasar el cursor.
+                Sin él queda como plástico mate.
+              </span>
+            </span>
+          </label>
+
           <div className="flex items-center gap-3 border-t border-line pt-3">
             <button
               type="button"
-              onClick={() => aplicar(null, null)}
-              disabled={pending}
+              onClick={() => {
+                setPorDefecto(true);
+                setPropio(resolverEstilo(kind, null, null));
+              }}
+              disabled={pending || porDefecto}
               className="flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-text disabled:opacity-50"
             >
               <RotateCcw size={12} /> Color por defecto
@@ -171,7 +195,7 @@ export default function EstiloTarjeta({
             </button>
             <button
               type="button"
-              onClick={() => aplicar(aclarar(propio.a), aclarar(propio.b))}
+              onClick={guardar}
               disabled={pending || !hayCambios}
               className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
