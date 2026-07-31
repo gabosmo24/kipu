@@ -15,6 +15,7 @@ import { esActivo } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import { fechaMx } from "@/lib/fechas";
 
 export default function MovimientoItem({
   mov,
@@ -237,7 +238,7 @@ export default function MovimientoItem({
           )}
         </div>
         <div className="truncate text-xs text-muted">
-          {mov.event_date}
+          {fechaMx(mov.event_date)}
           {cat ? ` · ${cat.label}` : ""}
           {mov.account_name ? ` · ${mov.account_name}` : ""}
         </div>

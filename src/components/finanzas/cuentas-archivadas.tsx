@@ -5,6 +5,7 @@ import { Archive, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { restoreAccountAction, deleteAccountAction } from "@/app/finanzas/actions";
 import { money, KIND_LABEL } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
+import { fechaMx } from "@/lib/fechas";
 
 export type CuentaArchivada = {
   id: string;
@@ -51,7 +52,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
                 <div className="truncate text-xs text-muted">
                   {[KIND_LABEL[c.kind] ?? c.kind, c.institution].filter(Boolean).join(" · ")}
                   {" · archivada "}
-                  {c.archived_at}
+                  {fechaMx(c.archived_at)}
                 </div>
               </div>
               <span className="shrink-0 font-mono text-sm text-muted">

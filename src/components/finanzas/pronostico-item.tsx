@@ -18,6 +18,7 @@ import type { FinancialAccount } from "@/lib/finanzas/types";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { fechaMx } from "@/lib/fechas";
 
 const initial: ForecastState = { ok: false, errors: [] };
 export default function PronosticoItem({
@@ -62,7 +63,7 @@ export default function PronosticoItem({
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{forecast.name}</div>
           <div className="truncate text-xs text-muted">
-            {forecast.event_date} · estimado{" "}
+            {fechaMx(forecast.event_date)} · estimado{" "}
             <span className={esIngreso ? "text-success" : "text-danger"}>
               {esIngreso ? "+" : "−"}
               {mxn(Math.abs(forecast.forecast_amount))}
@@ -210,7 +211,7 @@ export default function PronosticoItem({
           <div className="mb-3 rounded-app border border-line bg-surface-2 px-3 py-2">
             <div className="text-sm font-medium">{forecast.name}</div>
             <div className="text-xs text-muted">
-              Pronosticado: {mxn(forecast.forecast_amount)} el {forecast.event_date}
+              Pronosticado: {mxn(forecast.forecast_amount)} el {fechaMx(forecast.event_date)}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -267,7 +268,7 @@ export default function PronosticoItem({
                   className="flex w-full items-center justify-between rounded-app border border-line bg-surface px-2 py-1.5 text-left text-sm hover:border-accent"
                 >
                   <span className="min-w-0 truncate">
-                    {c.event_date} · {c.name}
+                    {fechaMx(c.event_date)} · {c.name}
                   </span>
                   <span className="ml-2 shrink-0 font-mono text-xs">{mxn(c.amount ?? 0)}</span>
                 </button>

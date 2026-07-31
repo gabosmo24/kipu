@@ -9,6 +9,7 @@ import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { fechaMx } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,7 @@ export default async function ProyectosPage() {
                 )}
 
                 {p.fecha_objetivo && (
-                  <div className="mt-2 text-micro text-muted">Objetivo: {p.fecha_objetivo}</div>
+                  <div className="mt-2 text-micro text-muted">Objetivo: {fechaMx(p.fecha_objetivo)}</div>
                 )}
 
                 {/* Dinero del proyecto. Solo se pinta si hay algo etiquetado:

@@ -42,6 +42,7 @@ import PagoButton from "@/components/finanzas/pago-button";
 import ListaVerMas from "@/components/ui/lista-ver-mas";
 import { resumenReglas } from "@/lib/alertas-ui";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { fechaMx } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -135,11 +136,11 @@ export default async function CuentaPage({
             <div className="text-micro text-muted">
               {esBien(account.kind)
                 ? account.balance_as_of
-                  ? `Valor al ${account.balance_as_of.slice(0, 10)}`
+                  ? `Valor al ${fechaMx(account.balance_as_of)}`
                   : "Valor capturado"
                 : esCredito(account.kind)
                 ? account.balance_as_of
-                  ? `Al ${account.balance_as_of.slice(0, 10)}`
+                  ? `Al ${fechaMx(account.balance_as_of)}`
                   : "Saldo capturado"
                 : account.derived
                   ? "Saldo derivado"
@@ -191,7 +192,7 @@ export default async function CuentaPage({
 
         {account.next_due_date && (
           <div className="mt-3 text-xs text-muted">
-            Próximo pago: <span className="text-text">{account.next_due_date}</span>
+            Próximo pago: <span className="text-text">{fechaMx(account.next_due_date)}</span>
             {account.next_due_amount ? ` · ${mxn(account.next_due_amount)}` : ""}
           </div>
         )}
@@ -656,7 +657,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
         <Dato
           label="Próxima mensualidad"
           valor={proxima > 0 ? mxn(proxima) : "—"}
-          sub={cuenta.next_due_date ?? undefined}
+          sub={cuenta.next_due_date ? fechaMx(cuenta.next_due_date) : undefined}
         />
         <Dato
           label="Tasa anual"
@@ -695,7 +696,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
         </div>
         <p className="mt-2 text-micro leading-snug text-muted">
           Solo cuenta los pagos registrados en Kipu
-          {corte ? `, a partir del corte del ${corte.as_of}` : ""}.
+          {corte ? `, a partir del corte del ${fechaMx(corte.as_of)}` : ""}.
         </p>
       </section>
 
@@ -703,7 +704,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
         <section className="rounded-app border border-line bg-surface px-3 py-2.5">
           <div className="text-xs font-medium">Último cotejo con el banco</div>
           <div className="mt-1 text-micro leading-snug text-muted">
-            {corte.as_of} · saldo del banco{" "}
+            {fechaMx(corte.as_of)} · saldo del banco{" "}
             <span className="font-mono text-text">{mxn(corte.balance)}</span>
             {deriva !== null && deriva !== 0 && (
               <>

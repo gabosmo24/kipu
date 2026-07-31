@@ -17,6 +17,7 @@ import CobrarForm from "./cobrar-form";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { fechaMx } from "@/lib/fechas";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -141,7 +142,7 @@ export default function CobrarItem({
           {cobros.map((c) => (
             <li key={c.id} className="flex items-center gap-2 text-micro text-muted">
               <Check size={11} className="shrink-0 text-success" />
-              <span className="w-16 shrink-0">{c.date}</span>
+              <span className="w-16 shrink-0">{fechaMx(c.date)}</span>
               <span className="min-w-0 flex-1 truncate">{c.account_name ?? "Sin cuenta"}</span>
               <span className="shrink-0 font-mono font-medium text-success">
                 +{mxn(c.amount)}
@@ -161,7 +162,7 @@ export default function CobrarItem({
             </span>
             <span>
               {receivable.due_date
-                ? `Parcialidad ${siguiente} el ${receivable.due_date}`
+                ? `Parcialidad ${siguiente} el ${fechaMx(receivable.due_date)}`
                 : `Sigue la parcialidad ${siguiente}`}
             </span>
           </div>

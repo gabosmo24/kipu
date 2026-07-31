@@ -7,6 +7,7 @@ import { mxn } from "@/lib/finanzas/dominio";
 import { useCategoriaMap } from "./categorias-context";
 import { deleteCardTxnAction } from "@/app/finanzas/cuenta/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import { fechaMx } from "@/lib/fechas";
 
 export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
   const [pending, startTransition] = useTransition();
@@ -20,7 +21,7 @@ export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{txn.merchant ?? (isCharge ? "Cargo" : "Pago")}</div>
         <div className="truncate text-xs text-muted">
-          {txn.txn_date}
+          {fechaMx(txn.txn_date)}
           {cat ? ` · ${cat.label}` : ""}
         </div>
       </div>

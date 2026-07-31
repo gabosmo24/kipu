@@ -6,6 +6,7 @@ import { borrarPagoCreditoAction } from "@/app/finanzas/creditos/actions";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
 import type { PagoCredito } from "@/lib/finanzas/types";
+import { fechaMx } from "@/lib/fechas";
 
 /** Un pago del crédito con su desglose; se puede deshacer. */
 export default function CreditoPagoItem({
@@ -23,7 +24,7 @@ export default function CreditoPagoItem({
     <li className="flex items-start justify-between gap-3 rounded-app border border-line bg-surface px-3 py-2.5">
       <div className="min-w-0">
         <div className="text-sm font-medium">
-          {pago.paid_on}
+          {fechaMx(pago.paid_on)}
           {extra && <span className="ml-2 text-micro text-accent">pago a capital</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-micro text-muted">
@@ -62,7 +63,7 @@ export default function CreditoPagoItem({
           onClick={() =>
             confirmar({
               titulo: "Deshacer pago",
-              mensaje: `¿Borrar el pago de ${mxn(pago.amount)} del ${pago.paid_on}? El capital regresa al saldo.`,
+              mensaje: `¿Borrar el pago de ${mxn(pago.amount)} del ${fechaMx(pago.paid_on)}? El capital regresa al saldo.`,
               confirmLabel: "Deshacer",
               peligro: true,
               onConfirm: () =>

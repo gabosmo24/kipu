@@ -23,6 +23,7 @@ import {
 import SegmentedBar from "@/components/ui/segmented-bar";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { fechaMx } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +121,7 @@ export default async function CreditosPage() {
                       −{money(a.balance, a.currency)}
                     </div>
                     {a.next_due_date && (
-                      <div className="text-micro text-muted">Próximo: {a.next_due_date}</div>
+                      <div className="text-micro text-muted">Próximo: {fechaMx(a.next_due_date)}</div>
                     )}
                   </div>
                 </div>
@@ -189,7 +190,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
             Próxima mensualidad <span className="font-mono text-text">{mxn(proxima)}</span>
           </span>
         )}
-        {a.next_due_date && <span>el {a.next_due_date}</span>}
+        {a.next_due_date && <span>el {fechaMx(a.next_due_date)}</span>}
         {a.interest_rate_tia != null && <span>Tasa {a.interest_rate_tia}%</span>}
       </div>
 

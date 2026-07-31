@@ -9,6 +9,7 @@ import {
   deleteReceivableAction,
 } from "@/app/finanzas/cobrar/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import { fechaMx } from "@/lib/fechas";
 
 export type ReceivableArchivado = Receivable & { archived_at: string };
 
@@ -49,7 +50,7 @@ export default function CobrarArchivados({ items }: { items: ReceivableArchivado
                   {r.concept} · {RECEIVABLE_TYPE_LABEL[r.receivable_type]}
                   {r.status === "collected" ? " · liquidado" : ""}
                   {" · archivado "}
-                  {r.archived_at}
+                  {fechaMx(r.archived_at)}
                 </div>
               </div>
               <span className="shrink-0 font-mono text-sm text-muted">{mxn(r.amount)}</span>

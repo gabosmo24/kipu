@@ -5,6 +5,7 @@ import { Archive, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { restoreIncomeAction, deleteIncomeAction } from "@/app/finanzas/ingresos/actions";
 import { mxn, INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
+import { fechaMx } from "@/lib/fechas";
 
 export type IngresoArchivado = {
   id: string;
@@ -53,7 +54,7 @@ export default function IngresosArchivados({ ingresos }: { ingresos: IngresoArch
                     .filter(Boolean)
                     .join(" · ")}
                   {" · archivada "}
-                  {i.archived_at}
+                  {fechaMx(i.archived_at)}
                 </div>
               </div>
               {i.amount_monthly != null && (
