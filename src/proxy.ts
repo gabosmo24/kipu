@@ -55,5 +55,14 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.png|.*\\.svg).*)"],
+  /**
+   * Los archivos estáticos quedan fuera. Las imágenes importan de más: el
+   * optimizador de Next se pide a sí mismo el original, y si esa petición
+   * termina redirigida a /login, la optimización falla con 400 —el fondo del
+   * login simplemente no aparece—. `.png` y `.svg` ya estaban; faltaban los
+   * demás formatos.
+   */
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.png|.*\\.svg|.*\\.webp|.*\\.avif|.*\\.jpe?g|.*\\.gif|.*\\.ico).*)",
+  ],
 };
