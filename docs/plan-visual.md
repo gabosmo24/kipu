@@ -61,13 +61,23 @@ Los conteos de abajo salen de ahí.
 
 ## Fase 0 · Red de seguridad
 
-**Estado: en curso.** Riesgo nulo, no toca código de la app.
+**Estado: hecha** (2026-07-31). Riesgo nulo, no tocó código de la app.
 
-- Etiqueta `visual-base` en `main`.
+- Etiqueta **`visual-base`**, subida a GitHub. `git diff visual-base` muestra
+  todo lo cambiado desde entonces.
 - Este documento.
-- Capturas de referencia de las 25 pantallas en tema claro y oscuro, guardadas
-  en `docs/capturas/base/` (ignoradas por git, viven en local). Sin un "antes"
-  en imágenes no hay forma de juzgar si un cambio mejoró o empeoró.
+- **60 capturas de referencia** en `docs/capturas/base/` (ignoradas por git,
+  viven en local, 9.2 MB):
+  - 25 pantallas x 2 temas a 1440x900, a pagina completa.
+  - 6 pantallas en movil (430x932): las que mas sufren de densidad.
+  - Entrar y crear cuenta, capturadas en contexto aparte para no perder sesion.
+  - Las tres variantes del detalle de cuenta (tarjeta, credito, debito), que es
+    la pantalla con mas ramas.
+- Nombre: `{claro|oscuro|movil}-{pantalla}.png`. Para comparar despues, basta
+  repetir la corrida sobre la misma lista y poner las dos carpetas lado a lado.
+
+> Aviso para las comparaciones: el toast de avisos aparece encima en algunas
+> capturas (esquina inferior derecha). No es un defecto de la captura.
 
 ---
 
@@ -219,7 +229,7 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 
 | Fase | Rama | Estado | Mezclada |
 |---|---|---|---|
-| 0 · Red de seguridad | `feat/cambios-visuales` | en curso | — |
+| 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | pendiente |
 | 1 · Cimientos | — | pendiente | — |
 | 2 · Foco y teclado | — | pendiente | — |
 | 3 · Componentes base | — | pendiente | — |
