@@ -19,6 +19,30 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
   const [pending, startTransition] = useTransition();
   const [cerrados, setCerrados] = useState<Set<string>>(new Set());
   const [menuPerfil, setMenuPerfil] = useState(false);
+  // En pantalla chica la barra vive como riel de íconos y se abre al tocar uno.
+  // Arranca cerrada en servidor y cliente, así que no hay desajuste al hidratar;
+  // lo demás lo resuelve CSS con `lg:`, que no depende de JS.
+  const [abierta, setAbierta] = useState(false);
+
+  // Se consulta en el manejador, no al renderizar: leer el ancho durante el
+  // render sí traería desajuste de hidratación.
+  const enPantallaChica = () =>
+    typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches;
+
+  /** Primer toque abre la barra; con la barra abierta, el toque navega. */
+  function alTocarItem(e: React.MouseEvent) {
+    if (!enPantallaChica()) return;
+    if (!abierta) {
+      e.preventDefault();
+      setAbierta(true);
+    } else {
+      setAbierta(false);
+    }
+  }
+
+  // Lo que solo tiene sentido con la barra desplegada.
+  const soloAncha = abierta ? "" : "hidden lg:block";
+  const soloAnchaInline = abierta ? "" : "hidden lg:inline";
 
   // Estado de los grupos colapsados (persistido, como en hermes).
   useEffect(() => {
@@ -81,35 +105,75 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
     return (
       <Link
         href={href}
-        className={`flex items-center gap-2.5 rounded-app px-3 py-1.5 text-[13px] transition-colors ${
+        onClick={alTocarItem}
+        title={label}
+        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-[13px] transition-colors ${
+          abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
+        } ${
           on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
         }`}
       >
-        <Icon size={15} strokeWidth={2} />
-        <span className="flex-1 truncate">{label}</span>
-        {badge !== null && (
-          <span
-            className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
-              on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
-            }`}
-          >
-            {href === "/alertas" ? textoBadge(badge) : badge}
-          </span>
-        )}
+        <Icon size={15} strokeWidth={2} className="shrink-0" />
+        <span className={`flex-1 truncate ${soloAnchaInline}`}>{label}</span>
+        {badge !== null &&
+          (abierta ? (
+            <span
+              className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
+                on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
+              }`}
+            >
+              {href === "/alertas" ? textoBadge(badge) : badge}
+            </span>
+          ) : (
+            <>
+              {/* Colapsada no cabe el número: un punto avisa que hay algo. */}
+              <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-accent lg:hidden" />
+              <span
+                className={`hidden lg:grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
+                  on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
+                }`}
+              >
+                {href === "/alertas" ? textoBadge(badge) : badge}
+              </span>
+            </>
+          ))}
       </Link>
     );
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface">
-      <div className="px-5 py-5">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent font-bold text-accent-fg">K</span>
-          <span className="text-lg font-semibold tracking-tight">Kipu</span>
-        </Link>
-      </div>
+    <>
+      {/* Con la barra desplegada sobre el contenido, un toque fuera la cierra. */}
+      {abierta && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          onClick={() => setAbierta(false)}
+          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+        />
+      )}
 
-      <nav className="flex flex-1 flex-col gap-3 px-3 pb-3">
+      <aside
+        className={`top-0 flex h-screen shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
+          abierta
+            ? "fixed left-0 z-50 w-60 shadow-xl lg:sticky lg:z-auto lg:shadow-none"
+            : "sticky w-14 lg:w-60"
+        }`}
+      >
+        <div className={abierta ? "px-5 py-5" : "px-2 py-5 lg:px-5"}>
+          <Link
+            href="/"
+            onClick={alTocarItem}
+            className={`flex items-center gap-2 ${abierta ? "" : "justify-center lg:justify-start"}`}
+          >
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent font-bold text-accent-fg">
+              K
+            </span>
+            <span className={`text-lg font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
+          </Link>
+        </div>
+
+        <nav className={`flex flex-1 flex-col gap-3 pb-3 ${abierta ? "px-3" : "px-1.5 lg:px-3"}`}>
         {/* Dashboard + módulos sueltos */}
         <div className="flex flex-col gap-0.5">
           {sueltos.map((l) => (
@@ -126,25 +190,37 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 <button
                   type="button"
                   onClick={() => toggleGrupo(g.id)}
-                  className="flex w-full items-center gap-1 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text"
+                  className={`w-full items-center gap-1 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text ${
+                    abierta ? "flex" : "hidden lg:flex"
+                  }`}
                 >
                   <ChevronRight size={12} className={`transition-transform ${abierto ? "rotate-90" : ""}`} />
                   {g.label}
                 </button>
-                {abierto && (
-                  <div className="flex flex-col gap-0.5">
-                    {g.items.map((l) => (
-                      <Item key={l.href} link={l} />
-                    ))}
-                  </div>
-                )}
+                {/* En el riel no se ve el encabezado del grupo, así que
+                    tampoco hay cómo desplegarlo: ahí se muestran todos los
+                    íconos aunque el grupo esté cerrado. Con la barra ancha
+                    —desktop o desplegada— sí manda el colapso. */}
+                <div
+                  className={
+                    abierto
+                      ? "flex flex-col gap-0.5"
+                      : abierta
+                        ? "hidden"
+                        : "flex flex-col gap-0.5 lg:hidden"
+                  }
+                >
+                  {g.items.map((l) => (
+                    <Item key={l.href} link={l} />
+                  ))}
+                </div>
               </div>
             );
           })}
-      </nav>
+        </nav>
 
-      {/* Perfil: al hacer clic se abren las opciones */}
-      <div className="relative border-t border-line p-3">
+        {/* Perfil: al hacer clic se abren las opciones */}
+        <div className={`relative border-t border-line ${abierta ? "p-3" : "p-1.5 lg:p-3"}`}>
         {menuPerfil && (
           <>
             {/* Capa para cerrar al hacer clic fuera */}
@@ -184,7 +260,9 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           type="button"
           onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`flex w-full items-center gap-3 rounded-app px-3 py-2 text-left text-sm transition-colors ${
+          className={`flex w-full items-center gap-3 rounded-app py-2 text-left text-sm transition-colors ${
+            abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
+          } ${
             pathname.startsWith("/perfil") || menuPerfil
               ? "bg-accent-soft font-medium text-accent"
               : "text-muted hover:bg-surface-2 hover:text-text"
@@ -193,15 +271,18 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
             {iniciales || <UserRound size={14} />}
           </span>
-          <span className="min-w-0 flex-1">
+          <span className={`min-w-0 flex-1 ${soloAncha}`}>
             <span className="block truncate text-sm font-medium text-text">{user.nombre}</span>
             <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium uppercase text-accent">
+          <span
+            className={`rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium uppercase text-accent ${soloAncha}`}
+          >
             {user.plan}
           </span>
         </button>
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </>
   );
 }

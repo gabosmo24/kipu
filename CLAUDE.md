@@ -83,6 +83,18 @@ src/
     ├── agenda.ts  tareas.ts  auth.ts  session.ts  nav.ts
 ```
 
+### Barra lateral en pantallas chicas
+Debajo de `lg` la barra se queda como **riel de íconos** (56 px) y se despliega
+al tocar cualquiera; el segundo toque ya navega. Al desplegarse va encima del
+contenido, con una capa que la cierra al tocar fuera.
+- Lo visual lo resuelve CSS con `lg:`, no JS: el estado arranca cerrado en
+  servidor y cliente, así que no hay desajuste al hidratar. El ancho de pantalla
+  se consulta con `matchMedia` **dentro del manejador**, nunca al renderizar.
+- En el riel no se ve el encabezado de cada grupo, así que tampoco hay cómo
+  desplegarlo: ahí se muestran todos los íconos aunque el grupo esté cerrado. Con
+  la barra ancha —escritorio o desplegada— sí manda el colapso.
+- Los badges no caben en el riel: se sustituyen por un punto.
+
 ## Convenciones
 - Español (México) en UI y textos.
 - Módulos nuevos: agrega la entrada en `src/lib/nav.ts` y crea
