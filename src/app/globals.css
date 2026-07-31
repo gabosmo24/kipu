@@ -227,6 +227,50 @@ button:not(:disabled):active {
   opacity: 1;
 }
 
+/* El destello que cruza la tarjeta al pasar el cursor: lo que termina de
+   venderla como metal es que el reflejo se mueva. En reposo no existe
+   (opacidad 0) y la animación no deja rastro —fill-mode por defecto—, así que
+   al terminar vuelve solo. La tarjeta recorta, de modo que entra y sale por
+   los cantos. */
+.tarjeta-plastico::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -35%;
+  width: 22%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(0) rotate(25deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.tarjeta-plastico:hover::after {
+  animation: kipu-destello 0.9s var(--ease-out);
+}
+
+@keyframes kipu-destello {
+  from {
+    opacity: 0;
+    transform: translateX(0) rotate(25deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(700%) rotate(25deg);
+  }
+}
+
 /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas.
    Es flex y no grid a propósito: con `grid` + `1fr` la columna se ensancha
    cuando caben menos, así que la tarjeta CRECÍA al achicar la pantalla, justo
@@ -253,8 +297,12 @@ button:not(:disabled):active {
   button:not(:disabled):active {
     transform: none;
   }
-  /* Sin el brinco, pero la sombra sí crece: el hover se sigue notando. */
+  /* Sin el brinco ni el destello que cruza, pero la sombra y los filos sí
+     crecen: el hover se sigue notando. */
   .tarjeta-plastico:hover {
     transform: none;
+  }
+  .tarjeta-plastico:hover::after {
+    animation: none;
   }
 }
