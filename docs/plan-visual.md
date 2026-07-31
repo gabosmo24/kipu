@@ -153,6 +153,18 @@ casilla se anuncia con nombre y estado en un objetivo de 32 px.
 
 ## Fase 3 · Componentes base
 
+**Estado: hecha** (2026-07-31), en `feat/visual-f3-componentes`, apilada sobre
+la Fase 2.
+
+Lo que quedó fuera, a propósito y con motivo:
+- **Los 132 paneles a `<Tarjeta>`**: convertir `<div>` en componente exige
+  emparejar cierres, y hacerlo con expresiones regulares es donde se rompen
+  cosas en silencio. Van en la Fase 4, que de todos modos toca pantalla por
+  pantalla.
+- **Cinco botones de contorno**: traen tamaños atados a su contexto (cuadrados
+  de ícono, uno que iguala la altura de un input). Forzarlos a la matriz los
+  rompería.
+
 La más grande, y la que sostiene a la Fase 1: sin ella los tokens vuelven a
 divergir en cuanto se agregue una pantalla.
 
@@ -182,6 +194,12 @@ Duplicación real que desaparece:
 ---
 
 ## Fase 4 · Pantallas: jerarquía y densidad
+
+Hereda de la Fase 3 los paneles a `<Tarjeta>` y los cinco botones de contorno
+que quedaron con tamaño propio. Y una decisión pendiente: **8 componentes
+esconden sus acciones hasta el hover y el resto las muestra siempre**. La
+recomendación es mostrarlas siempre —en pantalla táctil no hay hover, así que
+hoy esos botones son inalcanzables en el teléfono—, pero es decisión de diseño.
 
 - Las **10 pantallas** que reimplementan el encabezado a mano pasan a
   `PageHead`. Consecuencias hoy: márgenes distintos (`mb-5` vs `mb-6`), el
@@ -247,7 +265,7 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 | 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | pendiente |
 | 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | pendiente |
 | 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | pendiente |
-| 3 · Componentes base | — | pendiente | — |
+| 3 · Componentes base | `feat/visual-f3-componentes` | **hecha** | pendiente |
 | 4 · Pantallas | — | pendiente | — |
 | 5 · Movimiento | — | pendiente | — |
 | 6 · Identidad | — | opcional | — |
