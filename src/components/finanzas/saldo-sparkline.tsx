@@ -57,6 +57,19 @@ export default function SaldoSparkline({
   const ultimo = values.length - 1;
   const hayRunway = runwayIndex != null && runwayIndex < values.length;
 
+  // La marca va donde la línea toca el cero, no en el punto que ya viene
+  // abajo: entre un punto y el siguiente hay una semana, y ahí se veía corrida
+  // respecto al cruce. Se interpola sobre el mismo segmento que se dibuja.
+  const xRunway = (() => {
+    if (!hayRunway) return null;
+    const i = runwayIndex as number;
+    const previo = values[i - 1];
+    // Sin punto anterior, o si ya venía en negativo, no hay cruce que buscar.
+    if (i === 0 || previo == null || previo < 0 || !(values[i] < 0)) return x(i);
+    return x(i - 1) + (previo / (previo - values[i])) * dx;
+  })();
+  const pctDeX = (v: number) => (v / W) * 100;
+
   // Primer punto de cada mes: ahí va la divisoria y la etiqueta del mes.
   const cortesDeMes =
     fechas && fechas.length === values.length
@@ -147,11 +160,11 @@ export default function SaldoSparkline({
             vectorEffect="non-scaling-stroke"
           />
 
-          {hayRunway && (
+          {xRunway != null && (
             <line
-              x1={x(runwayIndex)}
+              x1={xRunway}
               y1={PAD}
-              x2={x(runwayIndex)}
+              x2={xRunway}
               y2={H - PAD}
               stroke="var(--danger)"
               strokeDasharray="3 3"
@@ -251,12 +264,13 @@ export default function SaldoSparkline({
             {mesDe(c.mes + "-01")}
           </span>
         ))}
-        {hayRunway && (
+        {xRunway != null && (
           <span
             className="absolute -translate-x-1/2 font-medium text-danger"
-            style={{ left: `${pctX(runwayIndex)}%`, top: "0.9rem" }}
+            // Mismo x que la línea: la etiqueta señala el cruce, no el punto.
+            style={{ left: `${pctDeX(xRunway)}%`, top: "0.9rem" }}
           >
-            ▲ {labels?.[runwayIndex] ?? "saldo negativo"}
+            ▲ {(runwayIndex != null ? labels?.[runwayIndex] : null) ?? "saldo negativo"}
           </span>
         )}
       </div>
