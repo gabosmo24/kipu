@@ -229,6 +229,29 @@ Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
   algo con valor (no solo tipos) desde `tareas.ts` en un componente de cliente
   arrastra `db.ts` → `next/headers` al bundle y **rompe el build**.
 
+### Tarjetas con pinta de plástico
+Lo que en la vida real es un plástico (débito y tarjeta de crédito) se pinta
+como tal: degradado de dos tonos, brillo diagonal, sombra y levantón en hover.
+El resto de cuentas (efectivo, inversión, crédito, bien) queda en la tarjeta
+neutra de siempre.
+- `components/finanzas/tarjeta-plastico.tsx` es la caja; la usan **Cuentas y
+  Tarjetas**, para no tener el degradado definido en dos lugares.
+- Estilos en `lib/finanzas/tarjeta-estilos.ts` (puro): cinco de fábrica —azul,
+  verde, plateado, dorado, acero— más personalizado de dos tonos, con el botón
+  de paleta en cada tarjeta (`estilo-tarjeta.tsx`).
+- **Solo tonos claros**: el contenido va en oscuro encima, así que un fondo
+  oscuro lo dejaría ilegible. Los tonos por debajo de 0.45 de luminancia se
+  **aclaran** en vez de rechazarse (`aclarar()`), avisando en el modal. La
+  validación se repite en la acción: el cliente no es la última palabra.
+- La sombra y el hover viven en `globals.css` (`.tarjeta-plastico`), **no** en
+  clases arbitrarias de Tailwind: con paréntesis y comas dentro de `rgba()` esas
+  clases no siempre se generan, y una sombra que no sale es difícil de notar.
+  Ahí mismo se respeta `prefers-reduced-motion`.
+- `color_a`/`color_b` en `financial_accounts`; NULL = el degradado por defecto
+  del tipo de cuenta, así que las cuentas viejas no necesitan nada.
+- `NuevaCuentaForm` acepta `kinds` para limitar los tipos: desde **Tarjetas**
+  solo débito y crédito; desde **Créditos**, solo crédito y préstamo.
+
 ### Pagar una tarjeta o un crédito
 `PagoGeneralForm` (botón **Registrar pago**) vive en Agenda de pagos, Tarjetas y
 Créditos, y también como atajo al pie del alta de ingreso. Antes había que

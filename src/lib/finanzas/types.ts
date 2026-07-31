@@ -34,6 +34,9 @@ export type FinancialAccount = {
   credit_type: string | null;
   /** Bienes: el crédito que financia este bien. */
   bien_credito_id: string | null;
+  /** Degradado de la tarjeta; null = el que toca por tipo de cuenta. */
+  color_a: string | null;
+  color_b: string | null;
   notes: string | null;
   mirror_holder: string | null;
 };

@@ -49,7 +49,12 @@ export default async function CreditosPage() {
     return (
       <div className="w-full">
         <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas.">
-          <NuevaCuentaForm frentes={frentes} kindInicial="credito" label="Nuevo crédito o préstamo" />
+          <NuevaCuentaForm
+            frentes={frentes}
+            kindInicial="credito"
+            label="Nuevo crédito o préstamo"
+            kinds={["credito", "prestamo"]}
+          />
         </PageHead>
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
           No tienes créditos ni préstamos. Agrega el primero con “Nuevo crédito o préstamo”.
@@ -64,7 +69,12 @@ export default async function CreditosPage() {
         <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
           <PagoGeneralForm destinos={destinosPago} origenes={origenesPago} />
         </BotonModal>
-        <NuevaCuentaForm frentes={frentes} kindInicial="credito" label="Nuevo crédito o préstamo" />
+        <NuevaCuentaForm
+            frentes={frentes}
+            kindInicial="credito"
+            label="Nuevo crédito o préstamo"
+            kinds={["credito", "prestamo"]}
+          />
       </PageHead>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">

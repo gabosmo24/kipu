@@ -9,18 +9,19 @@ import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import EditarCuentaForm from "./editar-cuenta-form";
+import EstiloTarjeta from "./estilo-tarjeta";
+import TarjetaPlastico from "./tarjeta-plastico";
 import type { Frente } from "./frente-select";
 
 export default function CuentaCard({
   account,
-  base = "MXN",
+  base,
   frentes = [],
   creditos = [],
 }: {
   account: FinancialAccount;
-  base?: string;
+  base: string;
   frentes?: Frente[];
-  /** Créditos, para ligar un bien al que lo financia. */
   creditos?: Array<{ id: string; name: string }>;
 }) {
   const [pending, startTransition] = useTransition();
@@ -33,43 +34,60 @@ export default function CuentaCard({
       ? Math.min(1, account.balance / account.credit_limit)
       : null;
 
-  return (
-    <div
-      className={`group relative rounded-xl border border-line bg-surface p-4 transition-[opacity,border-color] hover:border-accent ${
-        pending ? "opacity-50" : ""
-      }`}
-    >
+  // Lo que en la vida real es un plástico se pinta como un plástico. El resto
+  // (efectivo, inversión, créditos, bienes) se queda como tarjeta neutra.
+  const esPlastico = account.kind === "debit" || account.kind === "credit_card";
+
+  // Sobre el degradado el texto va siempre oscuro: los tonos son claros por
+  // regla, así que no depende del tema.
+  const cls = esPlastico
+    ? {
+        caja: "",
+        titulo: "text-slate-900",
+        sutil: "text-slate-600",
+        monto: isDebt ? "text-rose-700" : "text-slate-900",
+        pista: "bg-black/10",
+        icono: "text-slate-600 hover:text-slate-900",
+      }
+    : {
+        caja: "border border-line bg-surface hover:border-accent",
+        titulo: "",
+        sutil: "text-muted",
+        monto: isDebt ? "text-danger" : "text-text",
+        pista: "bg-surface-2",
+        icono: "text-muted hover:text-accent",
+      };
+
+  const cuerpo = (
+    <>
       {/* Toda la tarjeta lleva al detalle; los botones van por encima. */}
       <Link
         href={`/finanzas/cuenta/${account.id}`}
         aria-label={`Ver ${account.name}`}
         className="absolute inset-0 rounded-xl"
       />
+
       <div className="pointer-events-none relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-baseline gap-1.5">
-            <span className="truncate font-medium">{account.name}</span>
+            <span className={`truncate font-medium ${cls.titulo}`}>{account.name}</span>
             {account.account_mask && (
-              <span className="shrink-0 font-mono text-[11px] text-muted">
+              <span className={`shrink-0 font-mono text-[11px] ${cls.sutil}`}>
                 ····{account.account_mask}
               </span>
             )}
           </div>
-          <div className="mt-0.5 truncate text-xs text-muted">
+          <div className={`mt-0.5 truncate text-xs ${cls.sutil}`}>
             {[account.institution, ENTITY_LABEL[account.entity]].filter(Boolean).join(" · ")}
           </div>
         </div>
         <div className="text-right">
-          <div
-            className={`font-mono text-sm font-semibold ${
-              isDebt ? "text-danger" : "text-text"
-            }`}
-          >
+          <div className={`font-mono text-sm font-semibold ${cls.monto}`}>
             {isDebt ? "−" : ""}
             {money(Math.abs(account.balance), account.currency)}
           </div>
           {foranea && (
-            <div className="text-[11px] text-muted">
+            <div className={`text-[11px] ${cls.sutil}`}>
               ≈ {money(Math.abs(account.balance_base), base)} {base}
             </div>
           )}
@@ -78,7 +96,7 @@ export default function CuentaCard({
 
       {usoPct !== null && (
         <div className="pointer-events-none relative mt-3">
-          <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+          <div className={`mb-1 flex items-baseline justify-between gap-2 text-[11px] ${cls.sutil}`}>
             <span className="shrink-0">
               Uso de línea{" "}
               <span className="font-mono">{money(account.balance, account.currency)}</span> (
@@ -92,10 +110,20 @@ export default function CuentaCard({
               </span>
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+          <div className={`h-1.5 overflow-hidden rounded-full ${cls.pista}`}>
             <div
               className={`h-full rounded-full ${
-                usoPct > 0.8 ? "bg-danger" : usoPct > 0.5 ? "bg-warning" : "bg-accent"
+                esPlastico
+                  ? usoPct > 0.8
+                    ? "bg-rose-700"
+                    : usoPct > 0.5
+                      ? "bg-amber-600"
+                      : "bg-slate-700"
+                  : usoPct > 0.8
+                    ? "bg-danger"
+                    : usoPct > 0.5
+                      ? "bg-warning"
+                      : "bg-accent"
               }`}
               style={{ width: `${usoPct * 100}%` }}
             />
@@ -104,17 +132,27 @@ export default function CuentaCard({
       )}
 
       <div className="relative mt-3 flex items-center gap-2">
-        <span className="pointer-events-none flex-1 text-[11px] text-muted">
+        <span className={`pointer-events-none flex-1 text-[11px] ${cls.sutil}`}>
           {esBien(account.kind)
             ? "Valor capturado"
             : account.derived
               ? "Saldo derivado"
               : "Saldo capturado"}
         </span>
+        {esPlastico && (
+          <span className="relative opacity-0 transition-opacity group-hover:opacity-100">
+            <EstiloTarjeta
+              accountId={account.id}
+              kind={account.kind}
+              colorA={account.color_a}
+              colorB={account.color_b}
+            />
+          </span>
+        )}
         <button
           type="button"
           onClick={() => setEditar(true)}
-          className="text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+          className={`relative opacity-0 transition-opacity group-hover:opacity-100 ${cls.icono}`}
           aria-label="Editar cuenta"
         >
           <Pencil size={15} />
@@ -129,12 +167,15 @@ export default function CuentaCard({
               onConfirm: () => startTransition(() => archiveAccountAction(account.id)),
             })
           }
-          className="text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+          className={`relative opacity-0 transition-opacity group-hover:opacity-100 ${
+            esPlastico ? "text-slate-600 hover:text-rose-700" : "text-muted hover:text-danger"
+          }`}
           aria-label="Archivar cuenta"
         >
           <Archive size={15} />
         </button>
       </div>
+
       <Modal
         open={editar}
         onClose={() => setEditar(false)}
@@ -149,6 +190,24 @@ export default function CuentaCard({
           onDone={() => setEditar(false)}
         />
       </Modal>
+    </>
+  );
+
+  const apagado = pending ? "opacity-50" : "";
+  return esPlastico ? (
+    <TarjetaPlastico
+      kind={account.kind}
+      colorA={account.color_a}
+      colorB={account.color_b}
+      className={apagado}
+    >
+      {cuerpo}
+    </TarjetaPlastico>
+  ) : (
+    <div
+      className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja} ${apagado}`}
+    >
+      {cuerpo}
     </div>
   );
 }

@@ -21,6 +21,7 @@ export default function NuevaCuentaForm({
   creditos = [],
   kindInicial = "debit",
   label = "Nueva cuenta",
+  kinds,
 }: {
   frentes?: Frente[];
   /** Créditos existentes, para ligar un bien al que lo financia. */
@@ -29,8 +30,12 @@ export default function NuevaCuentaForm({
   kindInicial?: (typeof KINDS)[number];
   /** Texto del botón; el formulario es el mismo en todos lados. */
   label?: string;
+  /** Tipos que se pueden elegir aquí. Sin esto, todos: desde Tarjetas solo
+   *  tiene sentido dar de alta plásticos, y desde Créditos solo deudas. */
+  kinds?: Array<(typeof KINDS)[number]>;
 }) {
   const [open, setOpen] = useState(false);
+  const opciones = kinds && kinds.length > 0 ? kinds : KINDS;
   const [kind, setKind] = useState<(typeof KINDS)[number]>(kindInicial);
   // La divisa elegida se muestra en las etiquetas de los montos.
   const [moneda, setMoneda] = useState(MONEDAS[0].code);
@@ -70,7 +75,7 @@ export default function NuevaCuentaForm({
             onChange={(e) => setKind(e.target.value as (typeof KINDS)[number])}
             className={inputCls}
           >
-            {KINDS.map((k) => (
+            {opciones.map((k) => (
               <option key={k} value={k}>
                 {KIND_LABEL[k]}
               </option>

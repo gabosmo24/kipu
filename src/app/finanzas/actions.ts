@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ES_HEX_TARJETA, aclarar } from "@/lib/finanzas/tarjeta-estilos";
 import { query, withTx } from "@/lib/db";
 import {
   todayMx,
@@ -544,4 +545,25 @@ export async function updateAccountAction(
   revalidatePath("/finanzas/creditos");
   revalidatePath(`/finanzas/cuenta/${id}`);
   return { ok: true, errors: [] };
+}
+
+/**
+ * Guarda el degradado de una tarjeta. Los tonos oscuros se aclaran en vez de
+ * rechazarse: el contenido de la tarjeta va en oscuro encima y tiene que
+ * seguir leyéndose.
+ */
+export async function guardarEstiloTarjetaAction(
+  accountId: string,
+  a: string | null,
+  b: string | null
+) {
+  const validos = a && b && ES_HEX_TARJETA.test(a) && ES_HEX_TARJETA.test(b);
+  await query(`UPDATE financial_accounts SET color_a = $1, color_b = $2 WHERE id = $3`, [
+    validos ? aclarar(a) : null,
+    validos ? aclarar(b) : null,
+    accountId,
+  ]);
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/tarjetas");
+  revalidatePath(`/finanzas/cuenta/${accountId}`);
 }

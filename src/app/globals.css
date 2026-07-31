@@ -173,12 +173,33 @@ button:not(:disabled):active {
   transform: scale(0.97);
 }
 
+/* Tarjetas con pinta de plástico (débito y crédito). La sombra y el levantón
+   van aquí y no en clases arbitrarias de Tailwind: con paréntesis y comas
+   dentro (rgba) esas clases no siempre se generan, y una sombra que no sale es
+   difícil de notar. */
+.tarjeta-plastico {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  transition:
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s var(--ease-out);
+}
+
+.tarjeta-plastico:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-in,
   .stagger > * {
     animation: none;
   }
   button:not(:disabled):active {
+    transform: none;
+  }
+  /* Sin el brinco, pero la sombra sí crece: el hover se sigue notando. */
+  .tarjeta-plastico,
+  .tarjeta-plastico:hover {
     transform: none;
   }
 }
