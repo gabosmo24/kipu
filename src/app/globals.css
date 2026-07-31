@@ -7,72 +7,114 @@
    mapeadas abajo (bg-surface, text-muted, etc.).
 --------------------------------------------------------------------------- */
 
+/* Las dos paletas se escriben UNA vez y los tres bloques de abajo solo eligen
+   cuál está activa. Antes los 13 colores vivían copiados tres veces (claro,
+   media query oscura y `[data-theme]`), así que cambiar uno pedía tres ediciones
+   y bastaba olvidar una para que los temas se despegaran. */
 :root {
-  --bg: #f7f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f3f8;
-  --border: #e5e8ef;
-  --text: #0f1729;
-  --muted: #64708a;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(79, 70, 229, 0.1);
-  --success: #059669;
-  --danger: #e11d48;
-  --warning: #d97706;
+  --claro-bg: #f7f8fb;
+  --claro-surface: #ffffff;
+  --claro-surface-2: #f1f3f8;
+  --claro-border: #e5e8ef;
+  --claro-text: #0f1729;
+  /* Los cuatro tonos de abajo se oscurecieron para cumplir AA (4.5:1) sobre el
+     PEOR de los tres fondos claros, que es `surface-2`. Se eligió en cada caso
+     el tono más claro que ya pasa, para no cambiar el aspecto de más:
+       muted   #64708a → #5c6880   (4.48 → 5.05)
+       success #059669 → #047857   (3.39 → 4.94)
+       warning #d97706 → #b45309   (2.87 → 4.52)
+       danger  #e11d48 → #c81040   (4.23 → 5.25)
+     El tema oscuro ya estaba holgado (todos ≥6:1) y no se toca. */
+  --claro-muted: #5c6880;
+  --claro-accent: #4f46e5;
+  --claro-accent-hover: #4338ca;
+  --claro-accent-fg: #ffffff;
+  --claro-accent-soft: rgba(79, 70, 229, 0.1);
+  --claro-success: #047857;
+  --claro-danger: #c81040;
+  --claro-warning: #b45309;
+
+  --oscuro-bg: #0a0c12;
+  --oscuro-surface: #12151d;
+  --oscuro-surface-2: #1a1e28;
+  --oscuro-border: #262b37;
+  --oscuro-text: #eef1f7;
+  --oscuro-muted: #97a1b5;
+  --oscuro-accent: #818cf8;
+  --oscuro-accent-hover: #a5b4fc;
+  --oscuro-accent-fg: #12151d;
+  --oscuro-accent-soft: rgba(129, 140, 248, 0.15);
+  --oscuro-success: #34d399;
+  --oscuro-danger: #fb7185;
+  --oscuro-warning: #fbbf24;
+
+  --bg: var(--claro-bg);
+  --surface: var(--claro-surface);
+  --surface-2: var(--claro-surface-2);
+  --border: var(--claro-border);
+  --text: var(--claro-text);
+  --muted: var(--claro-muted);
+  --accent: var(--claro-accent);
+  --accent-hover: var(--claro-accent-hover);
+  --accent-fg: var(--claro-accent-fg);
+  --accent-soft: var(--claro-accent-soft);
+  --success: var(--claro-success);
+  --danger: var(--claro-danger);
+  --warning: var(--claro-warning);
+
   --radius: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a0c12;
-    --surface: #12151d;
-    --surface-2: #1a1e28;
-    --border: #262b37;
-    --text: #eef1f7;
-    --muted: #97a1b5;
-    --accent: #818cf8;
-    --accent-hover: #a5b4fc;
-    --accent-fg: #12151d;
-    --accent-soft: rgba(129, 140, 248, 0.15);
-    --success: #34d399;
-    --danger: #fb7185;
-    --warning: #fbbf24;
+    --bg: var(--oscuro-bg);
+    --surface: var(--oscuro-surface);
+    --surface-2: var(--oscuro-surface-2);
+    --border: var(--oscuro-border);
+    --text: var(--oscuro-text);
+    --muted: var(--oscuro-muted);
+    --accent: var(--oscuro-accent);
+    --accent-hover: var(--oscuro-accent-hover);
+    --accent-fg: var(--oscuro-accent-fg);
+    --accent-soft: var(--oscuro-accent-soft);
+    --success: var(--oscuro-success);
+    --danger: var(--oscuro-danger);
+    --warning: var(--oscuro-warning);
   }
 }
 
 /* Override manual por atributo (por si luego agregamos toggle de tema) */
 [data-theme="dark"] {
-  --bg: #0a0c12;
-  --surface: #12151d;
-  --surface-2: #1a1e28;
-  --border: #262b37;
-  --text: #eef1f7;
-  --muted: #97a1b5;
-  --accent: #818cf8;
-  --accent-hover: #a5b4fc;
-  --accent-fg: #12151d;
-  --accent-soft: rgba(129, 140, 248, 0.15);
-  --success: #34d399;
-  --danger: #fb7185;
-  --warning: #fbbf24;
+  --bg: var(--oscuro-bg);
+  --surface: var(--oscuro-surface);
+  --surface-2: var(--oscuro-surface-2);
+  --border: var(--oscuro-border);
+  --text: var(--oscuro-text);
+  --muted: var(--oscuro-muted);
+  --accent: var(--oscuro-accent);
+  --accent-hover: var(--oscuro-accent-hover);
+  --accent-fg: var(--oscuro-accent-fg);
+  --accent-soft: var(--oscuro-accent-soft);
+  --success: var(--oscuro-success);
+  --danger: var(--oscuro-danger);
+  --warning: var(--oscuro-warning);
 }
 
 [data-theme="light"] {
-  --bg: #f7f8fb;
-  --surface: #ffffff;
-  --surface-2: #f1f3f8;
-  --border: #e5e8ef;
-  --text: #0f1729;
-  --muted: #64708a;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(79, 70, 229, 0.1);
-  --success: #059669;
-  --danger: #e11d48;
-  --warning: #d97706;
+  --bg: var(--claro-bg);
+  --surface: var(--claro-surface);
+  --surface-2: var(--claro-surface-2);
+  --border: var(--claro-border);
+  --text: var(--claro-text);
+  --muted: var(--claro-muted);
+  --accent: var(--claro-accent);
+  --accent-hover: var(--claro-accent-hover);
+  --accent-fg: var(--claro-accent-fg);
+  --accent-soft: var(--claro-accent-soft);
+  --success: var(--claro-success);
+  --danger: var(--claro-danger);
+  --warning: var(--claro-warning);
 }
 
 @theme inline {
@@ -91,7 +133,45 @@
   --color-warning: var(--warning);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+
+  /* ESCALA TIPOGRÁFICA — 6 escalones y ninguno más.
+     Antes convivían 9 tamaños con 142 valores arbitrarios (`text-[10px]`,
+     `text-[11px]`, `text-[13px]`): cinco escalones en 4 px, imposibles de
+     distinguir a la vista pero imposibles de mantener.
+       24 (2xl) título de pantalla
+       18 (lg)  cifra de resumen
+       16 (base) subtítulo
+       14 (sm)  cuerpo
+       12 (xs)  apoyo
+       11 (micro) metadato
+     `micro` existe como escalón propio y no se subió a 12 porque 114 textos
+     viven dentro de cajas de alto fijo —las tarjetas de plástico entre ellas—
+     y crecerlos las desbordaría. Los que sí desaparecen son 10 px (ilegible) y
+     13 px (2 usos sueltos). */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+
+  /* RADIOS — cuatro, con una regla clara cada uno, en vez de los ocho que
+     convivían. `panel` y `app` valían 12 y 10 px para la MISMA tarjeta, y
+     llegaban a chocar dentro del mismo archivo. */
+  --radius-chip: 6px;
   --radius-app: var(--radius);
+  --radius-panel: 12px;
+  --radius-modal: 16px;
+
+  /* ELEVACIÓN — tres niveles. Antes había 27 sombras sin criterio: dos menús
+     idénticos con `shadow-lg` y `shadow-sm`, y tres cajas flotantes con tres
+     elevaciones distintas. La regla es la distancia al fondo, no el tamaño. */
+  --shadow-reposo: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-flotante: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.18);
+
+  /* MOVIMIENTO — la curva propia pasa a ser la de fábrica de Tailwind. Estaba
+     definida y documentada, pero solo la usaban 2 de 168 transiciones: las
+     otras 166 iban con la curva por defecto. Con esto se aplican todas sin
+     tocar una sola clase. */
+  --default-transition-timing-function: var(--ease-out);
+  --default-transition-duration: 160ms;
 }
 
 /* El hueco de la barra de scroll se reserva siempre: así el contenido no se
@@ -148,12 +228,11 @@ button:disabled {
 }
 
 /* ---------------------------------------------------------------------------
-   Movimiento — pulido premium. Curva de ease fuerte, entradas con stagger y
-   feedback de press. Solo transform/opacity. Respeta prefers-reduced-motion.
+   Movimiento — pulido premium. Entradas con stagger y feedback de press. Solo
+   transform/opacity. Respeta prefers-reduced-motion. La curva `--ease-out` se
+   declara arriba, junto a los tokens, porque `@theme` la usa como curva por
+   defecto de todas las transiciones.
 --------------------------------------------------------------------------- */
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
 
 @keyframes kipu-in {
   from {
