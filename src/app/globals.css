@@ -143,14 +143,19 @@ button:disabled {
   }
 }
 
-/* Entrada simple de una sección/tarjeta. */
+/* Entrada simple de una sección/tarjeta.
+   `backwards` y no `both` a propósito: con `both` la animación sigue "puesta"
+   al terminar, y una animación gana a cualquier regla normal —incluido
+   `:hover`—, así que el elemento se queda clavado en `translateY(0)` y ya no
+   se levanta al pasar el cursor. Con `backwards` solo manda antes de arrancar
+   (lo que hace falta para el retraso) y suelta el control al acabar. */
 .anim-in {
-  animation: kipu-in 0.42s var(--ease-out) both;
+  animation: kipu-in 0.42s var(--ease-out) backwards;
 }
 
 /* Entrada escalonada de los hijos directos de un contenedor. */
 .stagger > * {
-  animation: kipu-in 0.42s var(--ease-out) both;
+  animation: kipu-in 0.42s var(--ease-out) backwards;
 }
 .stagger > *:nth-child(1) { animation-delay: 0ms; }
 .stagger > *:nth-child(2) { animation-delay: 40ms; }
@@ -219,18 +224,7 @@ button:not(:disabled):active {
     transform: none;
   }
   /* Sin el brinco, pero la sombra sí crece: el hover se sigue notando. */
-  .tarjeta-plastico,
-  /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas.
-   Es flex y no grid a propósito: con `grid` + `1fr` la columna se ensancha
-   cuando caben menos, así que la tarjeta CRECÍA al achicar la pantalla, justo
-   al revés de lo que uno espera. Aquí el ancho lo fija la tarjeta. */
-.rejilla-tarjetas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.tarjeta-plastico:hover {
+  .tarjeta-plastico:hover {
     transform: none;
   }
 }
