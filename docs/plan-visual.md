@@ -1,0 +1,228 @@
+# Plan de mejora visual de Kipu
+
+Auditoría del 2026-07-31 y plan de trabajo por fases. Este archivo **sí se
+versiona** (a diferencia de `bitacora.md`): es el contrato de lo que se va a
+hacer, en qué orden y cómo deshacerlo.
+
+Punto de retorno: etiqueta **`visual-base`** en `main`, creada antes de tocar
+nada. `git diff visual-base` muestra siempre todo lo que ha cambiado desde
+entonces; `git checkout visual-base` devuelve el proyecto a como se veía hoy.
+
+---
+
+## Diagnóstico
+
+El sistema de diseño existe, pero casi nadie lo usa. No falta criterio: el
+criterio está escrito en `globals.css` y las 25 pantallas fueron creciendo por
+su cuenta.
+
+| Lo declarado | La realidad |
+|---|---|
+| 1 radio (`--radius-app: 10px`) | **8 radios** distintos conviviendo |
+| 1 curva `--ease-out` | usada en **2 de 168** transiciones |
+| 1 botón de sistema (`BotonModal`) | **29 botones primarios** a mano, 2 px más anchos |
+| 1 campo de formulario | **34 archivos** declaran su propio `inputCls` |
+
+Dos hallazgos que son defectos, no inconsistencias:
+
+1. **No existe un solo `:focus-visible`** en el proyecto. 42 `outline-none`
+   reemplazados por un borde de 1 px, que no cumple WCAG 2.4.11.
+2. **13 acciones de borrar/editar solo aparecen con `hover`**, sin
+   `focus-within`: con teclado reciben foco pero siguen invisibles.
+
+Auditorías completas de origen: sistema visual (tokens, tipografía, espaciado),
+componentes (duplicación), pantallas (jerarquía y densidad) y accesibilidad.
+Los conteos de abajo salen de ahí.
+
+---
+
+## Reglas de trabajo
+
+- **Una rama por fase.** Se mezcla a `main` solo con tu visto bueno; si no te
+  gusta, se abandona la rama y `main` no se entera.
+- **Un commit por cambio con sentido propio**, para revertir una pieza suelta
+  sin tirar la fase completa.
+- **Fases 1 y 3 van con pantalla piloto**: se aplican primero a una sola
+  pantalla, la revisas, y solo entonces se propaga. Son las dos que tocan todo
+  a la vez y las más caras de deshacer a medias.
+- Cada fase se verifica con typecheck, lint y build (`NEXT_DIST_DIR=.next-build
+  npm run build`, para no tumbar el `next dev` abierto).
+
+## Lo que NO se toca
+
+- **Las tarjetas de plástico**: son la firma visual de la app y ya están
+  afinadas (proporción CR80, cristal, metal opcional).
+- **La matriz de Flujo** (`flujo-matriz.tsx`): es la única tabla bien resuelta
+  —scroll horizontal, columna fija, aviso de deslizar— y sirve de modelo.
+- **Los estados de carga**: 31 de 35 componentes ya son consistentes (verbo +
+  `…` + `disabled`). Es lo más sólido de la app.
+
+---
+
+## Fase 0 · Red de seguridad
+
+**Estado: en curso.** Riesgo nulo, no toca código de la app.
+
+- Etiqueta `visual-base` en `main`.
+- Este documento.
+- Capturas de referencia de las 25 pantallas en tema claro y oscuro, guardadas
+  en `docs/capturas/base/` (ignoradas por git, viven en local). Sin un "antes"
+  en imágenes no hay forma de juzgar si un cambio mejoró o empeoró.
+
+---
+
+## Fase 1 · Cimientos
+
+Tokens que hoy no existen. Es la fase que más rinde y la que más se ve.
+
+- **Escala tipográfica**: de 9 tamaños con **142 arbitrarios** (`text-[10px]`
+  ×26, `text-[11px]` ×114, `text-[13px]` ×2) a **6 escalones** con nombre.
+- **Radios**: de 8 a 3 (control, panel, píldora). Hoy `rounded-xl` (49 usos) y
+  `rounded-app` (79) se usan para la misma tarjeta, y chocan dentro del mismo
+  archivo (`cuenta/[id]/page.tsx`, `proyectos/page.tsx`, `tareas-kanban.tsx`).
+- **Sombras**: 3 elevaciones tokenizadas (reposo, flotante, modal). Hoy hay 27
+  sombras sin criterio: dos popovers idénticos con `shadow-lg` y `shadow-sm`,
+  tres cajas flotantes con tres elevaciones distintas.
+- **Duraciones y curva**: aplicar `--ease-out` de verdad y tokenizar duraciones.
+- **Espaciado**: una sola regla de padding de panel (hoy `p-3/p-4/p-5` mezclados
+  dentro del mismo dashboard) y de separación de secciones (9 valores distintos).
+
+**Arreglos de contraste que fallan AA en tema claro** (el oscuro está holgado):
+
+| Token | Ratio actual | Dónde duele |
+|---|---|---|
+| `--success #059669` | **3.77:1** | cifras de entradas en Flujo y Cuentas |
+| `--warning #d97706` | **3.19:1** | avisos |
+| `--danger #e11d48` sobre `surface-2` | **4.23:1** | montos negativos |
+| `bg-accent-soft/40` | ~4 % de alfa | **la alerta no leída**, el estado más importante de esa pantalla |
+| `text-muted/50` | **1.99:1** | el cero de la matriz de flujo |
+
+**Limpieza**: los bloques `[data-theme]` de `globals.css` (31 líneas) no los
+activa nadie —los 13 colores están escritos 3 veces— y `--color-bg` no se usa
+como utilidad ni una vez.
+
+**Riesgo: alto en apariencia**, bajo en funcionamiento. Piloto en
+`/finanzas/tarjetas`.
+
+---
+
+## Fase 2 · Foco y teclado
+
+Riesgo bajo: solo suma, no cambia lo que ve quien usa mouse.
+
+- Sistema de `:focus-visible` con anillo de 2 px y offset, en un solo lugar.
+- `group-focus-within` en las 13 acciones que hoy solo aparecen con hover.
+- Modales: `role="dialog"`, `aria-modal`, `aria-labelledby`, trampa de foco y
+  devolución del foco al cerrar. Hoy se puede tabular al fondo.
+- Checkbox de Pendientes (`tarea-item.tsx:35`): hoy es un `<button>` sin nombre
+  ni estado; un lector de pantalla anuncia "botón" a secas. Es el control
+  principal del módulo.
+- Objetivos táctiles: 24 controles por debajo de 32 px, la mayoría en filas de
+  lista y tarjetas.
+- `aria-live` en los mensajes de error de formulario (hoy son mudos) y
+  `aria-invalid`/`aria-describedby` para atar el error a su campo.
+- Falta un `h1` en `cuenta/[id]` y no hay skip-link (la barra lateral son ~20
+  enlaces que hay que tabular en cada página).
+
+---
+
+## Fase 3 · Componentes base
+
+La más grande, y la que sostiene a la Fase 1: sin ella los tokens vuelven a
+divergir en cuanto se agregue una pantalla.
+
+Nuevos: `<Campo>`, `<Boton>`, `<Tarjeta>`, `<EstadoVacio>`, `<MensajeError>`,
+`<PieFormulario>`.
+
+| Absorbe | Cuánto |
+|---|---|
+| `inputCls` + `labelCls` | 34 + 24 declaraciones, **325 usos** |
+| Botones inline | 47 cadenas (6 variantes del primario, 12 del outline, 5 de ícono) |
+| Paneles | 132 ocurrencias en 13 combinaciones |
+| Estados vacíos | 31, con 3 paddings distintos |
+| Mensajes de error | 27 puntos, 5 marcados, 2 contratos de estado incompatibles |
+| Pie de formulario | 16 + 17 botones "Cancelar" distintos |
+
+Duplicación real que desaparece:
+
+- Las 3 listas de archivados comparten ~70 % del código: **264 líneas → ~90**.
+- `categoria-select` y `frente-select` son la misma máquina de estados escrita
+  dos veces (347 líneas).
+- `pago-button` y `pago-general-form`: el mismo formulario se ve distinto según
+  por dónde entres (`text-[11px]` vs `text-xs` en las etiquetas).
+- `module-placeholder.tsx` es código muerto: cero importaciones.
+
+**Piloto**: un formulario y una pantalla antes de propagar.
+
+---
+
+## Fase 4 · Pantallas: jerarquía y densidad
+
+- Las **10 pantallas** que reimplementan el encabezado a mano pasan a
+  `PageHead`. Consecuencias hoy: márgenes distintos (`mb-5` vs `mb-6`), el
+  dashboard es el único `h1` sin ícono, `/pendientes` el único sin `anim-in`, y
+  en `/agenda` el botón no baja de línea en móvil por falta de `flex-wrap`.
+- **`/finanzas`**: 8 KPIs compitiendo por atención antes de la primera cuenta,
+  todos con la misma jerarquía, y "Disponible", "Patrimonio neto" y "Activos"
+  son parcialmente el mismo dato. Se define un dato principal.
+- **Dashboard**: 8 bloques antes del contenido y seis enlaces "Ver →" del mismo
+  tono compitiendo entre sí.
+- **`cuenta/[id]` (crédito)**: 11-12 elementos antes de la lista de pagos, todos
+  en `text-[11px]/text-sm` sin jerarquía que distinga el saldo del detalle.
+- **Presupuesto**: su comparativa es una tabla hecha con `<div>`s, sin
+  `overflow-x` ni columna fija — en angosto comprime la categoría en vez de
+  desplazarse. Se resuelve como ya lo hace Flujo.
+- **Estados vacíos**: unificar tono (hoy hay emoji en 3 sitios y neutro en el
+  resto para el mismo tipo de mensaje) y arreglar que en dos pantallas el vacío
+  **duplica el `PageHead`** y en `saldos` lo **borra**, dejando la pantalla sin
+  título.
+- Dos lenguajes de filtro conviviendo: píldoras en un grupo (`analisis`,
+  `presupuesto`, `pendientes`, `flujo`) y chips redondos en otro (`alertas`,
+  `pendientes`). Se elige uno.
+- `creditos` no tiene sección de archivados: **un crédito archivado desaparece
+  de su propia pantalla**. Y su botón "Registrar pago" no tiene guarda: se abre
+  con la lista de destinos vacía.
+
+---
+
+## Fase 5 · Movimiento y detalle
+
+Según la guía de diseño de interacción (Emil Kowalski):
+
+- Aplicar la curva fuerte a las 168 transiciones que hoy usan la de fábrica.
+- Duraciones por tipo: 100-160 ms para press, 150-250 ms para menús, 200-300 ms
+  para modales. Nada por encima de 300 ms en UI.
+- Quitar los **10 `active:scale-[0.98]`** que pisan la regla global de 0.99 —
+  uno de ellos está en el propio componente compartido, así que casi todos los
+  botones de modal se hunden distinto al resto de la app.
+- `transform-origin` en popovers (que escalen desde su disparador, no desde el
+  centro); los modales se quedan centrados.
+- Completar `prefers-reduced-motion`: hoy no cubre el `animate-spin` del push
+  —única animación continua— ni 10 `transition-transform`.
+- Nada de animación en acciones que se repiten muchas veces al día.
+
+---
+
+## Fase 6 · Identidad *(opcional)*
+
+La única fase donde el desacuerdo sería de gusto y no de criterio, por eso va al
+final y es opcional.
+
+Hoy Kipu se ve como cualquier tablero índigo. La respuesta ya está dentro de la
+app: **las tarjetas de plástico** son lo único que no se parece a nada más. La
+propuesta sería extender ese lenguaje —materialidad, luz, la cifra en monoespacio
+como protagonista— al resto, en vez de inventar una dirección nueva.
+
+---
+
+## Bitácora de avance
+
+| Fase | Rama | Estado | Mezclada |
+|---|---|---|---|
+| 0 · Red de seguridad | `feat/cambios-visuales` | en curso | — |
+| 1 · Cimientos | — | pendiente | — |
+| 2 · Foco y teclado | — | pendiente | — |
+| 3 · Componentes base | — | pendiente | — |
+| 4 · Pantallas | — | pendiente | — |
+| 5 · Movimiento | — | pendiente | — |
+| 6 · Identidad | — | opcional | — |
