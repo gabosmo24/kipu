@@ -59,30 +59,24 @@ function Plastico({
             <div className="truncate text-xs text-slate-600">{a.institution ?? ""}</div>
           </div>
         </div>
-        <div className="shrink-0 text-right">
-          <div
-            className={`font-mono text-sm font-semibold ${
-              esCredito ? "text-rose-700" : "text-slate-900"
-            }`}
-          >
-            {esCredito ? "−" : ""}
-            {money(a.balance, a.currency)}
-          </div>
-          {a.currency !== base && (
-            <div className="text-[11px] text-slate-600">≈ {money(a.balance_base, base)}</div>
-          )}
-        </div>
+        <span className="relative shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
+          <EstiloTarjeta accountId={a.id} kind={a.kind} colorA={a.color_a} colorB={a.color_b} />
+        </span>
+      </div>
+
+      {/* El número, como en la tarjeta física. */}
+      <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.2em] text-slate-700">
+        ···· ···· ···· {a.account_mask ?? "····"}
       </div>
 
       {uso !== null && (
-        <div className="pointer-events-none relative mt-3">
+        <div className="pointer-events-none relative mt-auto">
+          {/* Versión corta: el ancho de la tarjeta es fijo y el saldo ya va
+              abajo, así que el detalle largo solo se cortaría. */}
           <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-slate-600">
-            <span className="shrink-0">
-              Uso de línea <span className="font-mono">{money(a.balance, a.currency)}</span> (
-              {Math.round(uso * 100)}%)
-            </span>
+            <span className="shrink-0">Uso {Math.round(uso * 100)}%</span>
             <span className="truncate">
-              Disponible:{" "}
+              Disponible{" "}
               <span className="font-mono">
                 {money((a.credit_limit ?? 0) - a.balance, a.currency)} de{" "}
                 {money(a.credit_limit ?? 0, a.currency)}
@@ -100,22 +94,34 @@ function Plastico({
         </div>
       )}
 
-      <div className="relative mt-3 flex items-end justify-between gap-2">
-        <div className="pointer-events-none flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
-          {a.cut_day && <span>Corte día {a.cut_day}</span>}
-          {a.due_day && <span>Pago día {a.due_day}</span>}
-          {a.next_due_date && (
-            <span>
-              Próximo: {a.next_due_date}
-              {a.next_due_amount ? ` · ${money(a.next_due_amount, a.currency)}` : ""}
-            </span>
-          )}
-          {(msi ?? 0) > 0 && <span className="font-medium text-slate-800">{msi} MSI activos</span>}
-          {!esCredito && <span>{a.derived ? "Saldo derivado" : "Saldo capturado"}</span>}
+      <div
+        className={`pointer-events-none relative flex items-end justify-between gap-2 ${
+          uso === null ? "mt-auto" : "mt-2"
+        }`}
+      >
+        <div className="min-w-0 truncate text-[11px] text-slate-600">
+          {[
+            a.cut_day ? `Corte ${a.cut_day}` : null,
+            a.due_day ? `Pago ${a.due_day}` : null,
+            (msi ?? 0) > 0 ? `${msi} MSI` : null,
+            !esCredito ? (a.derived ? "Saldo derivado" : "Saldo capturado") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
-        <span className="relative shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
-          <EstiloTarjeta accountId={a.id} kind={a.kind} colorA={a.color_a} colorB={a.color_b} />
-        </span>
+        <div className="shrink-0 text-right">
+          <div
+            className={`font-mono text-sm font-semibold ${
+              esCredito ? "text-rose-700" : "text-slate-900"
+            }`}
+          >
+            {esCredito ? "−" : ""}
+            {money(a.balance, a.currency)}
+          </div>
+          {a.currency !== base && (
+            <div className="text-[11px] text-slate-600">≈ {money(a.balance_base, base)}</div>
+          )}
+        </div>
       </div>
     </TarjetaPlastico>
   );
@@ -205,7 +211,7 @@ export default async function TarjetasPage() {
           {tarjetas.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Tarjetas de crédito</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {tarjetas.map((a) => (
                   <Plastico key={a.id} a={a} base={base} msi={msiPorCuenta.get(a.id)} />
                 ))}
@@ -216,7 +222,7 @@ export default async function TarjetasPage() {
           {debitos.length > 0 && (
             <section>
               <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {debitos.map((a) => (
                   <Plastico key={a.id} a={a} base={base} />
                 ))}

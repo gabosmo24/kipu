@@ -67,11 +67,13 @@ export default function CuentaCard({
         className="absolute inset-0 rounded-xl"
       />
 
+      {/* Arriba: quién es la cuenta. En el plástico el saldo baja al pie, como
+          en una tarjeta real; en las neutras se queda a la derecha. */}
       <div className="pointer-events-none relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-baseline gap-1.5">
             <span className={`truncate font-medium ${cls.titulo}`}>{account.name}</span>
-            {account.account_mask && (
+            {account.account_mask && !esPlastico && (
               <span className={`shrink-0 font-mono text-[11px] ${cls.sutil}`}>
                 ····{account.account_mask}
               </span>
@@ -81,34 +83,60 @@ export default function CuentaCard({
             {[account.institution, ENTITY_LABEL[account.entity]].filter(Boolean).join(" · ")}
           </div>
         </div>
-        <div className="text-right">
-          <div className={`font-mono text-sm font-semibold ${cls.monto}`}>
-            {isDebt ? "−" : ""}
-            {money(Math.abs(account.balance), account.currency)}
-          </div>
-          {foranea && (
-            <div className={`text-[11px] ${cls.sutil}`}>
-              ≈ {money(Math.abs(account.balance_base), base)} {base}
+        {!esPlastico && (
+          <div className="text-right">
+            <div className={`font-mono text-sm font-semibold ${cls.monto}`}>
+              {isDebt ? "−" : ""}
+              {money(Math.abs(account.balance), account.currency)}
             </div>
-          )}
-        </div>
+            {foranea && (
+              <div className={`text-[11px] ${cls.sutil}`}>
+                ≈ {money(Math.abs(account.balance_base), base)} {base}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
+      {/* Centro del plástico: el número, como en la tarjeta física. El
+          `mt-auto` de lo que sigue empuja todo lo demás al pie. */}
+      {esPlastico && (
+        <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.2em] text-slate-700">
+          ···· ···· ···· {account.account_mask ?? "····"}
+        </div>
+      )}
+
       {usoPct !== null && (
-        <div className="pointer-events-none relative mt-3">
+        <div className={`pointer-events-none relative ${esPlastico ? "mt-auto" : "mt-3"}`}>
+          {/* En el plástico el ancho es fijo, así que va la versión corta: el
+              saldo ya se ve abajo y el detalle largo se cortaría. */}
           <div className={`mb-1 flex items-baseline justify-between gap-2 text-[11px] ${cls.sutil}`}>
-            <span className="shrink-0">
-              Uso de línea{" "}
-              <span className="font-mono">{money(account.balance, account.currency)}</span> (
-              {Math.round(usoPct * 100)}%)
-            </span>
-            <span className="truncate">
-              Disponible:{" "}
-              <span className="font-mono">
-                {money((account.credit_limit ?? 0) - account.balance, account.currency)} de{" "}
-                {money(account.credit_limit ?? 0, account.currency)}
-              </span>
-            </span>
+            {esPlastico ? (
+              <>
+                <span className="shrink-0">Uso {Math.round(usoPct * 100)}%</span>
+                <span className="truncate">
+                  Disponible{" "}
+                  <span className="font-mono">
+                    {money((account.credit_limit ?? 0) - account.balance, account.currency)}
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="shrink-0">
+                  Uso de línea{" "}
+                  <span className="font-mono">{money(account.balance, account.currency)}</span> (
+                  {Math.round(usoPct * 100)}%)
+                </span>
+                <span className="truncate">
+                  Disponible:{" "}
+                  <span className="font-mono">
+                    {money((account.credit_limit ?? 0) - account.balance, account.currency)} de{" "}
+                    {money(account.credit_limit ?? 0, account.currency)}
+                  </span>
+                </span>
+              </>
+            )}
           </div>
           <div className={`h-1.5 overflow-hidden rounded-full ${cls.pista}`}>
             <div
@@ -131,14 +159,24 @@ export default function CuentaCard({
         </div>
       )}
 
-      <div className="relative mt-3 flex items-center gap-2">
-        <span className={`pointer-events-none flex-1 text-[11px] ${cls.sutil}`}>
+      <div
+        className={`relative flex items-center gap-2 ${
+          esPlastico && usoPct === null ? "mt-auto" : "mt-3"
+        }`}
+      >
+        <span className={`pointer-events-none flex-1 truncate text-[11px] ${cls.sutil}`}>
           {esBien(account.kind)
             ? "Valor capturado"
             : account.derived
               ? "Saldo derivado"
               : "Saldo capturado"}
         </span>
+        {esPlastico && (
+          <span className={`pointer-events-none shrink-0 font-mono text-sm font-semibold ${cls.monto}`}>
+            {isDebt ? "−" : ""}
+            {money(Math.abs(account.balance), account.currency)}
+          </span>
+        )}
         {esPlastico && (
           <span className="relative opacity-0 transition-opacity group-hover:opacity-100">
             <EstiloTarjeta

@@ -236,6 +236,11 @@ El resto de cuentas (efectivo, inversión, crédito, bien) queda en la tarjeta
 neutra de siempre.
 - `components/finanzas/tarjeta-plastico.tsx` es la caja; la usan **Cuentas y
   Tarjetas**, para no tener el degradado definido en dos lugares.
+- Proporción **ISO/IEC 7810 ID-1 (CR80)**, 85.60 × 53.98 mm, en `globals.css`.
+  Como el alto queda fijo, el contenido va en tres franjas —encabezado, número
+  al centro y pie con saldo— y las líneas largas van en versión corta: lo que no
+  quepa se corta sin avisar. Caben **3 por fila** (2 en pantalla mediana, 1 en
+  móvil).
 - Estilos en `lib/finanzas/tarjeta-estilos.ts` (puro): cinco de fábrica —azul,
   verde, plateado, dorado, acero— más personalizado de dos tonos, con el botón
   de paleta en cada tarjeta (`estilo-tarjeta.tsx`).

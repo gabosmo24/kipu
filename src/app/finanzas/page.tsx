@@ -82,6 +82,9 @@ function Kpi({
   );
 }
 
+/** Los que se pintan como plástico caben de a tres; el resto, de a dos. */
+const esPlasticoKind = (k: string) => k === "debit" || k === "credit_card";
+
 export default async function FinanzasPage() {
   const [accounts, kpis, base, agenda, archivadas, frentes, cmp] = await Promise.all([
     getFinancialAccounts(),
@@ -294,7 +297,9 @@ export default async function FinanzasPage() {
               total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
               tono={esDeuda(g.kind) ? "negativo" : "positivo"}
             >
-              <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2">
+              <div className={`grid grid-cols-1 gap-3 stagger sm:grid-cols-2 ${
+                esPlasticoKind(g.kind) ? "xl:grid-cols-3" : ""
+              }`}>
                 {g.items.map((a) => (
                   <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
                 ))}
@@ -322,7 +327,9 @@ export default async function FinanzasPage() {
                   tono={esDeuda(g.kind) ? "negativo" : "positivo"}
                   sangria={false}
                 >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+                    esPlasticoKind(g.kind) ? "xl:grid-cols-3" : ""
+                  }`}>
                     {g.items.map((a) => (
                       <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
                     ))}
