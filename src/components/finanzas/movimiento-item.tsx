@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2 } from "luc
 import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useCategorias, useCategoriaMap } from "./categorias-context";
+import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import {
   deleteMovimientoAction,
   createMovimientoAction,
@@ -37,6 +38,7 @@ export default function MovimientoItem({
   const propias = accounts.filter((a) => esActivo(a.kind));
   const catMap = useCategoriaMap();
   const catalogo = useCategorias();
+  const proyectos = useProyectosAgenda();
   const cat = mov.category ? catMap.get(mov.category) : null;
   const puedeEditar = accounts.length >= 0; // edición disponible siempre
 
@@ -180,6 +182,20 @@ export default function MovimientoItem({
                 </option>
               ))}
             </select>
+            {proyectos.length > 0 && (
+              <select
+                name="proyecto_id"
+                defaultValue={mov.proyecto_id ?? ""}
+                className={`${inputCls} col-span-2`}
+              >
+                <option value="">Sin proyecto</option>
+                {proyectos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           {error && <p className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
@@ -215,7 +231,14 @@ export default function MovimientoItem({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{mov.name}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-sm font-medium">{mov.name}</span>
+          {mov.proyecto_nombre && (
+            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+              {mov.proyecto_nombre}
+            </span>
+          )}
+        </div>
         <div className="truncate text-xs text-muted">
           {mov.event_date}
           {cat ? ` · ${cat.label}` : ""}

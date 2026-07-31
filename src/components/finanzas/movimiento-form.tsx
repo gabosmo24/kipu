@@ -10,6 +10,7 @@ import {
 } from "@/app/finanzas/actions";
 import { mxn, todayMx, esBien, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
+import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
@@ -27,6 +28,7 @@ export default function MovimientoForm({
   deudores = [],
   tipoFijo,
   accountId,
+  proyectoId,
   onDone,
 }: {
   accounts: FinancialAccount[];
@@ -39,8 +41,11 @@ export default function MovimientoForm({
   tipoFijo?: "outflow" | "inflow";
   /** Cuenta preseleccionada (al capturar desde el detalle de una cuenta). */
   accountId?: string;
+  /** Proyecto preseleccionado (al capturar desde la tarjeta del proyecto). */
+  proyectoId?: string;
   onDone?: () => void;
 }) {
+  const proyectos = useProyectosAgenda();
   const [tipo, setTipo] = useState<"outflow" | "inflow">(tipoFijo ?? "outflow");
   const [categoria, setCategoria] = useState("");
   const [monto, setMonto] = useState("");
@@ -181,6 +186,22 @@ export default function MovimientoForm({
               </option>
             ))}
           </select>
+          </div>
+        )}
+
+        {/* A qué proyecto pertenece. Opcional: la mayoría del dinero no es de
+            ningún proyecto en particular. */}
+        {proyectos.length > 0 && !esCobro && (
+          <div className="col-span-2">
+            <label className={labelCls}>Proyecto (opcional)</label>
+            <select name="proyecto_id" defaultValue={proyectoId ?? ""} className={inputCls}>
+              <option value="">Sin proyecto</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 

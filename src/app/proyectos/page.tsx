@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { FolderKanban, ArrowRight, CalendarClock } from "lucide-react";
-import { getProyectos, getTareas } from "@/lib/tareas";
+import { FolderKanban, ArrowRight, CalendarClock, Wallet } from "lucide-react";
+import { getProyectos, getTareas, getFinanzasPorProyecto } from "@/lib/tareas";
 import { getProximosEventos } from "@/lib/agenda";
-import { todayMx } from "@/lib/finanzas/dominio";
+import { todayMx, mxn } from "@/lib/finanzas/dominio";
 import AgendarBoton from "@/components/agenda/agendar-boton";
 import ProyectoForm from "@/components/pendientes/proyecto-form";
 import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
@@ -12,9 +12,10 @@ import PageHead from "@/components/ui/page-head";
 export const dynamic = "force-dynamic";
 
 export default async function ProyectosPage() {
-  const [proyectos, tareas, eventos] = await Promise.all([
+  const [proyectos, tareas, finanzas, eventos] = await Promise.all([
     getProyectos(),
     getTareas(),
+    getFinanzasPorProyecto(),
     getProximosEventos(),
   ]);
   const hoy = todayMx();
@@ -91,6 +92,35 @@ export default async function ProyectosPage() {
                 {p.fecha_objetivo && (
                   <div className="mt-2 text-[11px] text-muted">Objetivo: {p.fecha_objetivo}</div>
                 )}
+
+                {/* Dinero del proyecto. Solo se pinta si hay algo etiquetado:
+                    la mayoría de los proyectos no mueve dinero. */}
+                {(() => {
+                  const f = finanzas.get(p.id);
+                  if (!f) return null;
+                  return (
+                    <Link
+                      href={`/finanzas/movimientos?proyecto=${p.id}`}
+                      className="mt-3 block rounded-app border border-line px-2.5 py-2 transition-colors hover:border-accent"
+                    >
+                      <div className="flex items-center justify-between text-[11px] text-muted">
+                        <span className="flex items-center gap-1.5">
+                          <Wallet size={12} /> {f.movimientos} movimiento(s)
+                        </span>
+                        <span className={f.neto >= 0 ? "text-success" : "text-danger"}>
+                          {f.neto >= 0 ? "+" : "−"}
+                          {mxn(Math.abs(f.neto))}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex gap-3 font-mono text-[11px]">
+                        {f.ingresos > 0 && (
+                          <span className="text-success">+{mxn(f.ingresos)}</span>
+                        )}
+                        {f.egresos > 0 && <span className="text-danger">−{mxn(f.egresos)}</span>}
+                      </div>
+                    </Link>
+                  );
+                })()}
 
                 {/* Agenda del proyecto: lo próximo que tiene en el calendario */}
                 <div className="mt-3 border-t border-line pt-2.5">

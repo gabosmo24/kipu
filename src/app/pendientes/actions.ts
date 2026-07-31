@@ -258,8 +258,10 @@ export async function pagarTareaAction(
   if (!accountId) return { ok: false, errors: ["Elige la cuenta o tarjeta"] };
   if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
 
-  const tareas = await query<{ titulo: string; categoria: string | null }>(
-    `SELECT titulo, categoria FROM tareas WHERE id = $1`,
+  // El proyecto de la tarea se hereda al movimiento: es el mismo dinero, y sin
+  // esto el gasto quedaba huérfano aunque el pendiente sí tuviera proyecto.
+  const tareas = await query<{ titulo: string; categoria: string | null; proyecto_id: string | null }>(
+    `SELECT titulo, categoria, proyecto_id FROM tareas WHERE id = $1`,
     [id]
   );
   const tarea = tareas[0];
@@ -278,9 +280,10 @@ export async function pagarTareaAction(
   try {
     if (cuenta.kind === "credit_card") {
       const r = await query<{ id: string }>(
-        `INSERT INTO card_transactions (account_id, txn_date, kind, amount_centavos, category, merchant, metadata)
-         VALUES ($1,$2,'charge',$3,$4,$5,$6::jsonb) RETURNING id`,
-        [accountId, fecha, centavos, categoria, tarea.titulo, meta]
+        `INSERT INTO card_transactions
+           (account_id, txn_date, kind, amount_centavos, category, merchant, proyecto_id, metadata)
+         VALUES ($1,$2,'charge',$3,$4,$5,$6,$7::jsonb) RETURNING id`,
+        [accountId, fecha, centavos, categoria, tarea.titulo, tarea.proyecto_id, meta]
       );
       await query(
         `UPDATE tareas SET estado='hecha', completada_en=now(), pago_card_txn_id=$1, monto_centavos=$2 WHERE id=$3`,
@@ -289,9 +292,10 @@ export async function pagarTareaAction(
     } else {
       const r = await query<{ id: string }>(
         `INSERT INTO financial_events
-           (event_date, event_type, name, amount_centavos, account_id, is_recurring, status, category, metadata)
-         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed',$5,$6::jsonb) RETURNING id`,
-        [fecha, tarea.titulo, centavos, accountId, categoria, meta]
+           (event_date, event_type, name, amount_centavos, account_id, is_recurring,
+            status, category, proyecto_id, metadata)
+         VALUES ($1,'outflow',$2,$3,$4,false,'confirmed',$5,$6,$7::jsonb) RETURNING id`,
+        [fecha, tarea.titulo, centavos, accountId, categoria, tarea.proyecto_id, meta]
       );
       await query(
         `UPDATE tareas SET estado='hecha', completada_en=now(), pago_evento_id=$1, monto_centavos=$2 WHERE id=$3`,

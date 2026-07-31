@@ -224,6 +224,13 @@ export async function createMovimientoAction(
     category = guessCategory(name, type);
   }
   const subcategory = String(fd.get("subcategory") ?? "").trim() || null;
+  // Etiqueta opcional: a qué proyecto pertenece este dinero.
+  const proyectoId = String(fd.get("proyecto_id") ?? "").trim() || null;
+  // Al editar solo se tocan los campos que el formulario mandó. El de edición
+  // es más corto que el de alta, y sin esto guardar desde ahí borraba en
+  // silencio lo que no aparecía en pantalla.
+  const traeSub = fd.has("subcategory");
+  const traeProyecto = fd.has("proyecto_id");
 
   // Ingreso marcado como pago de un por-cobrar: se delega a `aplicarCobro`,
   // que valida que no exceda el restante y cierra/abona el por-cobrar.
@@ -277,10 +284,10 @@ export async function createMovimientoAction(
         await q(
           `INSERT INTO financial_events
              (event_date, event_type, name, amount_centavos, account_id, receivable_id,
-              is_recurring, status, category, subcategory, metadata)
-           VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,
+              is_recurring, status, category, subcategory, proyecto_id, metadata)
+           VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,$7,
                    '{"source":"claudio","espejo":true}'::jsonb)`,
-          [date, name, centavos, accountId, rec[0].id, subcategory]
+          [date, name, centavos, accountId, rec[0].id, subcategory, proyectoId]
         );
         await registrarDeudor(espejoDeudor, q);
       });
@@ -296,20 +303,35 @@ export async function createMovimientoAction(
 
   try {
     if (editId) {
+      const sets = [
+        "event_date = $1",
+        "event_type = $2",
+        "name = $3",
+        "amount_centavos = $4",
+        "account_id = $5",
+        "category = $6",
+      ];
+      const params: unknown[] = [date, type, name, centavos, accountId, category];
+      if (traeSub) {
+        params.push(subcategory);
+        sets.push(`subcategory = $${params.length}`);
+      }
+      if (traeProyecto) {
+        params.push(proyectoId);
+        sets.push(`proyecto_id = $${params.length}`);
+      }
+      params.push(editId);
       await query(
-        `UPDATE financial_events
-           SET event_date = $1, event_type = $2, name = $3, amount_centavos = $4,
-               account_id = $5, category = $6, subcategory = $7
-         WHERE id = $8`,
-        [date, type, name, centavos, accountId, category, subcategory, editId]
+        `UPDATE financial_events SET ${sets.join(", ")} WHERE id = $${params.length}`,
+        params
       );
     } else {
       await query(
         `INSERT INTO financial_events
            (event_date, event_type, name, amount_centavos, account_id,
-            is_recurring, status, category, subcategory, metadata)
-         VALUES ($1,$2,$3,$4,$5, false, 'confirmed', $6,$7, '{"source":"claudio"}'::jsonb)`,
-        [date, type, name, centavos, accountId, category, subcategory]
+            is_recurring, status, category, subcategory, proyecto_id, metadata)
+         VALUES ($1,$2,$3,$4,$5, false, 'confirmed', $6,$7,$8, '{"source":"claudio"}'::jsonb)`,
+        [date, type, name, centavos, accountId, category, subcategory, proyectoId]
       );
     }
   } catch (e) {
@@ -318,6 +340,7 @@ export async function createMovimientoAction(
 
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/movimientos");
+  revalidatePath("/proyectos");
   if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
   return { ok: true, errors: [] };
 }

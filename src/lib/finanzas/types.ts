@@ -315,6 +315,9 @@ export type Movimiento = {
   account_id: string | null;
   account_name: string | null;
   added_by_app: boolean;
+  /** Proyecto al que pertenece este dinero; null = a ninguno. */
+  proyecto_id: string | null;
+  proyecto_nombre: string | null;
   /** Traspaso: id que hermana las dos patas (salida y entrada). */
   pair_id: string | null;
   /** Traspaso: cuenta de la otra pata (destino si esta es la salida). */
@@ -362,6 +365,9 @@ export type CardTransaction = {
   amount: number;
   category: string | null;
   subcategory: string | null;
+  /** Proyecto al que pertenece este cargo; null = a ninguno. */
+  proyecto_id: string | null;
+  proyecto_nombre: string | null;
   merchant: string | null;
   notes: string | null;
 };

@@ -17,16 +17,24 @@ import PronosticoItem from "@/components/finanzas/pronostico-item";
 import { mxn } from "@/lib/finanzas/dominio";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function MovimientosPage() {
+export default async function MovimientosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ proyecto?: string }>;
+}) {
+  const sp = await searchParams;
+  const proyectoId = sp.proyecto?.trim() || undefined;
+
   // Solo egresos: los ingresos viven en su propia sección.
   const [accounts, movimientos, subcats, deudores, recurrentes, forecasts, candidatos] =
     await Promise.all([
       getFinancialAccounts(),
-      getMovements({ type: "outflow" }),
+      getMovements({ type: "outflow", proyectoId }),
       getSubcategories(),
       getDeudores(),
       getRecurringItems(),
@@ -44,10 +52,22 @@ export default async function MovimientosPage() {
   const totalRecurrente = recurrentesOut.reduce((s, r) => s + r.amount, 0);
   const totalPronostico = pronosticosOut.reduce((s, f) => s + f.forecast_amount, 0);
   const totalPronosticoReal = pronosticosOut.reduce((s, f) => s + (f.actual_amount ?? 0), 0);
+  // El nombre sale de los propios movimientos: no hace falta otra consulta.
+  const proyectoFiltrado = proyectoId
+    ? (movimientos.find((m) => m.proyecto_nombre)?.proyecto_nombre ?? "este proyecto")
+    : null;
 
   return (
     <div className="w-full">
-      <PageHead icon={ArrowUpRight} title="Egresos" sub="Gastos registrados.">
+      <PageHead
+        icon={ArrowUpRight}
+        title="Egresos"
+        sub={
+          proyectoFiltrado
+            ? `Del proyecto ${proyectoFiltrado}. ${egresos.length} movimiento(s).`
+            : "Gastos registrados."
+        }
+      >
         <BotonModal
           label="Nuevo egreso"
           title="Nuevo egreso"
@@ -58,6 +78,14 @@ export default async function MovimientosPage() {
         >
           <MovimientoForm accounts={accounts} subcats={subcats} deudores={deudores} tipoFijo="outflow" />
         </BotonModal>
+        {proyectoFiltrado && (
+          <Link
+            href="/finanzas/movimientos"
+            className="inline-flex items-center gap-1.5 rounded-app border border-line px-3 py-2 text-sm text-muted transition-colors hover:border-accent hover:text-accent"
+          >
+            <X size={14} /> Quitar filtro
+          </Link>
+        )}
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" icon="cuenta" variant="outline">
           <TraspasoForm accounts={accounts}/>
         </BotonModal>

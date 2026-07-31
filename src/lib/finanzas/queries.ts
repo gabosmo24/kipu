@@ -243,6 +243,8 @@ type MovimientoRow = {
   amount_centavos: number | null;
   category: string | null;
   subcategory: string | null;
+  proyecto_id: string | null;
+  proyecto_nombre: string | null;
   is_recurring: boolean;
   status: string;
   account_id: string | null;
@@ -255,11 +257,15 @@ export async function getMovements(
   opts: {
     accountId?: string;
     type?: "inflow" | "outflow";
+    proyectoId?: string;
     fromDays?: number;
     toDays?: number;
   } = {}
 ): Promise<Movimiento[]> {
-  const from = new Date(nowMx().getTime() - (opts.fromDays ?? 120) * 86_400_000)
+  // Filtrando por proyecto se quiere ver TODO lo que lleva, no los últimos
+  // meses: un proyecto puede haber empezado hace un año.
+  const dias = opts.fromDays ?? (opts.proyectoId ? 3650 : 120);
+  const from = new Date(nowMx().getTime() - dias * 86_400_000)
     .toISOString()
     .slice(0, 10);
   const to = new Date(nowMx().getTime() + (opts.toDays ?? 60) * 86_400_000)
@@ -281,15 +287,21 @@ export async function getMovements(
     binds.push(opts.type);
     where.push(`e.event_type = $${binds.length}`);
   }
+  if (opts.proyectoId) {
+    binds.push(opts.proyectoId);
+    where.push(`e.proyecto_id = $${binds.length}`);
+  }
 
   const rows = await query<MovimientoRow>(
     `SELECT e.id, e.event_date, e.event_type, e.name, e.amount_centavos,
             e.category, e.subcategory, e.is_recurring, e.status, e.account_id, e.metadata,
+            e.proyecto_id, pr.nombre AS proyecto_nombre,
             a.name AS account_name,
             -- Traspaso: la cuenta de la otra pata, para poder editarlo completo.
             par.account_id AS pair_account_id
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
+     LEFT JOIN proyectos pr ON pr.id = e.proyecto_id
      LEFT JOIN financial_events par
             ON par.metadata->>'pair' = e.metadata->>'pair'
            AND e.metadata->>'pair' IS NOT NULL
@@ -307,6 +319,8 @@ export async function getMovements(
     amount: c2pn(r.amount_centavos),
     category: r.category,
     subcategory: r.subcategory,
+    proyecto_id: r.proyecto_id,
+    proyecto_nombre: r.proyecto_nombre,
     is_recurring: r.is_recurring,
     status: r.status as Movimiento["status"],
     account_id: r.account_id,
@@ -1864,13 +1878,17 @@ export async function getCardTransactions(accountId: string): Promise<CardTransa
     amount_centavos: number;
     category: string | null;
     subcategory: string | null;
+    proyecto_id: string | null;
+    proyecto_nombre: string | null;
     merchant: string | null;
     notes: string | null;
   }>(
-    `SELECT id, account_id, txn_date, kind, amount_centavos, category, subcategory, merchant, notes
-     FROM card_transactions
-     WHERE account_id = $1
-     ORDER BY txn_date DESC`,
+    `SELECT ct.id, ct.account_id, ct.txn_date, ct.kind, ct.amount_centavos, ct.category,
+            ct.subcategory, ct.proyecto_id, pr.nombre AS proyecto_nombre, ct.merchant, ct.notes
+     FROM card_transactions ct
+     LEFT JOIN proyectos pr ON pr.id = ct.proyecto_id
+     WHERE ct.account_id = $1
+     ORDER BY ct.txn_date DESC`,
     [accountId]
   );
   return rows.map((r) => ({
@@ -1881,6 +1899,8 @@ export async function getCardTransactions(accountId: string): Promise<CardTransa
     amount: c2p(r.amount_centavos),
     category: r.category,
     subcategory: r.subcategory,
+    proyecto_id: r.proyecto_id,
+    proyecto_nombre: r.proyecto_nombre,
     merchant: r.merchant,
     notes: r.notes,
   }));
@@ -1931,9 +1951,11 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
   const rows = await query<MovimientoRow>(
     `SELECT e.id, e.event_date, e.event_type, e.name, e.amount_centavos,
             e.category, e.subcategory, e.is_recurring, e.status, e.account_id, e.metadata,
+            e.proyecto_id, pr.nombre AS proyecto_nombre,
             a.name AS account_name
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
+     LEFT JOIN proyectos pr ON pr.id = e.proyecto_id
      WHERE e.event_type = $1 AND e.status = 'confirmed'
            AND e.is_forecast = false AND e.forecast_id IS NULL AND e.is_recurring = false
            AND e.event_date >= $2 AND e.event_date <= $3
@@ -1948,6 +1970,8 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
     amount: c2pn(r.amount_centavos),
     category: r.category,
     subcategory: r.subcategory,
+    proyecto_id: r.proyecto_id,
+    proyecto_nombre: r.proyecto_nombre,
     is_recurring: r.is_recurring,
     status: r.status as Movimiento["status"],
     account_id: r.account_id,

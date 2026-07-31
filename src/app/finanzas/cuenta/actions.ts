@@ -18,6 +18,8 @@ export async function saveCardTxnAction(
   const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
   const centavos = Math.round((Number(amountRaw) || 0) * 100);
   const merchant = String(fd.get("merchant") ?? "").trim() || null;
+  // Un cargo puede pertenecer a un proyecto; el pago de la tarjeta no.
+  const proyectoId = String(fd.get("proyecto_id") ?? "").trim() || null;
   let category = String(fd.get("category") ?? "").trim() || null;
   if (kind === "charge" && (!category || category === "otros") && merchant) {
     category = guessCategory(merchant, "outflow");
@@ -38,9 +40,10 @@ export async function saveCardTxnAction(
       );
     } else {
       await query(
-        `INSERT INTO card_transactions (account_id, txn_date, kind, amount_centavos, category, merchant)
-         VALUES ($1,$2,$3,$4,$5,$6)`,
-        [accountId, date, kind, centavos, category, merchant]
+        `INSERT INTO card_transactions
+           (account_id, txn_date, kind, amount_centavos, category, merchant, proyecto_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [accountId, date, kind, centavos, category, merchant, proyectoId]
       );
     }
   } catch (e) {
@@ -48,6 +51,7 @@ export async function saveCardTxnAction(
   }
   revalidatePath("/finanzas");
   revalidatePath(`/finanzas/cuenta/${accountId}`);
+  revalidatePath("/proyectos");
   return { ok: true, errors: [] };
 }
 
@@ -55,6 +59,7 @@ export async function deleteCardTxnAction(id: string, accountId: string) {
   await query(`DELETE FROM card_transactions WHERE id = $1`, [id]);
   revalidatePath("/finanzas");
   revalidatePath(`/finanzas/cuenta/${accountId}`);
+  revalidatePath("/proyectos");
 }
 
 export type MsiState = { ok: boolean; errors: string[] };
@@ -98,6 +103,7 @@ export async function saveMsiPlanAction(
   }
   revalidatePath("/finanzas");
   revalidatePath(`/finanzas/cuenta/${accountId}`);
+  revalidatePath("/proyectos");
   return { ok: true, errors: [] };
 }
 

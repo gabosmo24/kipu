@@ -247,3 +247,49 @@ export async function getTareas(proyectoId?: string, etiquetaId?: number): Promi
   }
   return raiz;
 }
+
+/** Lo que un proyecto lleva movido en dinero. */
+export type FinanzasDeProyecto = {
+  ingresos: number;
+  egresos: number;
+  neto: number;
+  movimientos: number;
+};
+
+/**
+ * Ingresos y egresos por proyecto. Suma los movimientos normales y los cargos a
+ * tarjeta, que también son gasto real aunque no pasen por `financial_events`.
+ * Los pagos de la tarjeta no cuentan: son traspaso de deuda, no gasto nuevo.
+ */
+export async function getFinanzasPorProyecto(): Promise<Map<string, FinanzasDeProyecto>> {
+  const filas = await query<{ proyecto_id: string; ingresos: number; egresos: number; n: number }>(
+    `WITH movs AS (
+       SELECT proyecto_id,
+              SUM(CASE WHEN event_type = 'inflow'  THEN amount_centavos ELSE 0 END) AS ing,
+              SUM(CASE WHEN event_type = 'outflow' THEN amount_centavos ELSE 0 END) AS egr,
+              count(*) AS n
+         FROM financial_events
+        WHERE proyecto_id IS NOT NULL
+          AND status <> 'cancelled' AND NOT is_forecast
+          AND COALESCE(category,'') <> 'traspaso'
+        GROUP BY proyecto_id
+       UNION ALL
+       SELECT proyecto_id, 0 AS ing, SUM(amount_centavos) AS egr, count(*) AS n
+         FROM card_transactions
+        WHERE proyecto_id IS NOT NULL AND kind = 'charge'
+        GROUP BY proyecto_id
+     )
+     SELECT proyecto_id,
+            COALESCE(SUM(ing),0)::bigint AS ingresos,
+            COALESCE(SUM(egr),0)::bigint AS egresos,
+            COALESCE(SUM(n),0)::int      AS n
+       FROM movs GROUP BY proyecto_id`
+  );
+  return new Map(
+    filas.map((f) => {
+      const ingresos = Number(f.ingresos) / 100;
+      const egresos = Number(f.egresos) / 100;
+      return [f.proyecto_id, { ingresos, egresos, neto: ingresos - egresos, movimientos: f.n }];
+    })
+  );
+}

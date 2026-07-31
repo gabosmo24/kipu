@@ -229,6 +229,26 @@ Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
   algo con valor (no solo tipos) desde `tareas.ts` en un componente de cliente
   arrastra `db.ts` → `next/headers` al bundle y **rompe el build**.
 
+### Dinero por proyecto
+`financial_events.proyecto_id` y `card_transactions.proyecto_id`: un movimiento
+puede pertenecer a un proyecto. El selector es opcional y sale en los
+formularios de ingreso, egreso y cargo a tarjeta (usa el contexto de proyectos
+que ya provee el layout, así que no hay props que pasar).
+- `getFinanzasPorProyecto()` (`lib/tareas.ts`) suma **movimientos + cargos a
+  tarjeta**; un proyecto pagado con tarjeta si no saldría en ceros. **No** cuenta
+  traspasos, cancelados, pronósticos ni pagos de la tarjeta (esos son traspaso
+  de deuda, no gasto nuevo).
+- El pago de un pendiente **hereda el proyecto de su tarea**; la migración
+  rescató los que ya existían leyendo `metadata->>'tarea_id'`.
+- `/finanzas/movimientos?proyecto=<id>` filtra, y ahí la ventana de fechas se
+  abre a 10 años: un proyecto puede haber empezado hace mucho.
+- Al borrar un proyecto el movimiento se queda (`ON DELETE SET NULL`): es dinero
+  que sí salió, solo pierde la etiqueta.
+- Ojo al editar un movimiento: el formulario de edición es más corto que el de
+  alta, así que la acción **solo actualiza los campos que el formulario mandó**
+  (`fd.has(...)`). Sin eso, guardar desde ahí borraba en silencio lo que no se
+  veía en pantalla.
+
 ### Trabajos programados y canales de envío
 Ver **`docs/cron.md`** para el detalle operativo (crontab, Windows, la nube).
 

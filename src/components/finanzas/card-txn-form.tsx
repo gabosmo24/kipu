@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { saveCardTxnAction, type CardTxnState } from "@/app/finanzas/cuenta/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
+import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 
 const initial: CardTxnState = { ok: false, errors: [] };
 const inputCls =
@@ -11,6 +12,7 @@ const inputCls =
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function CardTxnForm({ accountId }: { accountId: string }) {
+  const proyectos = useProyectosAgenda();
   const [kind, setKind] = useState<"charge" | "payment">("charge");
   const [state, formAction, pending] = useActionState(saveCardTxnAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
@@ -49,6 +51,20 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
           <label className={labelCls}>Fecha</label>
           <input name="txn_date" type="date" defaultValue={todayMx()} className={inputCls} />
         </div>
+        {/* Un cargo puede ser gasto de un proyecto; un pago de la tarjeta no. */}
+        {kind === "charge" && proyectos.length > 0 && (
+          <div className="col-span-2">
+            <label className={labelCls}>Proyecto (opcional)</label>
+            <select name="proyecto_id" defaultValue="" className={inputCls}>
+              <option value="">Sin proyecto</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
       <div className="mt-3 flex justify-end">
