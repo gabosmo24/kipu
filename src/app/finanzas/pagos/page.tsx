@@ -21,6 +21,7 @@ import PageHead from "@/components/ui/page-head";
 import BotonModal from "@/components/ui/boton-modal";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
+import { resumenReglas } from "@/lib/alertas-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +95,14 @@ export default async function PagosPage() {
         <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
           <PagoGeneralForm destinos={resumenPagos} origenes={origenesPago} />
         </BotonModal>
-        <BotonModal label="Alertas" title="Avisos de pagos" icon="recordatorio" variant="outline">
+        <BotonModal
+          label="Alertas"
+          title="Avisos de pagos"
+          icon="recordatorio"
+          variant="outline"
+          activo={resumenReglas(reglasAlerta).activas > 0}
+          activoTitulo={resumenReglas(reglasAlerta).titulo}
+        >
           <ReglasForm
             clases={["pago_proximo"]}
             reglas={reglasAlerta}

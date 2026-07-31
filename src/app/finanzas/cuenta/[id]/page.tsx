@@ -39,6 +39,7 @@ import { getReglas } from "@/lib/alertas";
 import { CLASES_TARJETA, CLASES_CREDITO } from "@/lib/alerta-reglas";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
+import { resumenReglas } from "@/lib/alertas-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,7 @@ export default async function CuentaPage({
     : esCreditoOPrestamo
       ? await getReglas(CLASES_CREDITO, account.id)
       : [];
+  const avisos = resumenReglas(reglasAlerta);
   const usoPct = isCard && account.credit_limit ? Math.min(1, account.balance / account.credit_limit) : null;
 
   // Desglose del saldo de la tarjeta: lo que resta de MSI vive en su propia
@@ -201,6 +203,8 @@ export default async function CuentaPage({
               icon="recordatorio"
               variant="outline"
               size="sm"
+              activo={avisos.activas > 0}
+              activoTitulo={avisos.titulo}
             >
               <ReglasForm
                 clases={CLASES_TARJETA}
@@ -221,6 +225,8 @@ export default async function CuentaPage({
                 icon="recordatorio"
                 variant="outline"
                 size="sm"
+                activo={avisos.activas > 0}
+                activoTitulo={avisos.titulo}
               >
                 <ReglasForm
                   clases={CLASES_CREDITO}

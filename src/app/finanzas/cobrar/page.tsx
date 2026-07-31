@@ -16,6 +16,7 @@ import PageHead from "@/components/ui/page-head";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
 import { HandCoins, Users, Briefcase, CheckCircle2 } from "lucide-react";
+import { resumenReglas } from "@/lib/alertas-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,14 @@ export default async function CobrarPage() {
         title="Por cobrar"
         sub={receivables.length > 0 ? `Total por cobrar: ${mxn(total)}` : "Lo que te deben."}
       >
-        <BotonModal label="Alertas" title="Avisos de cobros" icon="recordatorio" variant="outline">
+        <BotonModal
+          label="Alertas"
+          title="Avisos de cobros"
+          icon="recordatorio"
+          variant="outline"
+          activo={resumenReglas(reglasAlerta).activas > 0}
+          activoTitulo={resumenReglas(reglasAlerta).titulo}
+        >
           <ReglasForm
             clases={["cobro_proximo"]}
             reglas={reglasAlerta}

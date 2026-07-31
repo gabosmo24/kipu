@@ -14,6 +14,8 @@ export default function BotonModal({
   icon = "plus",
   tone = "accent",
   size = "md",
+  activo = false,
+  activoTitulo,
   children,
 }: {
   label: string;
@@ -25,6 +27,12 @@ export default function BotonModal({
   /** Color del botón y del ícono del modal. */
   tone?: ModalTone;
   size?: "md" | "sm";
+  /** Lo de atrás está encendido: el ícono se pinta en ámbar para que se note
+   *  sin abrir el modal. */
+  activo?: boolean;
+  /** Qué está encendido. Va como `title` porque el color solo no informa: hay
+   *  quien no lo distingue. */
+  activoTitulo?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,11 +53,16 @@ export default function BotonModal({
       <button
         type="button"
         onClick={() => setOpen(true)}
+        title={activo ? activoTitulo : undefined}
         className={`flex items-center gap-1.5 rounded-app font-medium transition-colors active:scale-[0.98] ${
           size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-2 text-sm"
         } ${cls}`}
       >
-        <Icon size={size === "sm" ? 13 : 16} /> {label}
+        <Icon
+          size={size === "sm" ? 13 : 16}
+          className={activo ? "text-warning" : undefined}
+        />{" "}
+        {label}
       </button>
       <Modal
         open={open}
