@@ -92,7 +92,7 @@ export default function Modal({
     <div className="fixed inset-0 z-[60] scroll-estable flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
       <div
-        className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-2xl border border-line bg-surface p-5 shadow-lg`}
+        className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-modal border border-line bg-surface p-5 shadow-modal`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 text-base font-semibold">

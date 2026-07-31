@@ -43,7 +43,7 @@ function Plastico({
       <Link
         href={`/finanzas/cuenta/${a.id}?de=tarjetas`}
         aria-label={`Ver ${a.name}`}
-        className="absolute inset-0 rounded-xl"
+        className="absolute inset-0 rounded-panel"
       />
 
       <div className="pointer-events-none relative flex items-start justify-between gap-3">
@@ -57,7 +57,7 @@ function Plastico({
             <div className="flex items-baseline gap-1.5">
               <span className="truncate font-medium text-slate-900">{a.name}</span>
               {a.account_mask && (
-                <span className="shrink-0 font-mono text-[11px] text-slate-600">
+                <span className="shrink-0 font-mono text-micro text-slate-600">
                   ····{a.account_mask}
                 </span>
               )}
@@ -77,7 +77,7 @@ function Plastico({
         <div className="pointer-events-none relative mt-auto">
           {/* Versión corta: el ancho de la tarjeta es fijo y el saldo ya va
               abajo, así que el detalle largo solo se cortaría. */}
-          <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-slate-600">
+          <div className="mb-1 flex items-baseline justify-between gap-2 text-micro text-slate-600">
             <span className="shrink-0">Uso {Math.round(uso * 100)}%</span>
             <span className="truncate">
               Disponible{" "}
@@ -102,7 +102,7 @@ function Plastico({
           uso === null ? "mt-auto" : "mt-2"
         }`}
       >
-        <div className="min-w-0 truncate text-[11px] text-slate-600">
+        <div className="min-w-0 truncate text-micro text-slate-600">
           {[
             a.cut_day ? `Corte ${a.cut_day}` : null,
             a.due_day ? `Pago ${a.due_day}` : null,
@@ -122,7 +122,7 @@ function Plastico({
             {money(a.balance, a.currency)}
           </div>
           {a.currency !== base && (
-            <div className="text-[11px] text-slate-600">≈ {money(a.balance_base, base)}</div>
+            <div className="text-micro text-slate-600">≈ {money(a.balance_base, base)}</div>
           )}
         </div>
       </div>
@@ -196,13 +196,13 @@ export default async function TarjetasPage() {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="rounded-panel border border-line bg-surface p-4">
               <div className="text-xs text-muted">Deuda en tarjetas</div>
               <div className="mt-1 font-mono text-lg font-semibold text-danger">
                 {money(deudaTotal, base)}
               </div>
             </div>
-            <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="rounded-panel border border-line bg-surface p-4">
               <div className="text-xs text-muted">Línea usada</div>
               {/* Barra al lado del porcentaje, con los montos encima: apilarla
                   debajo sumaba un renglón y estos tres recuadros comparten
@@ -212,7 +212,7 @@ export default async function TarjetasPage() {
                   {usoTotal !== null ? `${Math.round(usoTotal * 100)}%` : "—"}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="mb-1 block truncate text-right text-[11px] text-muted">
+                  <span className="mb-1 block truncate text-right text-micro text-muted">
                     {money(deudaTotal, base)} de {money(ldcTotal, base)}
                   </span>
                   {usoTotal !== null && (
@@ -231,7 +231,7 @@ export default async function TarjetasPage() {
                 </span>
               </div>
             </div>
-            <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="rounded-panel border border-line bg-surface p-4">
               <div className="text-xs text-muted">En débito</div>
               <div className="mt-1 font-mono text-lg font-semibold text-success">
                 {money(enDebito, base)}

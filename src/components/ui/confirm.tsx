@@ -46,7 +46,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         // Por encima de modales (60) y avisos (70): confirmar siempre gana.
         <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-black/40" onClick={cerrar} aria-hidden />
-          <div className="anim-in relative w-full max-w-sm rounded-2xl border border-line bg-surface p-5 shadow-lg">
+          <div className="anim-in relative w-full max-w-sm rounded-modal border border-line bg-surface p-5 shadow-modal">
             <div className="flex items-start gap-3">
               {opts.peligro && (
                 <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-danger/10 text-danger">

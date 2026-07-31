@@ -91,7 +91,7 @@ export default function EstiloTarjeta({
           {/* Vista previa: mismo degradado y mismos reflejos que la tarjeta, de
               modo que lo que se ve aquí es lo que va a quedar. */}
           <div
-            className="relative h-24 overflow-hidden rounded-xl shadow-md ring-1 ring-black/5"
+            className="relative h-24 overflow-hidden rounded-panel shadow-flotante ring-1 ring-black/5"
             style={{ background: fondoTarjeta(propio) }}
           >
             <span
@@ -118,7 +118,7 @@ export default function EstiloTarjeta({
                     aria-label={e.label}
                     aria-pressed={activo}
                     style={{ background: fondoTarjeta(e) }}
-                    className={`h-9 w-14 rounded-lg shadow-sm ring-1 ring-black/5 transition-transform hover:scale-105 disabled:opacity-50 ${
+                    className={`h-9 w-14 rounded-app ring-1 ring-black/5 transition-transform hover:scale-105 disabled:opacity-50 ${
                       activo ? "outline outline-2 outline-offset-2 outline-accent" : ""
                     }`}
                   />
@@ -151,7 +151,7 @@ export default function EstiloTarjeta({
               </label>
             </div>
             {seAclaro && (
-              <p className="mt-2 text-[11px] leading-snug text-warning">
+              <p className="mt-2 text-micro leading-snug text-warning">
                 Los tonos oscuros se aclaran al guardar: el nombre y el saldo van encima
                 de la tarjeta y tienen que leerse.
               </p>
@@ -167,7 +167,7 @@ export default function EstiloTarjeta({
             />
             <span>
               <span className="font-medium">Efecto metálico</span>
-              <span className="block text-[11px] text-muted">
+              <span className="block text-micro text-muted">
                 La línea de luz que cruza la tarjeta y el destello al pasar el cursor.
                 Sin él queda como plástico mate.
               </span>

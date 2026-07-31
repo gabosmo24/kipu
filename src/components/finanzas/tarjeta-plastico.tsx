@@ -31,7 +31,7 @@ export default function TarjetaPlastico({
 
   return (
     <div
-      className={`tarjeta-plastico group relative overflow-hidden rounded-xl p-4 ring-1 ring-black/5 ${
+      className={`tarjeta-plastico group relative overflow-hidden rounded-panel p-4 ring-1 ring-black/5 ${
         metalico ? "metal" : ""
       } ${className}`}
       style={{ background: fondoTarjeta(estilo) }}

@@ -24,7 +24,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
   if (cuentas.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
+    <div className="rounded-panel border border-line bg-surface">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
@@ -33,7 +33,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
         <ChevronRight size={14} className={`text-muted transition-transform ${abierto ? "rotate-90" : ""}`} />
         <Archive size={15} className="text-muted" />
         <span className="text-sm font-medium">Cuentas archivadas</span>
-        <span className="rounded-full bg-surface-2 px-1.5 text-[11px] font-semibold text-muted">
+        <span className="rounded-full bg-surface-2 px-1.5 text-micro font-semibold text-muted">
           {cuentas.length}
         </span>
         <span className="ml-auto text-xs text-muted">
