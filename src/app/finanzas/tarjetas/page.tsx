@@ -204,25 +204,32 @@ export default async function TarjetasPage() {
             </div>
             <div className="rounded-xl border border-line bg-surface p-4">
               <div className="text-xs text-muted">Línea usada</div>
-              <div className="mt-1 font-mono text-lg font-semibold">
-                {usoTotal !== null ? `${Math.round(usoTotal * 100)}%` : "—"}
+              {/* Barra al lado del porcentaje, con los montos encima: apilarla
+                  debajo sumaba un renglón y estos tres recuadros comparten
+                  altura, así que crecía la fila entera. */}
+              <div className="mt-1 flex items-end gap-3">
+                <span className="shrink-0 font-mono text-lg font-semibold leading-none">
+                  {usoTotal !== null ? `${Math.round(usoTotal * 100)}%` : "—"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="mb-1 block truncate text-right text-[11px] text-muted">
+                    {money(deudaTotal, base)} de {money(ldcTotal, base)}
+                  </span>
+                  {usoTotal !== null && (
+                    <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2">
+                      {/* Mismos cortes de color que la barra de cada tarjeta: si
+                          aquí el 85% se viera tranquilo y allá en rojo, el
+                          resumen contradiría al detalle. */}
+                      <span
+                        className={`block h-full rounded-full ${
+                          usoTotal > 0.8 ? "bg-danger" : usoTotal > 0.5 ? "bg-warning" : "bg-accent"
+                        }`}
+                        style={{ width: `${Math.max(usoTotal * 100, 1.5)}%` }}
+                      />
+                    </span>
+                  )}
+                </span>
               </div>
-              <div className="text-[11px] text-muted">
-                {money(deudaTotal, base)} de {money(ldcTotal, base)}
-              </div>
-              {usoTotal !== null && (
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                  {/* Mismos cortes de color que la barra de cada tarjeta: si
-                      aquí el 85% se viera tranquilo y allá en rojo, el resumen
-                      contradiría al detalle. */}
-                  <div
-                    className={`h-full rounded-full ${
-                      usoTotal > 0.8 ? "bg-danger" : usoTotal > 0.5 ? "bg-warning" : "bg-accent"
-                    }`}
-                    style={{ width: `${Math.max(usoTotal * 100, 1.5)}%` }}
-                  />
-                </div>
-              )}
             </div>
             <div className="rounded-xl border border-line bg-surface p-4">
               <div className="text-xs text-muted">En débito</div>
