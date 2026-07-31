@@ -120,7 +120,7 @@ export default function MovimientoItem({
               <input name="event_date" type="date" defaultValue={mov.event_date} className={inputCls} />
             </div>
           </div>
-          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button
               type="button"
@@ -197,7 +197,7 @@ export default function MovimientoItem({
               </select>
             )}
           </div>
-          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
               Cancelar
@@ -260,7 +260,7 @@ export default function MovimientoItem({
             setTipo(mov.event_type);
             setEditando(true);
           }}
-          className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+          className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
           aria-label="Editar movimiento"
         >
           <Pencil size={15} />
@@ -276,7 +276,7 @@ export default function MovimientoItem({
             onConfirm: () => startTransition(() => deleteMovimientoAction(mov.id)),
           })
         }
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar movimiento"
       >
         <Trash2 size={15} />

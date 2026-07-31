@@ -73,7 +73,7 @@ export default function TraspasoForm({
           </div>
         </div>
       </div>
-      {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
       <div className="mt-3 flex justify-end">
         <button
           type="submit"

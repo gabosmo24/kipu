@@ -48,7 +48,7 @@ export default function NotificacionesForm({ user }: { user: Usuario }) {
           {pending ? "Guardando…" : "Guardar avisos"}
         </button>
         {state.ok && <span className="text-sm text-success">Guardado.</span>}
-        {state.error && <span className="text-sm text-danger">{state.error}</span>}
+        {state.error && <span role="alert" className="text-sm text-danger">{state.error}</span>}
       </div>
     </form>
   );

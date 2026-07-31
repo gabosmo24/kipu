@@ -89,7 +89,7 @@ export default function PagoButton({
         )}
       </div>
       {state.errors.length > 0 && (
-        <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
+        <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
       )}
       <div className="mt-2 flex justify-end gap-2">
         <button

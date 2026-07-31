@@ -192,6 +192,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 <button
                   type="button"
                   onClick={() => toggleGrupo(g.id)}
+                  aria-expanded={abierto}
                   className={`w-full items-center gap-1 px-3 pb-1 text-micro font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text ${
                     abierta ? "flex" : "hidden lg:flex"
                   }`}

@@ -51,7 +51,7 @@ export default function RecurrenteItem({
       <button
         type="button"
         onClick={() => setEditar(true)}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
         aria-label="Editar recurrente"
       >
         <Pencil size={15} />
@@ -66,7 +66,7 @@ export default function RecurrenteItem({
             onConfirm: () => startTransition(() => deleteRecurringAction(item.id)),
           });
         }}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar recurrente"
       >
         <Trash2 size={15} />

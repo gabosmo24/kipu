@@ -141,7 +141,7 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
           </span>
         )}
         {state.errors.length > 0 && (
-          <span className="text-sm text-danger">{state.errors.join("; ")}</span>
+          <span role="alert" className="text-sm text-danger">{state.errors.join("; ")}</span>
         )}
       </div>
     </form>

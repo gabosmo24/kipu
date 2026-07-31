@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowDownLeft,
@@ -71,14 +71,51 @@ export default function Modal({
   icon?: ModalIcon;
   tone?: ModalTone;
 }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // A quién hay que devolverle el foco al cerrar: si no, el tabulador
+    // reaparece al principio de la página y se pierde el sitio donde ibas.
+    const previo = document.activeElement as HTMLElement | null;
+
+    const enfocables = () =>
+      Array.from(
+        caja.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => el.offsetParent !== null);
+
+    // El primer campo, o el propio diálogo: el foco tiene que entrar al modal,
+    // porque si se queda atrás se navega el fondo sin ver nada.
+    const primero = enfocables()[0] ?? caja.current;
+    primero?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab") return;
+      // Trampa de foco: el tabulador da la vuelta dentro del diálogo en vez de
+      // irse al contenido de atrás, que sigue ahí pero no se puede usar.
+      const items = enfocables();
+      if (items.length === 0) return;
+      const [ini, fin] = [items[0], items[items.length - 1]];
+      const activo = document.activeElement;
+      if (e.shiftKey && (activo === ini || !caja.current?.contains(activo))) {
+        e.preventDefault();
+        fin.focus();
+      } else if (!e.shiftKey && activo === fin) {
+        e.preventDefault();
+        ini.focus();
+      }
+    };
+
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      previo?.focus?.();
     };
   }, [open, onClose]);
 
@@ -92,10 +129,15 @@ export default function Modal({
     <div className="fixed inset-0 z-[60] scroll-estable flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
       <div
+        ref={caja}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={tituloId}
+        tabIndex={-1}
         className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-grande border border-line bg-surface p-5 shadow-modal`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2.5 text-base font-semibold">
+          <h2 id={tituloId} className="flex items-center gap-2.5 text-base font-semibold">
             {icon && (
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONO[tone]}`}>
                 {(() => {

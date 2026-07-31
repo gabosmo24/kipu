@@ -87,7 +87,7 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
         <label className={labelCls}>Fecha objetivo (opcional)</label>
         <input name="fecha_objetivo" type="date" className={inputCls} />
       </div>
-      {state.errors.length > 0 && <p className="text-xs text-danger">{state.errors.join("; ")}</p>}
+      {state.errors.length > 0 && <p role="alert" className="text-xs text-danger">{state.errors.join("; ")}</p>}
       <div className="flex justify-end">
         <button type="submit" disabled={pending} className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50">
           {pending ? "Creando…" : "Crear proyecto"}

@@ -38,7 +38,7 @@ export default function CardTxnItem({ txn }: { txn: CardTransaction }) {
             onConfirm: () => startTransition(() => deleteCardTxnAction(txn.id, txn.account_id)),
           })
         }
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar"
       >
         <Trash2 size={15} />

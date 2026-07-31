@@ -262,7 +262,7 @@ export default function CreditoPagoForm({
       )}
 
       {state.errors.length > 0 && (
-        <p className="mt-3 text-xs text-danger">{state.errors.join("; ")}</p>
+        <p role="alert" className="mt-3 text-xs text-danger">{state.errors.join("; ")}</p>
       )}
 
       <div className="mt-4 flex justify-end gap-2">
@@ -344,7 +344,7 @@ function AbonoSimple({
         </div>
       </div>
 
-      {errores.length > 0 && <p className="mt-3 text-xs text-danger">{errores.join("; ")}</p>}
+      {errores.length > 0 && <p role="alert" className="mt-3 text-xs text-danger">{errores.join("; ")}</p>}
 
       <div className="mt-4 flex justify-end gap-2">
         <button

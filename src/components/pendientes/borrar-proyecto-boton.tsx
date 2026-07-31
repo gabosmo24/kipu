@@ -38,7 +38,7 @@ export default function BorrarProyectoBoton({
         disabled={pending}
         onClick={pedir}
         aria-label={`Borrar ${nombre}`}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
       >
         <Trash2 size={15} />
       </button>

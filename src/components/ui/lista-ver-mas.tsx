@@ -39,6 +39,7 @@ export default function ListaVerMas({
         <button
           type="button"
           onClick={() => setTodo((v) => !v)}
+          aria-expanded={todo}
           className="mt-2 flex items-center gap-1 text-xs text-accent transition-colors hover:text-accent-hover"
         >
           {todo ? (

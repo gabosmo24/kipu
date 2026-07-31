@@ -43,7 +43,7 @@ export default function IngresoItem({ income }: { income: IncomeStream }) {
             onConfirm: () => startTransition(() => archiveIncomeAction(income.id)),
           });
         }}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Archivar ingreso"
       >
         <Archive size={15} />

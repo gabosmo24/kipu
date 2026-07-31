@@ -27,6 +27,7 @@ export default function IngresosArchivados({ ingresos }: { ingresos: IngresoArch
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >
         <ChevronRight

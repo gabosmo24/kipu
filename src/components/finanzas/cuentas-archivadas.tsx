@@ -28,6 +28,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >
         <ChevronRight size={14} className={`text-muted transition-transform ${abierto ? "rotate-90" : ""}`} />

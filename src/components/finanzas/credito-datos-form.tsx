@@ -163,7 +163,7 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
       </div>
 
       {state.errors.length > 0 && (
-        <p className="mt-3 text-xs text-danger">{state.errors.join("; ")}</p>
+        <p role="alert" className="mt-3 text-xs text-danger">{state.errors.join("; ")}</p>
       )}
 
       <div className="mt-4 flex justify-end gap-2">

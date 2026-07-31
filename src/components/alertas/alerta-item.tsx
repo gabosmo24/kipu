@@ -106,7 +106,7 @@ export default function AlertaItem({
         type="button"
         disabled={pending}
         onClick={() => startTransition(() => borrarAlertaAction(alerta.id))}
-        className="shrink-0 rounded-app p-1 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 rounded-app p-1 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar alerta"
       >
         <Trash2 size={14} />

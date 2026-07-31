@@ -120,7 +120,7 @@ function Regla({
       <div className="mt-3 flex items-center justify-end gap-3">
         {state.ok && <span className="text-xs text-success">Guardado.</span>}
         {state.errors.length > 0 && (
-          <span className="text-xs text-danger">{state.errors.join("; ")}</span>
+          <span role="alert" className="text-xs text-danger">{state.errors.join("; ")}</span>
         )}
         <button
           type="submit"

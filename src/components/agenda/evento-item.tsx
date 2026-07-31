@@ -114,7 +114,7 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       <button
         type="button"
         onClick={() => setEditar(true)}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
         aria-label="Editar"
       >
         <Pencil size={15} />
@@ -122,7 +122,7 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
       <button
         type="button"
         onClick={pedirBorrar}
-        className="shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
         aria-label="Borrar"
       >
         <Trash2 size={15} />

@@ -30,7 +30,7 @@ export default function CambiarPasswordForm() {
       </div>
 
       {state.error && (
-        <p className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
+        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
       )}
       {state.ok && (
         <p className="rounded-app bg-success/10 px-3 py-2 text-sm text-success">

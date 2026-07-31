@@ -81,8 +81,17 @@ export default async function RootLayout({
             <CategoriasProvider categorias={categorias}>
               <ProyectosProvider proyectos={proyectos}>
               <div className="flex min-h-screen">
+                {/* Antes de la barra hay ~20 enlaces que había que tabular en
+                    CADA pantalla para llegar al contenido. Este salto los brinca
+                    y solo aparece al enfocarlo con el teclado. */}
+                <a
+                  href="#contenido"
+                  className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-app focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-fg"
+                >
+                  Saltar al contenido
+                </a>
                 <Sidebar user={user} badges={badges} />
-                <main className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
+                <main id="contenido" className="flex-1 min-w-0 px-6 py-8 md:px-10 md:py-10">
                   {children}
                 </main>
                 {/* Los avisos de todo tipo suenan en cualquier pantalla. */}

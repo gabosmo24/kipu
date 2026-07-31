@@ -32,13 +32,33 @@ const PRIO: Record<string, { label: string; cls: string }> = {
   baja: { label: "Baja", cls: "text-muted" },
 };
 
-function Checkbox({ checked, onClick, small = false }: { checked: boolean; onClick: () => void; small?: boolean }) {
+/**
+ * Casilla de completar. Es el control principal del módulo, así que se anuncia
+ * como casilla y no como "botón" a secas: `role="checkbox"` la nombra,
+ * `aria-checked` dice si está marcada y `etiqueta` da de qué tarea se trata.
+ * La caja de toque va a 32 px aunque el dibujo mida 16 o 20: el objetivo
+ * clicable no tiene por qué medir lo mismo que lo que se ve.
+ */
+function Checkbox({
+  checked,
+  onClick,
+  etiqueta,
+  small = false,
+}: {
+  checked: boolean;
+  onClick: () => void;
+  etiqueta: string;
+  small?: boolean;
+}) {
   const s = small ? "h-4 w-4" : "h-5 w-5";
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={etiqueta}
       onClick={onClick}
-      className={`grid ${s} shrink-0 place-items-center rounded-chip border transition-colors ${
+      className={`grid ${s} shrink-0 place-items-center rounded-chip border transition-colors before:absolute before:-inset-1.5 before:content-[''] relative ${
         checked ? "border-accent bg-accent text-accent-fg" : "border-line hover:border-accent"
       }`}
     >
@@ -98,6 +118,7 @@ export default function TareaItem({
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
       <div className="flex items-center gap-3">
         <Checkbox
+          etiqueta={hecha ? `Marcar "${tarea.titulo}" como pendiente` : `Completar "${tarea.titulo}"`}
           checked={hecha}
           onClick={() => {
             const esPago = tarea.monto != null;
@@ -212,7 +233,7 @@ export default function TareaItem({
         <ul className="mt-2 space-y-1 border-t border-line pt-2 pl-8">
           {tarea.subtareas.map((s) => (
             <li key={s.id} className="flex items-center gap-2">
-              <Checkbox small checked={s.estado === "hecha"} onClick={() => startTransition(() => alternarSubtarea(s.id, s.estado !== "hecha"))} />
+              <Checkbox small etiqueta={s.estado === "hecha" ? `Marcar "${s.titulo}" como pendiente` : `Completar "${s.titulo}"`} checked={s.estado === "hecha"} onClick={() => startTransition(() => alternarSubtarea(s.id, s.estado !== "hecha"))} />
               <span className={`text-sm ${s.estado === "hecha" ? "text-muted line-through" : ""}`}>{s.titulo}</span>
             </li>
           ))}

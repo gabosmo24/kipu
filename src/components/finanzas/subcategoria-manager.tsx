@@ -49,7 +49,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
           Agregar
         </button>
       </form>
-      {state.errors.length > 0 && <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
 
       {subcats.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">

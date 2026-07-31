@@ -35,7 +35,7 @@ export default function LoginForm() {
       </div>
 
       {state.error && (
-        <p className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
+        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
       )}
 
       <button

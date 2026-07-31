@@ -245,7 +245,7 @@ export default function PronosticoItem({
             )}
           </div>
           {state.errors.length > 0 && (
-            <p className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
+            <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
           )}
           <div className="mt-4 flex justify-end">
             <button

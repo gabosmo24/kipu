@@ -153,7 +153,7 @@ export default function FrenteSelect({
           </button>
         </div>
       )}
-      {error && <p className="mt-1 text-micro text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-micro text-danger">{error}</p>}
     </div>
   );
 }

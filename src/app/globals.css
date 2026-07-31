@@ -228,6 +228,67 @@ button:disabled {
 }
 
 /* ---------------------------------------------------------------------------
+   FOCO DE TECLADO. No existía ninguno: 42 controles apagaban el `outline` del
+   navegador y lo cambiaban por un borde de 1 px que se pierde, y uno lo apagaba
+   sin reemplazo. Quien navega con teclado no sabía dónde estaba parado.
+
+   Va sin `@layer` a propósito: las utilidades de Tailwind viven en capas, y lo
+   que está fuera de capa les gana pase lo que pase. Así una clase suelta
+   `outline-none` no vuelve a dejar un control sin foco visible.
+
+   `:focus-visible` y no `:focus`: el anillo aparece al navegar con teclado, no
+   al hacer clic con el mouse, que es lo que molesta y por lo que la gente lo
+   apagaba en primer lugar.
+--------------------------------------------------------------------------- */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  /* El halo despega el anillo de fondos con color —las tarjetas de plástico,
+     una fila resaltada— donde el índigo solo se confundiría. Nada de tocar
+     `border-radius` aquí: el contorno ya sigue la forma del elemento, y
+     forzarlo deformaría los botones redondos mientras tienen el foco. */
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* Sobre el plástico el anillo va oscuro: el índigo sobre un degradado claro de
+   color pierde contraste, y estos botones viven encima de uno. */
+.tarjeta-plastico button:focus-visible {
+  outline-color: #0f1729;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.65);
+}
+
+/* ÁREA DE TOQUE. 17 botones de solo ícono no tenían caja: el objetivo clicable
+   era el glifo, de 14 a 18 px, cuando el mínimo cómodo son 32. Se agranda con
+   un pseudo-elemento en vez de con padding para no mover el diseño ni un píxel:
+   la caja crece por debajo, lo que se ve queda igual. */
+.area-toque {
+  position: relative;
+}
+.area-toque::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+/* Acciones que solo aparecen al pasar el cursor (editar, borrar, archivar):
+   con teclado recibían el foco pero seguían invisibles, así que la acción
+   destructiva estaba ahí sin verse. Los 13 usos de `opacity-0` de la app son
+   exactamente esos botones, así que la regla se puede escribir una vez aquí en
+   vez de en trece archivos —y cubre también los que se agreguen después—.
+   Dos formas: la clase en el botón mismo, o en el contenedor que lo envuelve. */
+.opacity-0:focus-visible,
+.opacity-0:has(:focus-visible) {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
    Movimiento — pulido premium. Entradas con stagger y feedback de press. Solo
    transform/opacity. Respeta prefers-reduced-motion. La curva `--ease-out` se
    declara arriba, junto a los tokens, porque `@theme` la usa como curva por
@@ -410,5 +471,24 @@ button:not(:disabled):active {
   }
   .tarjeta-plastico.metal:hover::after {
     animation: none;
+  }
+  /* El resto del movimiento que se había quedado fuera: el giro continuo del
+     spinner —la única animación sin fin de la app— y cualquier utilidad que
+     mueva o escale. El color y la opacidad se conservan: ayudan a entender qué
+     cambió y no marean. Se apaga por defecto todo lo que desplace, para que una
+     animación nueva no se cuele por olvido. */
+  .animate-spin {
+    animation: none;
+  }
+  .transition-transform,
+  [class*="hover:scale-"],
+  [class*="hover:translate-"],
+  [class*="group-hover:translate-"] {
+    transition-property: opacity, color, background-color, border-color;
+  }
+  [class*="hover:scale-"]:hover,
+  [class*="hover:translate-"]:hover,
+  .group:hover [class*="group-hover:translate-"] {
+    transform: none;
   }
 }
