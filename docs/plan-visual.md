@@ -83,7 +83,13 @@ Los conteos de abajo salen de ahí.
 
 ## Fase 1 · Cimientos
 
-Tokens que hoy no existen. Es la fase que más rinde y la que más se ve.
+**Estado: hecha** (2026-07-31), en `feat/visual-f1-cimientos`, 68 archivos.
+Capturas del después en `docs/capturas/f1/`.
+
+Lo que quedó, medido en el navegador: curva propia en las 168 transiciones
+(160 ms), `--muted` claro de 4.48 a 5.05:1, escala sin un solo tamaño
+arbitrario, cuatro radios, tres elevaciones. El escalón `micro` (11 px) se
+conservó a propósito: 114 textos viven en cajas de alto fijo.
 
 - **Escala tipográfica**: de 9 tamaños con **142 arbitrarios** (`text-[10px]`
   ×26, `text-[11px]` ×114, `text-[13px]` ×2) a **6 escalones** con nombre.
@@ -230,7 +236,7 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 | Fase | Rama | Estado | Mezclada |
 |---|---|---|---|
 | 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | pendiente |
-| 1 · Cimientos | — | pendiente | — |
+| 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | pendiente |
 | 2 · Foco y teclado | — | pendiente | — |
 | 3 · Componentes base | — | pendiente | — |
 | 4 · Pantallas | — | pendiente | — |
