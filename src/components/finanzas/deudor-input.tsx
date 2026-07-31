@@ -117,7 +117,7 @@ export default function DeudorInput({
       {abierto && lista.length > 0 && (
         <div
           ref={caja}
-          className="anim-in absolute left-0 right-0 top-[calc(100%+2px)] z-30 max-h-[8.75rem] overflow-y-auto rounded-app border border-line bg-surface p-1 shadow-lg"
+          className="anim-in absolute left-0 right-0 top-[calc(100%+2px)] z-30 scroll-estable max-h-[8.75rem] overflow-y-auto rounded-app border border-line bg-surface p-1 shadow-lg"
         >
           <ul>
             {lista.map((d, i) => (

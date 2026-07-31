@@ -39,6 +39,7 @@ import { getReglas } from "@/lib/alertas";
 import { CLASES_TARJETA, CLASES_CREDITO } from "@/lib/alerta-reglas";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
+import ListaVerMas from "@/components/ui/lista-ver-mas";
 import { resumenReglas } from "@/lib/alertas-ui";
 
 export const dynamic = "force-dynamic";
@@ -594,11 +595,12 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
             Todavía no registras abonos de este préstamo.
           </p>
         ) : (
-          <ul className="space-y-2">
-            {detalle.pagos.map((p) => (
+          <ListaVerMas
+            etiqueta="pagos"
+            items={detalle.pagos.map((p) => (
               <CreditoPagoItem key={p.id} accountId={cuenta.id} pago={p} />
             ))}
-          </ul>
+          />
         )}
         {detalle.pagos.length > 0 && (
           <p className="mt-2 text-[11px] text-muted">

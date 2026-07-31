@@ -95,9 +95,32 @@
 }
 
 /* El hueco de la barra de scroll se reserva siempre: así el contenido no se
-   recorre cuando una página crece y aparece el scroll. */
+   recorre cuando una página crece y aparece el scroll. Lo mismo vale para
+   cualquier caja con scroll propio —listas largas, menús, la barra lateral—:
+   `.scroll-estable` les guarda el hueco aunque todavía no haya barra. */
 html {
   scrollbar-gutter: stable;
+}
+
+.scroll-estable {
+  scrollbar-gutter: stable;
+  /* Delgada a propósito: el hueco se reserva siempre, así que conviene que
+     cueste poco ancho —en el riel de la barra lateral, 15 px se notarían—. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.scroll-estable::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-estable::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-estable::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+.scroll-estable::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 body {

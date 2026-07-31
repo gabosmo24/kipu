@@ -284,6 +284,11 @@ neutra de siempre.
 - El detalle de una cuenta se abre desde tres pantallas, así que el enlace de
   volver sigue a `?de=tarjetas|creditos` y cae a **Cuentas** cuando no viene:
   quien entró por Tarjetas espera regresar a Tarjetas.
+- Toda caja con scroll propio lleva **`.scroll-estable`** (`globals.css`): el
+  hueco de la barra se reserva aunque no haya barra, para que el contenido no
+  se recorra al aparecer. Va delgada (8 px) justo porque el hueco es
+  permanente. Listas largas: `ui/lista-ver-mas.tsx` recorta a los primeros y
+  despliega el resto dentro de esa caja.
 - `NuevaCuentaForm` acepta `kinds` para limitar los tipos: desde **Tarjetas**
   solo débito y crédito; desde **Créditos**, solo crédito y préstamo.
 

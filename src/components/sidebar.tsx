@@ -158,7 +158,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
       <div aria-hidden className="w-14 shrink-0 lg:w-60" />
 
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
+        className={`fixed left-0 top-0 z-50 scroll-estable flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
           abierta ? "w-60 shadow-xl lg:shadow-none" : "w-14 lg:w-60"
         }`}
       >

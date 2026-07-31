@@ -89,7 +89,7 @@ export default function Modal({
   // Se monta en el `body` y no donde se declaró: si no, cualquier ancestro con
   // `overflow: hidden` —como las tarjetas— lo recorta.
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center">
+    <div className="fixed inset-0 z-[60] scroll-estable flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
       <div
         className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-2xl border border-line bg-surface p-5 shadow-lg`}
