@@ -161,6 +161,9 @@ export default async function TarjetasPage() {
   const deudaTotal = tarjetas.reduce((s, a) => s + a.balance_base, 0);
   const ldcTotal = tarjetas.reduce((s, a) => s + (a.credit_limit ?? 0) * a.rate_base, 0);
   const enDebito = debitos.reduce((s, a) => s + a.balance_base, 0);
+  // Se topa en 1: una tarjeta sobregirada no debe pintar la barra fuera de su
+  // caja. El monto de abajo sí muestra el exceso.
+  const usoTotal = ldcTotal > 0 ? Math.min(1, deudaTotal / ldcTotal) : null;
 
   const alta = (
     <NuevaCuentaForm
@@ -202,11 +205,24 @@ export default async function TarjetasPage() {
             <div className="rounded-xl border border-line bg-surface p-4">
               <div className="text-xs text-muted">Línea usada</div>
               <div className="mt-1 font-mono text-lg font-semibold">
-                {ldcTotal > 0 ? `${Math.round((deudaTotal / ldcTotal) * 100)}%` : "—"}
+                {usoTotal !== null ? `${Math.round(usoTotal * 100)}%` : "—"}
               </div>
               <div className="text-[11px] text-muted">
                 {money(deudaTotal, base)} de {money(ldcTotal, base)}
               </div>
+              {usoTotal !== null && (
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                  {/* Mismos cortes de color que la barra de cada tarjeta: si
+                      aquí el 85% se viera tranquilo y allá en rojo, el resumen
+                      contradiría al detalle. */}
+                  <div
+                    className={`h-full rounded-full ${
+                      usoTotal > 0.8 ? "bg-danger" : usoTotal > 0.5 ? "bg-warning" : "bg-accent"
+                    }`}
+                    style={{ width: `${Math.max(usoTotal * 100, 1.5)}%` }}
+                  />
+                </div>
+              )}
             </div>
             <div className="rounded-xl border border-line bg-surface p-4">
               <div className="text-xs text-muted">En débito</div>
