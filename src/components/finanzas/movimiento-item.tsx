@@ -16,6 +16,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { fechaMx } from "@/lib/fechas";
+import { clasesBoton } from "@/components/ui/boton";
 
 export default function MovimientoItem({
   mov,
@@ -130,7 +131,7 @@ export default function MovimientoItem({
             <button
               type="submit"
               disabled={pending}
-              className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+              className={clasesBoton("primario", "accent", "sm")}
             >
               Guardar
             </button>
@@ -200,7 +201,7 @@ export default function MovimientoItem({
             <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
               Cancelar
             </button>
-            <button type="submit" disabled={pending} className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50">
+            <button type="submit" disabled={pending} className={clasesBoton("primario", "accent", "sm")}>
               Guardar
             </button>
           </div>

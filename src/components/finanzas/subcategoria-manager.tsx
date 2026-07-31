@@ -11,6 +11,7 @@ import { useCategorias, useCategoriaMap } from "./categorias-context";
 import type { Subcategory } from "@/lib/finanzas/types";
 import { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: SubcatState = { ok: false, errors: [] };
 export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[] }) {
@@ -43,7 +44,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-3 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           Agregar
         </button>

@@ -20,6 +20,7 @@ import { useProyectosAgenda } from "./proyectos-context";
 import { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: EventoState = { ok: false, errors: [] };
 // Alertas fijas + "Personalizada"; el valor viaja en minutos.
@@ -454,7 +455,7 @@ export default function AgendarForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Guardar"}
         </button>

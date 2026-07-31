@@ -7,6 +7,7 @@ import { saveIncomeAction, type IngresoState } from "@/app/finanzas/ingresos/act
 import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: IngresoState = { ok: false, errors: [] };
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
@@ -61,7 +62,7 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Agregar ingreso"}
         </button>

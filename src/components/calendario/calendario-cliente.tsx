@@ -18,6 +18,7 @@ import { estiloChip } from "@/lib/agenda-ui";
 import AgendarForm from "@/components/agenda/agendar-form";
 import Modal from "@/components/ui/modal";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -131,7 +132,7 @@ export default function CalendarioCliente({
         <button
           type="button"
           onClick={() => abrirAgendar()}
-          className="flex items-center gap-1.5 rounded-app bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover active:scale-[0.98]"
+          className={clasesBoton()}
         >
           <CalendarPlus size={15} /> Agendar
         </button>

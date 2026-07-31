@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { cambiarPasswordAction, type PasswordState } from "@/app/perfil/actions";
 import { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: PasswordState = { ok: false, error: null };
 export default function CambiarPasswordForm() {
@@ -38,7 +39,7 @@ export default function CambiarPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-1 self-start rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+        className={`${clasesBoton()} mt-1 self-start`}
       >
         {pending ? "Guardando…" : "Cambiar contraseña"}
       </button>

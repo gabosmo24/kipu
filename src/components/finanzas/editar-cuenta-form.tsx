@@ -17,6 +17,7 @@ import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: CuentaState = { ok: false, errors: [] };
 export default function EditarCuentaForm({
@@ -184,7 +185,7 @@ export default function EditarCuentaForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Guardar cambios"}
         </button>

@@ -8,6 +8,7 @@ import type { FinancialAccount, GoalProgress } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: GoalState = { ok: false, errors: [] };
 export default function ObjetivoForm({
@@ -122,7 +123,7 @@ export default function ObjetivoForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : editar ? "Guardar cambios" : "Crear objetivo"}
         </button>

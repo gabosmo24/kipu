@@ -7,6 +7,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: CardTxnState = { ok: false, errors: [] };
 export default function CardTxnForm({ accountId }: { accountId: string }) {
@@ -69,7 +70,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Registrar"}
         </button>

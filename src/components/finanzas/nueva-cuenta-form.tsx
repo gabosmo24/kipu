@@ -8,6 +8,7 @@ import Modal from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const KINDS = ["debit", "cash", "credit_card", "credito", "prestamo", "investment", "bien"] as const;
 
@@ -49,7 +50,7 @@ export default function NuevaCuentaForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-app bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+        className={clasesBoton()}
       >
         <Plus size={16} /> {label}
       </button>
@@ -266,7 +267,7 @@ export default function NuevaCuentaForm({
             <button
               type="submit"
               disabled={pending}
-              className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className={clasesBoton()}
             >
               {pending ? "Guardando…" : "Guardar cuenta"}
             </button>

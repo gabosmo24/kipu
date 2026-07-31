@@ -7,6 +7,7 @@ import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -108,7 +109,7 @@ export default function CreditoCotejarForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Ajustando…" : "Guardar corte"}
         </button>

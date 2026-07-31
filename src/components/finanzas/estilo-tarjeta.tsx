@@ -13,6 +13,7 @@ import {
   type EstiloTarjeta,
 } from "@/lib/finanzas/tarjeta-estilos";
 import Modal from "@/components/ui/modal";
+import { clasesBoton } from "@/components/ui/boton";
 
 /**
  * Botón de paleta para cambiar el aspecto de una tarjeta: los dos tonos del
@@ -197,7 +198,7 @@ export default function EstiloTarjeta({
               type="button"
               onClick={guardar}
               disabled={pending || !hayCambios}
-              className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className={clasesBoton("primario", "accent", "sm")}
             >
               {pending ? "Guardando…" : "Guardar"}
             </button>

@@ -16,6 +16,7 @@ import type { TarjetaOpcion } from "./msi-form";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: MsiEditState = { ok: false, errors: [] };
 function Form({
@@ -158,7 +159,7 @@ function Form({
         <button
           type="submit"
           disabled={pending}
-          className="ml-auto rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
+          className={`${clasesBoton()} ml-auto`}
         >
           {pending ? "Guardando…" : "Guardar cambios"}
         </button>

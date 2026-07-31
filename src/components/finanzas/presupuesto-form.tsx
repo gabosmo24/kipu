@@ -14,6 +14,7 @@ import { useCategorias } from "./categorias-context";
 import { useConfirm } from "@/components/ui/confirm";
 import AgregarCategoria from "./agregar-categoria";
 import CampoMonto from "@/components/ui/campo-monto";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: BudgetState = { ok: false, updated: 0, errors: [] };
 const CLASSES: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
@@ -183,7 +184,7 @@ export default function PresupuestoForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Guardar presupuesto"}
         </button>

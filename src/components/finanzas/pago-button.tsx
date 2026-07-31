@@ -6,6 +6,7 @@ import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: PayState = { ok: false, errors: [] };
 
@@ -98,7 +99,7 @@ export default function PagoButton({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-3 py-1 text-xs font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton("primario", "accent", "sm")}
         >
           {pending ? "Pagando…" : "Confirmar pago"}
         </button>

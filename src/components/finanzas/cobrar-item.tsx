@@ -18,6 +18,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -221,7 +222,7 @@ export default function CobrarItem({
             <button
               type="submit"
               disabled={collecting}
-              className="rounded-app bg-accent px-3 py-1 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className={clasesBoton("primario", "accent", "sm")}
             >
               {collecting ? "Cobrando…" : "Confirmar cobro"}
             </button>

@@ -10,6 +10,7 @@ import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 export default function CobrarForm({
@@ -130,7 +131,7 @@ export default function CobrarForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : editar ? "Guardar cambios" : "Agregar por cobrar"}
         </button>

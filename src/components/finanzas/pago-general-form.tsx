@@ -8,6 +8,7 @@ import type { ResumenPago } from "@/lib/finanzas/queries";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useModalClose } from "@/components/ui/modal";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: PayState = { ok: false, errors: [] };
 type Origen = { id: string; name: string; balance: number };
@@ -203,7 +204,7 @@ export default function PagoGeneralForm({
         <button
           type="submit"
           disabled={pending || origenes.length === 0}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton()}
         >
           {pending ? "Registrando…" : "Registrar pago"}
         </button>

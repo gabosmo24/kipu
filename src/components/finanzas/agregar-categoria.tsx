@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
+import { clasesBoton } from "@/components/ui/boton";
 import {
   agregarCategoriaAction,
   type CategoriaState,
@@ -71,7 +72,7 @@ export default function AgregarCategoria({
           type="button"
           onClick={agregar}
           disabled={pending}
-          className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className={clasesBoton("primario", "accent", "sm")}
         >
           {pending ? "…" : "Agregar"}
         </button>

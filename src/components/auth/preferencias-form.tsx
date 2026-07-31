@@ -6,6 +6,7 @@ import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { Usuario } from "@/lib/auth";
 import { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: PrefState = { ok: false, error: null };
 const MODULOS: Array<{ key: string; label: string; desc: string }> = [
@@ -74,7 +75,7 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-60"
+        className={clasesBoton()}
       >
         {pending ? "Guardando…" : "Guardar preferencias"}
       </button>

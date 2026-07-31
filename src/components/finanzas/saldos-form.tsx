@@ -5,6 +5,7 @@ import { Lock, Pencil, X } from "lucide-react";
 import { updateBalancesAction, type SaldosState } from "@/app/finanzas/saldos/actions";
 import { KIND_LABEL_PLURAL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: SaldosState = { ok: false, updated: 0, skipped: 0, errors: [] };
 
@@ -79,7 +80,7 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
             <button
               type="button"
               onClick={() => setEditando(true)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-app bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+              className={`${clasesBoton()} ml-auto`}
             >
               <Pencil size={15} /> Editar saldos
             </button>
@@ -129,7 +130,7 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
           <button
             type="submit"
             disabled={pending}
-            className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+            className={clasesBoton()}
           >
             {pending ? "Guardando…" : "Guardar saldos"}
           </button>

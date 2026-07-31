@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { guardarNotificacionesAction, type PrefState } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: PrefState = { ok: false, error: null };
 
@@ -43,7 +44,7 @@ export default function NotificacionesForm({ user }: { user: Usuario }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50 active:scale-[0.98]"
+          className={clasesBoton()}
         >
           {pending ? "Guardando…" : "Guardar avisos"}
         </button>

@@ -8,6 +8,7 @@ import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/action
 import { ES_HEX } from "@/lib/agenda-ui";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 const initial: ProyectoState = { ok: false, errors: [] };
 const COLORES = ["#0d9488", "#2563ff", "#e0408a", "#f5a524", "#16a34a", "#dc2626", "#8b5cf6"];
@@ -87,7 +88,7 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
       </div>
       <MensajeError errores={state.errors} />
       <div className="flex justify-end">
-        <button type="submit" disabled={pending} className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50">
+        <button type="submit" disabled={pending} className={clasesBoton()}>
           {pending ? "Creando…" : "Crear proyecto"}
         </button>
       </div>

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { agregarTareaRapida } from "@/app/pendientes/actions";
+import { clasesBoton } from "@/components/ui/boton";
 
 export default function AgregarPendienteBoton({
   label = "Agrega un pendiente",
@@ -67,7 +68,7 @@ export default function AgregarPendienteBoton({
                 <button
                   type="submit"
                   disabled={pending}
-                  className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+                  className={clasesBoton()}
                 >
                   {pending ? "Agregando…" : "Agregar"}
                 </button>
