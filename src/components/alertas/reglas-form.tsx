@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Bell, BellOff, Smartphone } from "lucide-react";
 import { guardarReglaAction, type ReglaState } from "@/app/alertas/reglas-actions";
 import { campoCls } from "@/components/ui/campo";
+import { clasesBoton } from "@/components/ui/boton";
 import {
   metaDeClase,
   type ClaseRegla,
@@ -123,7 +124,7 @@ function Regla({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-app border border-line px-3 py-1.5 text-xs font-medium transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+          className={clasesBoton("contorno", "accent", "sm")}
         >
           {pending ? "Guardando…" : "Guardar"}
         </button>
