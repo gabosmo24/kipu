@@ -2225,3 +2225,144 @@ export async function getCreditoDetalle(accountId: string): Promise<CreditoDetal
     ultimoCorte: cortes[0] ?? null,
   };
 }
+
+/* ---------------------------------------------------------------------------
+   Resumen para pagar una tarjeta o un crédito
+--------------------------------------------------------------------------- */
+
+export type ResumenPago = {
+  id: string;
+  name: string;
+  kind: string;
+  account_mask: string | null;
+  /** Lo que se debe hoy. */
+  saldo: number;
+  currency: string;
+  /* Solo tarjetas */
+  corte: string | null;
+  proximo_corte: string | null;
+  limite_pago: string | null;
+  /** Saldo con el que cerró el último corte: eso es lo que se factura. */
+  saldo_al_corte: number | null;
+  /** Mensualidades MSI de esta tarjeta que caen en este periodo. */
+  msi_del_periodo: number | null;
+  /** Cuánto pagar para no generar intereses. */
+  pago_sin_intereses: number | null;
+  /* Solo créditos y préstamos */
+  mensualidad: number | null;
+  proximo_pago: string | null;
+};
+
+/** Día `dia` del mes de `base` (o el último, si el mes no llega). */
+function diaDelMes(base: Date, dia: number, desplazaMeses = 0): string {
+  const y = base.getUTCFullYear();
+  const m = base.getUTCMonth() + desplazaMeses;
+  const ultimo = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(dia, ultimo))).toISOString().slice(0, 10);
+}
+
+/**
+ * Fechas del ciclo de una tarjeta: el último corte (lo que ya se facturó), el
+ * siguiente, y la fecha límite de pago, que es el primer día de pago DESPUÉS
+ * del último corte — por eso cuando `due_day` es menor que `cut_day` cae en el
+ * mes siguiente.
+ */
+export function ciclosDeTarjeta(hoy: string, cutDay: number | null, dueDay: number | null) {
+  if (!cutDay) return { corte: null, proximoCorte: null, limite: null };
+  const base = new Date(`${hoy}T00:00:00Z`);
+  const esteMes = diaDelMes(base, cutDay);
+  const corte = esteMes <= hoy ? esteMes : diaDelMes(base, cutDay, -1);
+  const proximoCorte = esteMes > hoy ? esteMes : diaDelMes(base, cutDay, 1);
+
+  let limite: string | null = null;
+  if (dueDay) {
+    const c = new Date(`${corte}T00:00:00Z`);
+    const mismoMes = diaDelMes(c, dueDay);
+    limite = mismoMes > corte ? mismoMes : diaDelMes(c, dueDay, 1);
+  }
+  return { corte, proximoCorte, limite };
+}
+
+/**
+ * Todo lo que hace falta para pagar una deuda con criterio: cuánto se debe,
+ * cuándo corta, hasta cuándo hay para pagar y cuánto evita intereses.
+ *
+ * El pago sin intereses sale del **saldo con el que cerró el último corte**
+ * menos las mensualidades de MSI que todavía no vencen: esas ya tienen su
+ * propio calendario y no hay que adelantarlas. Es un cálculo sobre lo que está
+ * registrado en Kipu; si no has capturado todos los cargos, no va a cuadrar con
+ * el estado de cuenta.
+ */
+export async function getResumenPagos(): Promise<ResumenPago[]> {
+  const [accounts, planes] = await Promise.all([
+    getFinancialAccounts(),
+    getInstallmentPlans(),
+  ]);
+  const deudas = accounts.filter((a) => esDeuda(a.kind));
+  if (deudas.length === 0) return [];
+
+  const hoy = todayMx();
+  // Saldo al corte de cada tarjeta: apertura + cargos − pagos hasta esa fecha.
+  const cortes = new Map<string, string>();
+  for (const a of deudas) {
+    const { corte } = ciclosDeTarjeta(hoy, a.cut_day, a.due_day);
+    if (corte) cortes.set(a.id, corte);
+  }
+  const ids = [...cortes.keys()];
+  const saldos = new Map<string, number>();
+  if (ids.length > 0) {
+    const filas = await query<{ aid: string; delta: number }>(
+      `SELECT ct.account_id AS aid,
+              SUM(CASE WHEN ct.kind = 'charge' THEN ct.amount_centavos
+                       ELSE -ct.amount_centavos END) AS delta
+         FROM card_transactions ct
+         JOIN financial_accounts a ON a.id = ct.account_id
+         JOIN unnest($1::uuid[], $2::date[]) AS f(aid, corte) ON f.aid = ct.account_id
+        WHERE (a.opening_date IS NULL OR ct.txn_date > a.opening_date)
+          AND ct.txn_date <= f.corte
+        GROUP BY ct.account_id`,
+      [ids, ids.map((i) => cortes.get(i))]
+    );
+    for (const f of filas) saldos.set(f.aid, Number(f.delta));
+  }
+
+  return deudas.map((a) => {
+    const { corte, proximoCorte, limite } = ciclosDeTarjeta(hoy, a.cut_day, a.due_day);
+    const mios = planes.filter((p) => p.account_id === a.id);
+    // Lo que vence este periodo es una mensualidad por plan vivo; el resto no
+    // se adelanta.
+    const msiPeriodo = mios.reduce(
+      (s, p) => s + (p.installments_total > p.installments_paid ? p.monthly_amount : 0),
+      0
+    );
+    const msiFuturo = mios.reduce((s, p) => {
+      const restantes = p.installments_total - p.installments_paid;
+      return s + Math.max(0, restantes - 1) * p.monthly_amount;
+    }, 0);
+
+    let saldoAlCorte: number | null = null;
+    let pagoSinIntereses: number | null = null;
+    if (corte) {
+      const apertura = a.opening_balance ?? 0;
+      saldoAlCorte = apertura + (saldos.get(a.id) ?? 0) / 100;
+      pagoSinIntereses = Math.max(0, saldoAlCorte - msiFuturo);
+    }
+
+    return {
+      id: a.id,
+      name: a.name,
+      kind: a.kind,
+      account_mask: a.account_mask,
+      saldo: a.balance,
+      currency: a.currency,
+      corte,
+      proximo_corte: proximoCorte,
+      limite_pago: limite,
+      saldo_al_corte: saldoAlCorte,
+      msi_del_periodo: corte ? msiPeriodo : null,
+      pago_sin_intereses: pagoSinIntereses,
+      mensualidad: a.next_due_amount,
+      proximo_pago: a.next_due_date,
+    };
+  });
+}

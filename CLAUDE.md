@@ -229,6 +229,24 @@ Cómo se mantiene correcto el saldo (`src/lib/finanzas/creditos.ts`):
   algo con valor (no solo tipos) desde `tareas.ts` en un componente de cliente
   arrastra `db.ts` → `next/headers` al bundle y **rompe el build**.
 
+### Pagar una tarjeta o un crédito
+`PagoGeneralForm` (botón **Registrar pago**) vive en Agenda de pagos, Tarjetas y
+Créditos, y también como atajo al pie del alta de ingreso. Antes había que
+entrar a la ficha de cada cuenta.
+- **Un ingreso no entra a una tarjeta**: el selector de cuenta destino de un
+  ingreso solo ofrece cuentas de las que puedes disponer (`esActivo`). Meterlo a
+  la tarjeta sería contarlo dos veces — el dinero llega a algún lado y de ahí se
+  paga, que es un pago, no un ingreso.
+- `getResumenPagos()` calcula el **pago para no generar intereses** =
+  saldo con que cerró el último corte − las mensualidades de MSI que todavía no
+  vencen (esas tienen su propio calendario). Se muestra con las fechas de corte
+  y límite, y **avisando que sale de lo capturado en Kipu**.
+- `ciclosDeTarjeta()` resuelve las fechas: la límite de pago es el primer
+  `due_day` **después** del corte, por eso cae al mes siguiente cuando el día de
+  pago es menor que el de corte.
+- El atajo del ingreso va como **hermano** del formulario, no dentro: un
+  `<form>` dentro de otro es HTML inválido y rompe la hidratación.
+
 ### Dinero por proyecto
 `financial_events.proyecto_id` y `card_transactions.proyecto_id`: un movimiento
 puede pertenecer a un proyecto. El selector es opcional y sale en los

@@ -8,8 +8,10 @@ import {
   getRecurringItems,
   getSubcategories,
   getUnlinkedMovements,
+  getResumenPagos,
 } from "@/lib/finanzas/queries";
-import { mxn } from "@/lib/finanzas/dominio";
+import { mxn, esLiquida } from "@/lib/finanzas/dominio";
+import EnlacePago from "@/components/finanzas/enlace-pago";
 import IngresoItem from "@/components/finanzas/ingreso-item";
 import IngresosArchivados from "@/components/finanzas/ingresos-archivados";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
@@ -36,6 +38,7 @@ export default async function IngresosPage() {
     recurrentes,
     forecasts,
     candidatos,
+    resumenPagos,
   ] = await Promise.all([
     getIncomeStreams(),
     // Ingresos ya registrados: incluye los cobros hechos desde "Por cobrar".
@@ -47,7 +50,13 @@ export default async function IngresosPage() {
     getRecurringItems(),
     getForecasts(),
     getUnlinkedMovements("inflow"),
+    getResumenPagos(),
   ]);
+  // Origen posible de un pago: de aquí sí se puede disponer del dinero.
+  const origenesPago = accounts
+    .filter((a) => esLiquida(a.kind))
+    .sort((x, y) => y.balance - x.balance)
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
   // Esta pantalla es solo del lado positivo.
   const recurrentesIn = recurrentes.filter((r) => r.flow === "inflow");
   const pronosticosIn = forecasts.filter((f) => f.event_type === "inflow");
@@ -85,6 +94,9 @@ export default async function IngresosPage() {
             receivables={receivables}
             tipoFijo="inflow"
           />
+          {/* Hermano del formulario, no hijo: un <form> dentro de otro es HTML
+              inválido y rompe la hidratación. */}
+          <EnlacePago destinos={resumenPagos} origenes={origenesPago} />
         </BotonModal>
         <BotonModal label="Traspaso" title="Traspaso entre cuentas" icon="cuenta" variant="outline">
           <TraspasoForm accounts={accounts} />

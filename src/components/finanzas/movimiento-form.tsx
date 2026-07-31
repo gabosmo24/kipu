@@ -8,7 +8,7 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { mxn, todayMx, esBien, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esBien, esCredito, esPrestamo, esActivo } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
@@ -83,6 +83,10 @@ export default function MovimientoForm({
     (a) => !esBien(a.kind) && !esCredito(a.kind) && !esPrestamo(a.kind)
   );
   const cuentasCobro = cuentasMovimiento;
+  // Un ingreso entra a una cuenta de la que puedes disponer. Meterlo directo a
+  // una tarjeta sería contarlo dos veces: el dinero llega a algún lado y de ahí
+  // se paga la tarjeta, que es un pago, no un ingreso.
+  const cuentasIngreso = accounts.filter((a) => esActivo(a.kind));
 
   return (
     <form ref={formRef} action={formAction}>
@@ -158,7 +162,7 @@ export default function MovimientoForm({
           className={inputCls}
         >
           <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
-          {(esCobro ? cuentasCobro : cuentasMovimiento).map((a) => (
+          {(esCobro ? cuentasCobro : tipo === "inflow" ? cuentasIngreso : cuentasMovimiento).map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>

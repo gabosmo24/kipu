@@ -1,13 +1,22 @@
 import PageHead from "@/components/ui/page-head";
 import Link from "next/link";
 import { Landmark, HandCoins, TriangleAlert } from "lucide-react";
-import { getFinancialAccounts, getMonedaBase } from "@/lib/finanzas/queries";
+import {
+  getFinancialAccounts,
+  getMonedaBase,
+  getFrentes,
+  getResumenPagos,
+} from "@/lib/finanzas/queries";
+import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
+import PagoGeneralForm from "@/components/finanzas/pago-general-form";
+import BotonModal from "@/components/ui/boton-modal";
 import {
   money,
   mxn,
   todayMx,
   esCredito,
   esPrestamo,
+  esLiquida,
   CREDIT_TYPE_LABEL,
   diffDiasIso,
 } from "@/lib/finanzas/dominio";
@@ -20,7 +29,18 @@ export const dynamic = "force-dynamic";
 const DIAS_PARA_COTEJAR = 35;
 
 export default async function CreditosPage() {
-  const [accounts, base] = await Promise.all([getFinancialAccounts(), getMonedaBase()]);
+  const [accounts, base, frentes, resumenPagos] = await Promise.all([
+    getFinancialAccounts(),
+    getMonedaBase(),
+    getFrentes(),
+    getResumenPagos(),
+  ]);
+  // Destinos de pago de esta pantalla: solo créditos y préstamos.
+  const destinosPago = resumenPagos.filter((r) => r.kind !== "credit_card");
+  const origenesPago = accounts
+    .filter((a) => esLiquida(a.kind))
+    .sort((x, y) => y.balance - x.balance)
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
   const creditos = accounts.filter((a) => esCredito(a.kind));
   const prestamos = accounts.filter((a) => esPrestamo(a.kind));
   const total = [...creditos, ...prestamos].reduce((s, a) => s + a.balance_base, 0);
@@ -28,9 +48,11 @@ export default async function CreditosPage() {
   if (creditos.length === 0 && prestamos.length === 0) {
     return (
       <div className="w-full">
-        <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas." />
+        <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas.">
+          <NuevaCuentaForm frentes={frentes} kindInicial="credito" label="Nuevo crédito o préstamo" />
+        </PageHead>
         <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
-          No tienes créditos ni préstamos. Agrega uno desde “Cuentas → Nueva cuenta”.
+          No tienes créditos ni préstamos. Agrega el primero con “Nuevo crédito o préstamo”.
         </p>
       </div>
     );
@@ -38,7 +60,12 @@ export default async function CreditosPage() {
 
   return (
     <div className="w-full">
-      <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas." />
+      <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas.">
+        <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
+          <PagoGeneralForm destinos={destinosPago} origenes={origenesPago} />
+        </BotonModal>
+        <NuevaCuentaForm frentes={frentes} kindInicial="credito" label="Nuevo crédito o préstamo" />
+      </PageHead>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">
         <div className="text-xs text-muted">Deuda en créditos y préstamos</div>

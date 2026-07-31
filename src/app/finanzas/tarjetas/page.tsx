@@ -5,16 +5,23 @@ import {
   getFinancialAccounts,
   getInstallmentPlans,
   getMonedaBase,
+  getFrentes,
+  getResumenPagos,
 } from "@/lib/finanzas/queries";
-import { money } from "@/lib/finanzas/dominio";
+import { money, esLiquida } from "@/lib/finanzas/dominio";
+import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
+import PagoGeneralForm from "@/components/finanzas/pago-general-form";
+import BotonModal from "@/components/ui/boton-modal";
 
 export const dynamic = "force-dynamic";
 
 export default async function TarjetasPage() {
-  const [accounts, plans, base] = await Promise.all([
+  const [accounts, plans, base, frentes, resumenPagos] = await Promise.all([
     getFinancialAccounts(),
     getInstallmentPlans(),
     getMonedaBase(),
+    getFrentes(),
+    getResumenPagos(),
   ]);
   const tarjetas = accounts.filter((a) => a.kind === "credit_card");
   const msiPorCuenta = new Map<string, number>();
@@ -23,6 +30,12 @@ export default async function TarjetasPage() {
     const rem = p.installments_total - p.installments_paid;
     if (rem > 0) msiPorCuenta.set(p.account_id, (msiPorCuenta.get(p.account_id) ?? 0) + 1);
   }
+
+  const destinosPago = resumenPagos.filter((r) => r.kind === "credit_card");
+  const origenesPago = accounts
+    .filter((a) => esLiquida(a.kind))
+    .sort((x, y) => y.balance - x.balance)
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
 
   const deudaTotal = tarjetas.reduce((s, a) => s + a.balance_base, 0);
   const ldcTotal = tarjetas.reduce((s, a) => s + (a.credit_limit ?? 0) * a.rate_base, 0);
@@ -38,7 +51,12 @@ export default async function TarjetasPage() {
 
   return (
     <div className="w-full">
-      <PageHead icon={CreditCard} title="Tarjetas" sub="Tus tarjetas de crédito, uso de línea y vencimientos." />
+      <PageHead icon={CreditCard} title="Tarjetas" sub="Tus tarjetas de crédito, uso de línea y vencimientos.">
+        <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
+          <PagoGeneralForm destinos={destinosPago} origenes={origenesPago} />
+        </BotonModal>
+        <NuevaCuentaForm frentes={frentes} kindInicial="credit_card" label="Nueva tarjeta" />
+      </PageHead>
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="text-xs text-muted">Deuda en tarjetas</div>

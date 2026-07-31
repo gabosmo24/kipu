@@ -19,13 +19,19 @@ export type CreditoOpcion = { id: string; name: string };
 export default function NuevaCuentaForm({
   frentes = [],
   creditos = [],
+  kindInicial = "debit",
+  label = "Nueva cuenta",
 }: {
   frentes?: Frente[];
   /** Créditos existentes, para ligar un bien al que lo financia. */
   creditos?: CreditoOpcion[];
+  /** Tipo preseleccionado: se abre desde Tarjetas o desde Créditos. */
+  kindInicial?: (typeof KINDS)[number];
+  /** Texto del botón; el formulario es el mismo en todos lados. */
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("debit");
+  const [kind, setKind] = useState<(typeof KINDS)[number]>(kindInicial);
   // La divisa elegida se muestra en las etiquetas de los montos.
   const [moneda, setMoneda] = useState(MONEDAS[0].code);
   const [pending, startTransition] = useTransition();
@@ -43,10 +49,10 @@ export default function NuevaCuentaForm({
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 rounded-app bg-accent px-3.5 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
       >
-        <Plus size={16} /> Nueva cuenta
+        <Plus size={16} /> {label}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Nueva cuenta" wide>
+      <Modal open={open} onClose={() => setOpen(false)} title={label} wide>
         <form
           action={(fd) =>
             startTransition(async () => {

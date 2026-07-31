@@ -10,8 +10,11 @@ import {
   getPaymentsAgenda,
   getMonedaBase,
   getInstallmentPlans,
+  getResumenPagos,
+  getFinancialAccounts,
 } from "@/lib/finanzas/queries";
-import { money } from "@/lib/finanzas/dominio";
+import { money, esLiquida } from "@/lib/finanzas/dominio";
+import PagoGeneralForm from "@/components/finanzas/pago-general-form";
 import type { AgendaItem } from "@/lib/finanzas/types";
 import PagoButton from "@/components/finanzas/pago-button";
 import PageHead from "@/components/ui/page-head";
@@ -49,12 +52,18 @@ function etiquetaDia(iso: string, hoy: string): { titulo: string; nota: string; 
 }
 
 export default async function PagosPage() {
-  const [agenda, base, plans, reglasAlerta] = await Promise.all([
+  const [agenda, base, plans, reglasAlerta, resumenPagos, cuentas] = await Promise.all([
     getPaymentsAgenda(30),
     getMonedaBase(),
     getInstallmentPlans(),
     getReglas(["pago_proximo"]),
+    getResumenPagos(),
+    getFinancialAccounts(),
   ]);
+  const origenesPago = cuentas
+    .filter((a) => esLiquida(a.kind))
+    .sort((x, y) => y.balance - x.balance)
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }));
   // MSI activos por tarjeta, para ofrecer avanzarlos al pagarla.
   const msiPorCuenta = new Map<string, { planes: number; mensual: number }>();
   for (const p of plans) {
@@ -82,6 +91,9 @@ export default async function PagosPage() {
         title="Agenda de pagos"
         sub="Lo que tienes que pagar en los próximos 30 días."
       >
+        <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
+          <PagoGeneralForm destinos={resumenPagos} origenes={origenesPago} />
+        </BotonModal>
         <BotonModal label="Alertas" title="Avisos de pagos" icon="recordatorio" variant="outline">
           <ReglasForm
             clases={["pago_proximo"]}
