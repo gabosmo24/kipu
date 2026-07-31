@@ -206,7 +206,10 @@ export type ProyectoState = { ok: boolean; errors: string[] };
 export async function crearProyectoAction(_prev: ProyectoState, fd: FormData): Promise<ProyectoState> {
   const nombre = String(fd.get("nombre") ?? "").trim();
   if (!nombre) return { ok: false, errors: ["Nombre requerido"] };
-  const color = String(fd.get("color") ?? "#0d9488").trim() || "#0d9488";
+  // Solo hex: ahora el color puede venir del selector del sistema, así que se
+  // valida en vez de guardar lo que llegue.
+  const colorRaw = String(fd.get("color") ?? "").trim();
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : "#0d9488";
   const descripcion = String(fd.get("descripcion") ?? "").trim() || null;
   const fechaRaw = String(fd.get("fecha_objetivo") ?? "").trim();
   const fecha_objetivo = fechaOk(fechaRaw) ? fechaRaw : null;

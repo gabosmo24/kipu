@@ -2,8 +2,10 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/actions";
+import { ES_HEX } from "@/lib/agenda-ui";
 
 const initial: ProyectoState = { ok: false, errors: [] };
 const inputCls =
@@ -14,6 +16,11 @@ const COLORES = ["#0d9488", "#2563ff", "#e0408a", "#f5a524", "#16a34a", "#dc2626
 
 export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(crearProyectoAction, initial);
+  const [color, setColor] = useState(COLORES[0]);
+  // El color propio se elige con el selector nativo del sistema, igual que en
+  // la agenda: el + solo lo abre.
+  const colorRef = useRef<HTMLInputElement>(null);
+  const esPropio = !COLORES.includes(color) && ES_HEX.test(color);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -26,16 +33,54 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
+      <input type="hidden" name="color" value={color} />
       <input name="nombre" required autoFocus placeholder="Nombre del proyecto" autoComplete="off" className={inputCls} />
       <div>
         <label className={labelCls}>Color</label>
-        <div className="flex gap-2">
-          {COLORES.map((c, i) => (
-            <label key={c} className="cursor-pointer">
-              <input type="radio" name="color" value={c} defaultChecked={i === 0} className="peer sr-only" />
-              <span className="block h-7 w-7 rounded-full ring-2 ring-transparent peer-checked:ring-accent" style={{ background: c }} />
-            </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {COLORES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setColor(c)}
+              aria-label={`Color ${c}`}
+              aria-pressed={color === c}
+              style={{ background: c }}
+              className={`h-7 w-7 rounded-full transition-transform ${
+                color === c
+                  ? "ring-2 ring-accent ring-offset-2 ring-offset-[var(--surface)]"
+                  : "opacity-80 hover:opacity-100"
+              }`}
+            />
           ))}
+
+          <button
+            type="button"
+            onClick={() => colorRef.current?.click()}
+            title="Color personalizado"
+            aria-label="Color personalizado"
+            aria-pressed={esPropio}
+            style={esPropio ? { background: color } : undefined}
+            className={`grid h-7 w-7 place-items-center rounded-full transition-colors ${
+              esPropio
+                ? "ring-2 ring-accent ring-offset-2 ring-offset-[var(--surface)]"
+                : "border border-dashed border-line text-muted hover:border-accent hover:text-accent"
+            }`}
+          >
+            {!esPropio && <Plus size={14} />}
+          </button>
+          <input
+            ref={colorRef}
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            className="sr-only"
+            aria-hidden
+            tabIndex={-1}
+          />
+          {esPropio && (
+            <span className="font-mono text-[11px] text-muted">{color.toUpperCase()}</span>
+          )}
         </div>
       </div>
       <div>
