@@ -27,14 +27,16 @@ export default function TarjetaPlastico({
       className={`tarjeta-plastico group relative overflow-hidden rounded-xl p-4 ring-1 ring-black/5 ${className}`}
       style={{ background: fondoTarjeta(estilo) }}
     >
-      {/* El brillo es lo que lo hace leer como plástico y no como un
-          rectángulo de color; se aviva un poco en hover. */}
+      {/* La banda diagonal es el reflejo que corre a lo largo del cristal; se
+          aviva un poco en hover. Va suave a propósito: el brillo especular y
+          los filos los pone `.tarjeta-plastico` en CSS, y si esta banda pesa
+          demasiado los tonos del degradado se lavan. */}
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-300 group-hover:opacity-100"
         style={{
           background:
-            "linear-gradient(115deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 58%, rgba(255,255,255,.28) 100%)",
+            "linear-gradient(115deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.10) 30%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 60%, rgba(255,255,255,.18) 100%)",
         }}
       />
       {children}

@@ -194,10 +194,37 @@ button:not(:disabled):active {
   max-width: 100%;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  /* El cristal se hace con luz, no con desenfoque: `backdrop-filter` no aporta
+     nada aquí porque el degradado es opaco y detrás solo hay fondo liso —no
+     habría qué difuminar, solo costo de render—. Lo que lee como vidrio es el
+     filo superior encendido, el canto inferior un punto más oscuro y la sombra
+     que lo despega del fondo. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+    0 2px 8px rgba(15, 23, 42, 0.1);
   transition:
     transform 0.3s var(--ease-out),
     box-shadow 0.3s var(--ease-out);
+}
+
+/* Brillo especular: la luz que caería sobre una superficie curva. Va en
+   `::before` para no meter otro nodo por tarjeta, y como los hijos son
+   `relative` se pinta debajo del contenido sin taparlo. */
+.tarjeta-plastico::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 12% -10%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(90% 60% at 100% 105%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 60%);
+  opacity: 0.9;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.tarjeta-plastico:hover::before {
+  opacity: 1;
 }
 
 /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas.
@@ -212,7 +239,10 @@ button:not(:disabled):active {
 
 .tarjeta-plastico:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 14px 30px rgba(15, 23, 42, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
