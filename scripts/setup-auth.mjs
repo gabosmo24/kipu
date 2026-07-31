@@ -45,6 +45,13 @@ await c.query(
 );
 await c.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`);
 
+// Nombre de usuario sin distinguir mayúsculas: no pueden existir "Gabo" y
+// "gabo" como dos cuentas. El login busca por `lower(usuario)`, así que este
+// índice además es el que usa esa consulta.
+await c.query(
+  `CREATE UNIQUE INDEX IF NOT EXISTS usuarios_usuario_lower_uidx ON usuarios (lower(usuario))`
+);
+
 // 2) Usuario demo (no pisa el hash si ya existe)
 const demo = await c.query(
   `INSERT INTO usuarios (nombre, usuario, pass_hash) VALUES ($1,$2,$3)

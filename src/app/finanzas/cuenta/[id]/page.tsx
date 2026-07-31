@@ -596,7 +596,7 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
           </p>
         ) : (
           <ListaVerMas
-            etiqueta="pagos"
+            etiqueta="abonos"
             items={detalle.pagos.map((p) => (
               <CreditoPagoItem key={p.id} accountId={cuenta.id} pago={p} />
             ))}
@@ -725,11 +725,12 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
             Todavía no registras pagos de este crédito.
           </p>
         ) : (
-          <ul className="space-y-2">
-            {detalle.pagos.map((p) => (
+          <ListaVerMas
+            etiqueta="pagos"
+            items={detalle.pagos.map((p) => (
               <CreditoPagoItem key={p.id} accountId={cuenta.id} pago={p} />
             ))}
-          </ul>
+          />
         )}
       </section>
     </div>

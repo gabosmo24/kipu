@@ -44,7 +44,12 @@ export async function findByUsuario(
   usuario: string
 ): Promise<(Usuario & { pass_hash: string }) | null> {
   const rows = await query<Usuario & { pass_hash: string }>(
-    `SELECT id, nombre, usuario, pass_hash FROM usuarios WHERE usuario = $1`,
+    // Sin distinguir mayúsculas: "Gabo" y "gabo" son la misma persona, y en el
+    // teléfono la primera letra sale en mayúscula sola. El registro ya guarda
+    // en minúsculas; `lower()` de los dos lados cubre también lo que se haya
+    // creado antes de esa regla, y el índice único sobre `lower(usuario)`
+    // impide que existan dos que solo difieran en mayúsculas.
+    `SELECT id, nombre, usuario, pass_hash FROM usuarios WHERE lower(usuario) = lower($1)`,
     [usuario]
   );
   return rows[0] ?? null;
