@@ -11,12 +11,9 @@ import CategoriaSelect from "./categoria-select";
 import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
 import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: RecurringState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function RecurrenteForm({
   item,
   flowFijo,
@@ -91,26 +88,26 @@ export default function RecurrenteForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Nombre</label>
+          <label className={etiquetaCls}>Nombre</label>
           <input
             name="name"
             required
             defaultValue={item?.name ?? ""}
             placeholder="Ej. Internet, Renta…"
             autoComplete="off"
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Monto</label>
+          <label className={etiquetaCls}>Monto</label>
           <CampoMonto
             name="amount"
             defaultValue={item ? item.amount.toFixed(2) : ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Categoría</label>
+          <label className={etiquetaCls}>Categoría</label>
         <CategoriaSelect
           key={flow}
           tone={flow === "inflow" ? "in" : "out"}
@@ -120,13 +117,13 @@ export default function RecurrenteForm({
         </div>
         {cuentas.length > 0 && (
           <div className="col-span-2">
-            <label className={labelCls}>
+            <label className={etiquetaCls}>
               {flow === "inflow" ? "¿A qué cuenta entra?" : "Forma de pago"}
             </label>
             <select
               name="account_id"
               defaultValue={item?.account_id ?? ""}
-              className={inputCls}
+              className={campoCls}
             >
               <option value="">Sin especificar</option>
               {cuentas.map((a) => (
@@ -143,26 +140,26 @@ export default function RecurrenteForm({
           </div>
         )}
         <div>
-          <label className={labelCls}>Día del mes</label>
+          <label className={etiquetaCls}>Día del mes</label>
           <input
             name="day_of_month"
             type="number"
             min="1"
             max="31"
             defaultValue={item?.day_of_month ?? ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         {cadence === "biweekly" && (
           <div>
-            <label className={labelCls}>Segundo día</label>
+            <label className={etiquetaCls}>Segundo día</label>
             <input
               name="day_of_month_2"
               type="number"
               min="1"
               max="31"
               defaultValue={item?.day_of_month_2 ?? ""}
-              className={inputCls}
+              className={campoCls}
             />
           </div>
         )}

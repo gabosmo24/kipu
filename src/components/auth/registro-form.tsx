@@ -3,11 +3,10 @@
 import { useActionState } from "react";
 import { UserPlus, User, Lock, IdCard } from "lucide-react";
 import { registroAction, type RegistroState } from "@/app/registro/actions";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: RegistroState = { error: null };
-const fieldCls =
-  "w-full rounded-app border border-line bg-surface py-2.5 pl-10 pr-3 text-sm outline-none placeholder:text-muted transition-colors focus:border-accent";
-
 export default function RegistroForm() {
   const [state, formAction, pending] = useActionState(registroAction, initial);
 
@@ -15,24 +14,22 @@ export default function RegistroForm() {
     <form action={formAction} className="flex flex-col gap-3">
       <div className="relative">
         <IdCard size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input name="nombre" placeholder="Tu nombre" autoComplete="name" autoFocus className={fieldCls} />
+        <input name="nombre" placeholder="Tu nombre" autoComplete="name" autoFocus className={campoCls} />
       </div>
       <div className="relative">
         <User size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input name="usuario" placeholder="Usuario" autoComplete="username" className={fieldCls} />
+        <input name="usuario" placeholder="Usuario" autoComplete="username" className={campoCls} />
       </div>
       <div className="relative">
         <Lock size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input name="password" type="password" placeholder="Contraseña" autoComplete="new-password" className={fieldCls} />
+        <input name="password" type="password" placeholder="Contraseña" autoComplete="new-password" className={campoCls} />
       </div>
       <div className="relative">
         <Lock size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input name="confirmar" type="password" placeholder="Confirmar contraseña" autoComplete="new-password" className={fieldCls} />
+        <input name="confirmar" type="password" placeholder="Confirmar contraseña" autoComplete="new-password" className={campoCls} />
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
-      )}
+      <MensajeError errores={state.error} />
 
       <button
         type="submit"

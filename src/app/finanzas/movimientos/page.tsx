@@ -19,6 +19,7 @@ import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { ArrowUpRight, X } from "lucide-react";
 import Link from "next/link";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -101,9 +102,9 @@ export default async function MovimientosPage({
           )}
         </h2>
         {egresos.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+          <EstadoVacio>
             Sin egresos todavía. Registra el primero con “Nuevo egreso”.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2 stagger">
             {egresos.map((m) => (
@@ -150,10 +151,10 @@ export default async function MovimientosPage({
           </span>
         </div>
         {recurrentesOut.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+          <EstadoVacio>
             Sin gastos recurrentes. Agrega renta, internet, suscripciones… y el flujo los
             proyecta cada mes.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2">
             {recurrentesOut.map((r) => (
@@ -193,10 +194,10 @@ export default async function MovimientosPage({
           </span>
         </div>
         {pronosticosOut.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+          <EstadoVacio>
             Sin egresos pronosticados. Estima lo que viene y el flujo lo usa hasta que
             registres el real.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2">
             {pronosticosOut.map((f) => (

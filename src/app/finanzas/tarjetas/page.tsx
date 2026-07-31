@@ -19,6 +19,7 @@ import TarjetaPlastico from "@/components/finanzas/tarjeta-plastico";
 import AccionesTarjeta from "@/components/finanzas/acciones-tarjeta";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import BotonModal from "@/components/ui/boton-modal";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -190,9 +191,9 @@ export default async function TarjetasPage() {
       </PageHead>
 
       {tarjetas.length === 0 && debitos.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           No tienes tarjetas ni cuentas de débito. Agrega la primera con “Nueva tarjeta”.
-        </p>
+        </EstadoVacio>
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">

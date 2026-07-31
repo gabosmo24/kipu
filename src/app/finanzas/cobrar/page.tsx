@@ -17,6 +17,7 @@ import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
 import { HandCoins, Users, Briefcase, CheckCircle2 } from "lucide-react";
 import { resumenReglas } from "@/lib/alertas-ui";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -110,9 +111,9 @@ export default async function CobrarPage() {
       </PageHead>
 
       {receivables.length === 0 && liquidados.length === 0 && archivados.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Nadie te debe (o ya cobraste todo). Agrega uno con “Nuevo por cobrar”.
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-7">
           {secciones.map((s) => (

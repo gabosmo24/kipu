@@ -7,12 +7,9 @@ import { mxn, todayMx, diaYMes } from "@/lib/finanzas/dominio";
 import type { ResumenPago } from "@/lib/finanzas/queries";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useModalClose } from "@/components/ui/modal";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: PayState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 type Origen = { id: string; name: string; balance: number };
 
 /**
@@ -68,12 +65,12 @@ export default function PagoGeneralForm({
     <form action={formAction}>
       <div className="space-y-3">
         <div>
-          <label className={labelCls}>¿Qué vas a pagar?</label>
+          <label className={etiquetaCls}>¿Qué vas a pagar?</label>
           <select
             name="target_id"
             value={destinoId}
             onChange={(e) => setDestinoId(e.target.value)}
-            className={inputCls}
+            className={campoCls}
           >
             {destinos.map((d) => (
               <option key={d.id} value={d.id}>
@@ -153,8 +150,8 @@ export default function PagoGeneralForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Sale de</label>
-            <select name="source_id" className={inputCls}>
+            <label className={etiquetaCls}>Sale de</label>
+            <select name="source_id" className={campoCls}>
               {origenes.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name} · {mxn(o.balance)}
@@ -163,12 +160,12 @@ export default function PagoGeneralForm({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Fecha</label>
-            <input name="date" type="date" defaultValue={todayMx()} className={inputCls} />
+            <label className={etiquetaCls}>Fecha</label>
+            <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
           </div>
           <div className="col-span-2">
-            <label className={labelCls}>Monto</label>
-            <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={inputCls} />
+            <label className={etiquetaCls}>Monto</label>
+            <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
             {sugerencias.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {sugerencias.map((s) => (

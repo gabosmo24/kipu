@@ -10,12 +10,9 @@ import {
 import { todayMx, diaYMes } from "@/lib/finanzas/dominio";
 import type { BloqueTiempo } from "@/lib/tareas";
 import Modal from "@/components/ui/modal";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: BloqueState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 /** Ratos apartados en la agenda para trabajar un pendiente. */
 export default function BloquesModal({
   open,
@@ -83,23 +80,23 @@ export default function BloquesModal({
         <input type="hidden" name="tarea_id" value={tareaId} />
         <div className="grid grid-cols-3 gap-2">
           <div className="col-span-3 sm:col-span-1">
-            <label className={labelCls}>Día</label>
+            <label className={etiquetaCls}>Día</label>
             <input
               name="fecha"
               type="date"
               required
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className={inputCls}
+              className={campoCls}
             />
           </div>
           <div>
-            <label className={labelCls}>De</label>
-            <input name="hora_inicio" type="time" required defaultValue="09:00" className={inputCls} />
+            <label className={etiquetaCls}>De</label>
+            <input name="hora_inicio" type="time" required defaultValue="09:00" className={campoCls} />
           </div>
           <div>
-            <label className={labelCls}>A</label>
-            <input name="hora_fin" type="time" required defaultValue="10:00" className={inputCls} />
+            <label className={etiquetaCls}>A</label>
+            <input name="hora_fin" type="time" required defaultValue="10:00" className={campoCls} />
           </div>
         </div>
 

@@ -41,6 +41,7 @@ import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 import ListaVerMas from "@/components/ui/lista-ver-mas";
 import { resumenReglas } from "@/lib/alertas-ui";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -317,9 +318,9 @@ async function CardBody({ accountId }: { accountId: string }) {
               </span>
             </div>
             {myPlans.length === 0 && (
-              <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+              <EstadoVacio>
                 Sin compras a meses en esta tarjeta.
-              </p>
+              </EstadoVacio>
             )}
             <ul className="space-y-2">
               {myPlans.map((p) => {
@@ -377,9 +378,9 @@ async function CardBody({ accountId }: { accountId: string }) {
             </span>
           </div>
           {txns.length === 0 ? (
-            <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+            <EstadoVacio>
               Sin cargos ni pagos registrados.
-            </p>
+            </EstadoVacio>
           ) : (
             <ul className="space-y-2">
               {txns.map((t) => (
@@ -450,9 +451,9 @@ async function MovementsBody({ accountId, kind }: { accountId: string; kind: str
         </div>
       </div>
       {movs.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin movimientos en esta cuenta.
-        </p>
+        </EstadoVacio>
       ) : (
         <ul className="space-y-2">
           {movs.map((m) => (
@@ -568,13 +569,13 @@ async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
         </p>
       )}
 
-      <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+      <EstadoVacio>
         Un bien no tiene movimientos. Su valor lo actualizas en{" "}
         <Link href="/finanzas/saldos" className="text-accent">
           Actualizar saldos
         </Link>
         .
-      </p>
+      </EstadoVacio>
     </div>
   );
 }
@@ -591,9 +592,9 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
       <section>
         <h2 className="mb-2 text-sm font-semibold text-muted">Abonos registrados</h2>
         {detalle.pagos.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+          <EstadoVacio>
             Todavía no registras abonos de este préstamo.
-          </p>
+          </EstadoVacio>
         ) : (
           <ListaVerMas
             etiqueta="abonos"
@@ -721,9 +722,9 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
       <section>
         <h2 className="mb-2 text-sm font-semibold text-muted">Pagos registrados</h2>
         {detalle.pagos.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+          <EstadoVacio>
             Todavía no registras pagos de este crédito.
-          </p>
+          </EstadoVacio>
         ) : (
           <ListaVerMas
             etiqueta="pagos"

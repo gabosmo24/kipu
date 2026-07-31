@@ -6,12 +6,9 @@ import { useActionState, useEffect, useRef } from "react";
 import { saveIncomeAction, type IngresoState } from "@/app/finanzas/ingresos/actions";
 import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: IngresoState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = useActionState(saveIncomeAction, initial);
   const cerrarModal = useModalClose();
@@ -29,16 +26,16 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Nombre</label>
-          <input name="name" required placeholder="Ej. Nómina, Consultoría…" autoComplete="off" className={inputCls} />
+          <label className={etiquetaCls}>Nombre</label>
+          <input name="name" required placeholder="Ej. Nómina, Consultoría…" autoComplete="off" className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Monto mensual</label>
-          <CampoMonto name="amount_monthly" className={inputCls} />
+          <label className={etiquetaCls}>Monto mensual</label>
+          <CampoMonto name="amount_monthly" className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Tipo</label>
-          <select name="income_type" defaultValue="fixed" className={inputCls}>
+          <label className={etiquetaCls}>Tipo</label>
+          <select name="income_type" defaultValue="fixed" className={campoCls}>
             {Object.entries(INCOME_TYPE_LABEL).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
@@ -47,8 +44,8 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
           </select>
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>Quién te paga (opcional)</label>
-          <input name="source" placeholder="Ej. GFC" autoComplete="off" className={inputCls} />
+          <label className={etiquetaCls}>Quién te paga (opcional)</label>
+          <input name="source" placeholder="Ej. GFC" autoComplete="off" className={campoCls} />
         </div>
       </div>
 

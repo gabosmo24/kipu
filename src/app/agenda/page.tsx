@@ -4,6 +4,7 @@ import { todayMx } from "@/lib/finanzas/dominio";
 import AgendarForm from "@/components/agenda/agendar-form";
 import EventoItem from "@/components/agenda/evento-item";
 import BotonModal from "@/components/ui/boton-modal";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,9 @@ export default async function AgendaPage() {
       </header>
 
       {groups.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Nada agendado. Crea tu primer evento o recordatorio con “Agendar”.
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-5">
           {groups.map((g) => (

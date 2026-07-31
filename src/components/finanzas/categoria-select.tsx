@@ -10,9 +10,7 @@ import {
 } from "@/app/finanzas/presupuesto/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import { useCategorias } from "./categorias-context";
-
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+import { campoCls } from "@/components/ui/campo";
 
 /** Selector de categoría con "Personalizar…" para crear una nueva al vuelo.
  *  Las propias se pueden renombrar o borrar, igual que los frentes. */
@@ -88,7 +86,7 @@ export default function CategoriaSelect({
             if (e.key === "Escape") setModo("none");
           }}
           placeholder={modo === "editar" ? "Nuevo nombre" : "Nombre de la categoría"}
-          className={inputCls}
+          className={campoCls}
         />
         <button
           type="button"
@@ -128,7 +126,7 @@ export default function CategoriaSelect({
           }
           elegir(e.target.value);
         }}
-        className={inputCls}
+        className={campoCls}
       >
         <option value="">{placeholder}</option>
         {opciones.map((c) => (

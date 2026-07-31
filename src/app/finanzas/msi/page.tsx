@@ -6,6 +6,7 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import BotonModal from "@/components/ui/boton-modal";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,9 @@ export default async function MsiPage() {
             <MsiForm tarjetas={tarjetas} />
           </BotonModal>
         </PageHead>
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin compras a meses activas. Registra la primera con “Nuevo MSI”.
-        </p>
+        </EstadoVacio>
       </div>
     );
   }

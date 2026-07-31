@@ -6,6 +6,7 @@ import PronosticoItem from "@/components/finanzas/pronostico-item";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { ArrowDownLeft, ArrowUpRight, LineChart } from "lucide-react";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -53,9 +54,9 @@ function Seccion({
         )}
       </div>
       {items.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+        <EstadoVacio>
           {vacio}
-        </p>
+        </EstadoVacio>
       ) : (
         <ul className="flex flex-col gap-2 stagger">
           {items.map((f) => (

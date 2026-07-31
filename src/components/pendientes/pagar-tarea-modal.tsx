@@ -6,11 +6,10 @@ import { pagarTareaAction, type PagoTareaState } from "@/app/pendientes/actions"
 import { todayMx, money, KIND_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: PagoTareaState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
-
 export type CuentaPago = { id: string; name: string; kind: string; currency: string; balance: number };
 
 // Pregunta de qué cuenta o tarjeta salió el pago y lo registra en Finanzas.
@@ -49,7 +48,7 @@ export default function PagarTareaModal({
         <div className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-muted">Cuenta o tarjeta</label>
-            <select name="account_id" required defaultValue="" className={inputCls}>
+            <select name="account_id" required defaultValue="" className={campoCls}>
               <option value="" disabled>
                 Elige…
               </option>
@@ -85,19 +84,17 @@ export default function PagarTareaModal({
                 name="monto"
                 required
                 defaultValue={monto != null ? monto.toFixed(2) : ""}
-                className={inputCls}
+                className={campoCls}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-muted">Fecha</label>
-              <input name="fecha" type="date" defaultValue={todayMx()} className={inputCls} />
+              <input name="fecha" type="date" defaultValue={todayMx()} className={campoCls} />
             </div>
           </div>
         </div>
 
-        {state.errors.length > 0 && (
-          <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
-        )}
+        <MensajeError errores={state.errors} />
 
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-app px-3 py-2 text-sm text-muted hover:bg-surface-2">

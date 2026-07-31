@@ -5,12 +5,10 @@ import { saveCardTxnAction, type CardTxnState } from "@/app/finanzas/cuenta/acti
 import { todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: CardTxnState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function CardTxnForm({ accountId }: { accountId: string }) {
   const proyectos = useProyectosAgenda();
   const [kind, setKind] = useState<"charge" | "payment">("charge");
@@ -40,22 +38,22 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Comercio / concepto</label>
-          <input name="merchant" placeholder="Ej. Amazon" autoComplete="off" className={inputCls} />
+          <label className={etiquetaCls}>Comercio / concepto</label>
+          <input name="merchant" placeholder="Ej. Amazon" autoComplete="off" className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Monto</label>
-          <CampoMonto name="amount" className={inputCls} />
+          <label className={etiquetaCls}>Monto</label>
+          <CampoMonto name="amount" className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Fecha</label>
-          <input name="txn_date" type="date" defaultValue={todayMx()} className={inputCls} />
+          <label className={etiquetaCls}>Fecha</label>
+          <input name="txn_date" type="date" defaultValue={todayMx()} className={campoCls} />
         </div>
         {/* Un cargo puede ser gasto de un proyecto; un pago de la tarjeta no. */}
         {kind === "charge" && proyectos.length > 0 && (
           <div className="col-span-2">
-            <label className={labelCls}>Proyecto (opcional)</label>
-            <select name="proyecto_id" defaultValue="" className={inputCls}>
+            <label className={etiquetaCls}>Proyecto (opcional)</label>
+            <select name="proyecto_id" defaultValue="" className={campoCls}>
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -66,7 +64,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
           </div>
         )}
       </div>
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
       <div className="mt-3 flex justify-end">
         <button
           type="submit"

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Modal, { MODAL_ICONS, type ModalIcon, type ModalTone } from "./modal";
+import { clasesBoton } from "./boton";
 
 // Botón "+ …" que abre un formulario en un modal centrado.
 // `children` es JSX normal (no una función), para poder usarse desde Server
@@ -37,26 +38,16 @@ export default function BotonModal({
 }) {
   const [open, setOpen] = useState(false);
   const Icon = MODAL_ICONS[icon] ?? MODAL_ICONS.plus;
-  const OUTLINE: Record<ModalTone, string> = {
-    accent: "border border-line text-muted hover:border-accent hover:text-text",
-    success: "border border-success/40 text-success hover:bg-success/10",
-    danger: "border border-danger/40 text-danger hover:bg-danger/10",
-  };
-  const PRIMARY: Record<ModalTone, string> = {
-    accent: "bg-accent text-accent-fg hover:bg-accent-hover",
-    success: "bg-success text-white hover:opacity-90",
-    danger: "bg-danger text-white hover:opacity-90",
-  };
-  const cls = variant === "primary" ? PRIMARY[tone] : OUTLINE[tone];
+  // La matriz vive en `boton.tsx`: tenerla aquí era la razón de que fuera de
+  // los modales el mismo botón se rehiciera a mano.
+  const cls = clasesBoton(variant === "primary" ? "primario" : "contorno", tone, size === "sm" ? "sm" : "md");
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
         title={activo ? activoTitulo : undefined}
-        className={`flex items-center gap-1.5 rounded-app font-medium transition-colors active:scale-[0.98] ${
-          size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-2 text-sm"
-        } ${cls}`}
+        className={cls}
       >
         <Icon
           size={size === "sm" ? 13 : 16}

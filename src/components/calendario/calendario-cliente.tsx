@@ -17,6 +17,7 @@ import { mxn } from "@/lib/finanzas/dominio";
 import { estiloChip } from "@/lib/agenda-ui";
 import AgendarForm from "@/components/agenda/agendar-form";
 import Modal from "@/components/ui/modal";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -427,7 +428,7 @@ function VistaLista({ anio, mes, items, hoy }: { anio: number; mes: number; item
     else groups.push({ date: it.date, items: [it] });
   }
   if (groups.length === 0) {
-    return <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">Sin nada este mes.</p>;
+    return <EstadoVacio>Sin nada este mes.</EstadoVacio>;
   }
   return (
     <div className="mx-auto max-w-2xl space-y-4">

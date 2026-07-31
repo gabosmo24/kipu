@@ -12,6 +12,7 @@ import { getCurrentUserId } from "@/lib/session";
 import { todayMx } from "@/lib/finanzas/dominio";
 import AlertaItem from "@/components/alertas/alerta-item";
 import MarcarTodas from "@/components/alertas/marcar-todas";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -92,11 +93,11 @@ export default async function AlertasPage({
       </div>
 
       {alertas.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           {tipo
             ? "Nada de este tipo por ahora."
             : "Sin alertas todavía. Aquí van a aparecer los avisos de tu agenda, tus pagos y lo que venza."}
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-6">
           {recientes.length > 0 && (

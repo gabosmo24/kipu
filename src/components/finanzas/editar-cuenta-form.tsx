@@ -15,12 +15,10 @@ import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: CuentaState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function EditarCuentaForm({
   account,
   frentes = [],
@@ -52,16 +50,16 @@ export default function EditarCuentaForm({
       <input type="hidden" name="id" value={account.id} />
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Nombre</label>
-          <input name="name" required defaultValue={account.name} className={inputCls} />
+          <label className={etiquetaCls}>Nombre</label>
+          <input name="name" required defaultValue={account.name} className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Institución</label>
-          <input name="institution" defaultValue={account.institution ?? ""} className={inputCls} />
+          <label className={etiquetaCls}>Institución</label>
+          <input name="institution" defaultValue={account.institution ?? ""} className={campoCls} />
         </div>
         <div>
-          <label className={labelCls}>Divisa</label>
-          <select name="currency" defaultValue={account.currency} className={inputCls}>
+          <label className={etiquetaCls}>Divisa</label>
+          <select name="currency" defaultValue={account.currency} className={campoCls}>
             {MONEDAS.map((m) => (
               <option key={m.code} value={m.code}>
                 {m.code}
@@ -71,11 +69,11 @@ export default function EditarCuentaForm({
         </div>
         {esCred ? (
           <div>
-            <label className={labelCls}>Tipo de crédito</label>
+            <label className={etiquetaCls}>Tipo de crédito</label>
             <select
               name="credit_type"
               defaultValue={account.credit_type ?? "personal"}
-              className={inputCls}
+              className={campoCls}
             >
               {CREDIT_TYPES.map((t) => (
                 <option key={t.key} value={t.key}>
@@ -88,44 +86,44 @@ export default function EditarCuentaForm({
           <FrenteSelect frentes={frentes} defaultValue={account.entity} />
         )}
         <div>
-          <label className={labelCls}>Últimos 4 dígitos (opcional)</label>
-          <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={inputCls} />
+          <label className={etiquetaCls}>Últimos 4 dígitos (opcional)</label>
+          <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={campoCls} />
         </div>
 
         {esTarjeta && (
           <>
             <div className="col-span-2">
-              <label className={labelCls}>Línea de crédito</label>
+              <label className={etiquetaCls}>Línea de crédito</label>
               <CampoMonto
                 name="credit_limit"
                 defaultValue={account.credit_limit != null ? account.credit_limit.toFixed(2) : ""}
-                className={inputCls}
+                className={campoCls}
               />
             </div>
             <div>
-              <label className={labelCls}>Día de corte</label>
-              <input name="cut_day" type="number" min="1" max="31" defaultValue={account.cut_day ?? ""} className={inputCls} />
+              <label className={etiquetaCls}>Día de corte</label>
+              <input name="cut_day" type="number" min="1" max="31" defaultValue={account.cut_day ?? ""} className={campoCls} />
             </div>
             <div>
-              <label className={labelCls}>Día de pago</label>
-              <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
+              <label className={etiquetaCls}>Día de pago</label>
+              <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={campoCls} />
             </div>
           </>
         )}
 
         {(esCred || esPrestamo(account.kind)) && (
           <div className="col-span-2">
-            <label className={labelCls}>Día de pago</label>
-            <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={inputCls} />
+            <label className={etiquetaCls}>Día de pago</label>
+            <input name="due_day" type="number" min="1" max="31" defaultValue={account.due_day ?? ""} className={campoCls} />
           </div>
         )}
         {esBien(account.kind) && (
           <div className="col-span-2">
-            <label className={labelCls}>Crédito que lo financia</label>
+            <label className={etiquetaCls}>Crédito que lo financia</label>
             <select
               name="bien_credito_id"
               defaultValue={account.bien_credito_id ?? ""}
-              className={inputCls}
+              className={campoCls}
             >
               <option value="">Sin crédito</option>
               {creditos.map((cr) => (
@@ -149,27 +147,27 @@ export default function EditarCuentaForm({
         {deuda && (
           <>
             <div>
-              <label className={labelCls}>Próximo vencimiento</label>
-              <input name="next_due_date" type="date" defaultValue={account.next_due_date ?? ""} className={inputCls} />
+              <label className={etiquetaCls}>Próximo vencimiento</label>
+              <input name="next_due_date" type="date" defaultValue={account.next_due_date ?? ""} className={campoCls} />
             </div>
             <div>
-              <label className={labelCls}>Monto a pagar</label>
+              <label className={etiquetaCls}>Monto a pagar</label>
               <CampoMonto
                 name="next_due_amount"
                 defaultValue={account.next_due_amount != null ? account.next_due_amount.toFixed(2) : ""}
-                className={inputCls}
+                className={campoCls}
               />
             </div>
 
             <div className="col-span-2 rounded-app border border-line p-3">
-              <label className={`${labelCls} flex items-center gap-1.5`}>
+              <label className={`${etiquetaCls} flex items-center gap-1.5`}>
                 <Users size={13} className="text-accent" /> Deuda espejo
               </label>
               <input
                 name="mirror_holder"
                 defaultValue={account.mirror_holder ?? ""}
                 placeholder="¿Quién paga realmente esta deuda?"
-                className={inputCls}
+                className={campoCls}
               />
               <p className="mt-1 text-micro text-muted">
                 Déjalo vacío si la pagas tú. Si la paga alguien más (le prestaste la tarjeta,
@@ -181,7 +179,7 @@ export default function EditarCuentaForm({
         )}
       </div>
 
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
       <div className="mt-4 flex justify-end">
         <button
           type="submit"

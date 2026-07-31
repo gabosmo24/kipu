@@ -20,6 +20,7 @@ import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
 import BotonModal from "@/components/ui/boton-modal";
 import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
 import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -107,9 +108,9 @@ async function ObjetivosView({ month }: { month: string }) {
         </BotonModal>
       </div>
       {progress.goals.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin objetivos aún. Crea el primero con “Crear objetivo”.
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-3 stagger">
           {progress.goals.map((g) => (
@@ -185,13 +186,13 @@ async function ComparativoView({ month }: { month: string }) {
       )}
 
       {cmp.rows.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin datos de gasto ni presupuesto este mes. Ve a{" "}
           <Link href="/finanzas/presupuesto?vista=configurar" className="text-accent">
             Configurar
           </Link>
           .
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-2">
           <div className="flex px-3 text-micro font-medium uppercase tracking-wide text-muted">

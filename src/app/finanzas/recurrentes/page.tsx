@@ -4,6 +4,7 @@ import RecurrenteItem from "@/components/finanzas/recurrente-item";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { Repeat } from "lucide-react";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,9 @@ export default async function RecurrentesPage() {
       </PageHead>
 
       {items.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin recurrentes. Agrega internet, renta, nómina… con “Nuevo recurrente”.
-        </p>
+        </EstadoVacio>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((it) => (

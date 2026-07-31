@@ -5,12 +5,10 @@ import { cotejarCreditoAction, type CreditoState } from "@/app/finanzas/creditos
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const inicial: CreditoState = { ok: false, errors: [] };
-
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 /**
  * Cotejo con el banco: el saldo real manda sobre lo que Kipu calculaba, y la
@@ -52,7 +50,7 @@ export default function CreditoCotejarForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelCls}>
+          <label className={etiquetaCls}>
             {esPrestamoModo ? "Saldo real" : "Saldo según el banco"}
           </label>
           <CampoMonto
@@ -60,29 +58,29 @@ export default function CreditoCotejarForm({
             value={saldo}
             onValueChange={setSaldo}
             required
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Fecha del corte</label>
-          <input name="as_of" type="date" defaultValue={todayMx()} className={inputCls} />
+          <label className={etiquetaCls}>Fecha del corte</label>
+          <input name="as_of" type="date" defaultValue={todayMx()} className={campoCls} />
         </div>
         {!esPrestamoModo && (
           <div>
-            <label className={labelCls}>Pagos hechos (opcional)</label>
+            <label className={etiquetaCls}>Pagos hechos (opcional)</label>
             <input
               name="payments_made"
               type="number"
               min="0"
               max="600"
               defaultValue={pagosHechos ?? ""}
-              className={inputCls}
+              className={campoCls}
             />
           </div>
         )}
         <div>
-          <label className={labelCls}>Nota (opcional)</label>
-          <input name="nota" placeholder="Ej. estado de cuenta de julio" className={inputCls} autoComplete="off" />
+          <label className={etiquetaCls}>Nota (opcional)</label>
+          <input name="nota" placeholder="Ej. estado de cuenta de julio" className={campoCls} autoComplete="off" />
         </div>
       </div>
 
@@ -97,9 +95,7 @@ export default function CreditoCotejarForm({
         </p>
       )}
 
-      {state.errors.length > 0 && (
-        <p role="alert" className="mt-3 text-xs text-danger">{state.errors.join("; ")}</p>
-      )}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex justify-end gap-2">
         <button

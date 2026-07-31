@@ -8,6 +8,7 @@ import ProyectoForm from "@/components/pendientes/proyecto-form";
 import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,9 @@ export default async function ProyectosPage() {
       </PageHead>
 
       {proyectos.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin proyectos. Crea el primero con “Nuevo proyecto”.
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="grid grid-cols-1 gap-3 stagger sm:grid-cols-2 lg:grid-cols-3">
           {proyectos.map((p) => {

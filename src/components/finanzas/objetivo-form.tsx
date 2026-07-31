@@ -7,12 +7,9 @@ import { useCategorias } from "./categorias-context";
 import type { FinancialAccount, GoalProgress } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: GoalState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function ObjetivoForm({
   accounts,
   goal,
@@ -46,19 +43,19 @@ export default function ObjetivoForm({
       {goal && <input type="hidden" name="id" value={goal.id} />}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Nombre</label>
+          <label className={etiquetaCls}>Nombre</label>
           <input
             name="name"
             required
             defaultValue={goal?.name ?? ""}
             placeholder="Ej. Fondo de emergencia"
             autoComplete="off"
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Tipo de objetivo</label>
-        <select name="goal_type" value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
+          <label className={etiquetaCls}>Tipo de objetivo</label>
+        <select name="goal_type" value={type} onChange={(e) => setType(e.target.value)} className={campoCls}>
           {Object.entries(GOAL_TYPE_LABEL).map(([k, label]) => (
             <option key={k} value={k}>
               {label}
@@ -67,18 +64,18 @@ export default function ObjetivoForm({
         </select>
         </div>
         <div>
-          <label className={labelCls}>{isDebt ? "Meta (opcional)" : "Monto objetivo"}</label>
+          <label className={etiquetaCls}>{isDebt ? "Meta (opcional)" : "Monto objetivo"}</label>
           <CampoMonto
             name="target"
             defaultValue={goal && goal.target > 0 ? goal.target.toFixed(2) : ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
 
         {isReduce ? (
           <div className="col-span-2">
-            <label className={labelCls}>Categoría a reducir</label>
-          <select name="category" defaultValue={goal?.category ?? ""} className={inputCls}>
+            <label className={etiquetaCls}>Categoría a reducir</label>
+          <select name="category" defaultValue={goal?.category ?? ""} className={campoCls}>
             <option value="">Categoría a reducir</option>
             {outCats.map((c) => (
               <option key={c.key} value={c.key}>
@@ -89,8 +86,8 @@ export default function ObjetivoForm({
           </div>
         ) : (
           <div className="col-span-2">
-            <label className={labelCls}>¿Sobre qué cuenta?</label>
-          <select name="account_id" defaultValue={goal?.account_id ?? ""} className={inputCls}>
+            <label className={etiquetaCls}>¿Sobre qué cuenta?</label>
+          <select name="account_id" defaultValue={goal?.account_id ?? ""} className={campoCls}>
             <option value="">{isDebt ? "Toda la deuda" : "Todos los activos"}</option>
             {accounts
               .filter((a) => (isDebt ? esDeuda(a.kind) : esActivo(a.kind)))
@@ -103,12 +100,12 @@ export default function ObjetivoForm({
           </div>
         )}
         <div className="col-span-2">
-          <label className={labelCls}>Fecha objetivo (opcional)</label>
+          <label className={etiquetaCls}>Fecha objetivo (opcional)</label>
           <input
             name="target_date"
             type="date"
             defaultValue={goal?.target_date ?? ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
       </div>

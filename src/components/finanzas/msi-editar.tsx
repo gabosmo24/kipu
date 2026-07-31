@@ -14,12 +14,10 @@ import Modal, { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import type { TarjetaOpcion } from "./msi-form";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: MsiEditState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 function Form({
   plan,
   tarjetas,
@@ -55,12 +53,12 @@ function Form({
       <input type="hidden" name="id" value={plan.id} />
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Concepto</label>
-          <input name="plan_name" required defaultValue={plan.plan_name} className={inputCls} />
+          <label className={etiquetaCls}>Concepto</label>
+          <input name="plan_name" required defaultValue={plan.plan_name} className={campoCls} />
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>Tarjeta donde se carga</label>
-          <select name="account_id" defaultValue={plan.account_id ?? ""} className={inputCls}>
+          <label className={etiquetaCls}>Tarjeta donde se carga</label>
+          <select name="account_id" defaultValue={plan.account_id ?? ""} className={campoCls}>
             <option value="">Sin tarjeta</option>
             {tarjetas.map((t) => (
               <option key={t.id} value={t.id}>
@@ -71,16 +69,16 @@ function Form({
           </select>
         </div>
         <div>
-          <label className={labelCls}>Total de la compra</label>
+          <label className={etiquetaCls}>Total de la compra</label>
           <CampoMonto
             name="amount"
             value={total}
             onValueChange={setTotal}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Plazo (meses)</label>
+          <label className={etiquetaCls}>Plazo (meses)</label>
           <input
             name="installments_total"
             type="number"
@@ -88,11 +86,11 @@ function Form({
             max="60"
             value={plazo}
             onChange={(e) => setPlazo(e.target.value)}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>Mensualidades ya pagadas</label>
+          <label className={etiquetaCls}>Mensualidades ya pagadas</label>
           <input
             name="installments_paid"
             type="number"
@@ -100,7 +98,7 @@ function Form({
             max={nPlazo}
             value={pagadas}
             onChange={(e) => setPagadas(e.target.value)}
-            className={inputCls}
+            className={campoCls}
           />
           <p className="mt-1 text-micro text-muted">
             Para capturar una compra que ya venías pagando (ej. vas en el mes 3 de 6).
@@ -114,9 +112,7 @@ function Form({
         <span className="font-mono text-danger">{mxn(restante)}</span> por pagar.
       </p>
 
-      {state.errors.length > 0 && (
-        <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
-      )}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button

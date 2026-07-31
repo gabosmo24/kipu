@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Bell, BellOff, Smartphone } from "lucide-react";
 import { guardarReglaAction, type ReglaState } from "@/app/alertas/reglas-actions";
+import { campoCls } from "@/components/ui/campo";
 import {
   metaDeClase,
   type ClaseRegla,
@@ -10,9 +11,6 @@ import {
 } from "@/lib/alerta-reglas";
 
 const initial: ReglaState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
-
 /**
  * Una regla = una tarjeta con su interruptor. Se guarda sola al aceptar, y
  * cuando está apagada no se pinta lo demás para no distraer.
@@ -65,7 +63,7 @@ function Regla({
                 min="0"
                 max="60"
                 defaultValue={regla?.dias_antes ?? 3}
-                className={`${inputCls} w-20`}
+                className={`${campoCls} w-20`}
               />
               <span className="text-xs text-muted">días antes (0 = el mismo día)</span>
             </div>
@@ -77,7 +75,7 @@ function Regla({
                 min="1"
                 max="100"
                 defaultValue={regla?.umbral_pct ?? 80}
-                className={`${inputCls} w-20`}
+                className={`${campoCls} w-20`}
               />
               <span className="text-xs text-muted">% de la línea usada</span>
             </div>

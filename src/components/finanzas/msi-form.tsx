@@ -4,11 +4,11 @@ import { useActionState, useEffect, useRef } from "react";
 import { saveMsiPlanAction, type MsiState } from "@/app/finanzas/cuenta/actions";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
+import Campo, { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
+import PieFormulario from "@/components/ui/pie-formulario";
 
 const initial: MsiState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export type TarjetaOpcion = { id: string; name: string; institution: string | null };
 
@@ -40,9 +40,12 @@ export default function MsiForm({
       {accountId && <input type="hidden" name="account_id" value={accountId} />}
       <div className="grid grid-cols-2 gap-3">
         {!accountId && (
-          <div className="col-span-2">
-            <label className={labelCls}>Tarjeta donde se carga</label>
-            <select name="account_id" required defaultValue="" className={inputCls}>
+          <Campo
+            label="Tarjeta donde se carga"
+            ayuda="La mensualidad se sumará al pago de esa tarjeta cada mes."
+            className="col-span-2"
+          >
+            <select name="account_id" required defaultValue="" className={campoCls}>
               <option value="" disabled>
                 Elige la tarjeta…
               </option>
@@ -53,34 +56,20 @@ export default function MsiForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-micro text-muted">
-              La mensualidad se sumará al pago de esa tarjeta cada mes.
-            </p>
-          </div>
+          </Campo>
         )}
-        <div className="col-span-2">
-          <label className={labelCls}>Concepto</label>
-          <input name="plan_name" required placeholder="Ej. iPhone 15" autoComplete="off" className={inputCls} />
-        </div>
-        <div>
-          <label className={labelCls}>Total (MXN)</label>
-          <CampoMonto name="amount" className={inputCls} />
-        </div>
-        <div>
-          <label className={labelCls}>Plazo (meses)</label>
-          <input name="installments_total" type="number" min="1" className={inputCls} />
-        </div>
+        <Campo label="Concepto" className="col-span-2">
+          <input name="plan_name" required placeholder="Ej. iPhone 15" autoComplete="off" className={campoCls} />
+        </Campo>
+        <Campo label="Total (MXN)">
+          <CampoMonto name="amount" className={campoCls} />
+        </Campo>
+        <Campo label="Plazo (meses)">
+          <input name="installments_total" type="number" min="1" className={campoCls} />
+        </Campo>
       </div>
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
-      <div className="mt-4 flex justify-end">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
-        >
-          {pending ? "Guardando…" : "Registrar MSI"}
-        </button>
-      </div>
+      <MensajeError errores={state.errors} />
+      <PieFormulario enviar="Registrar MSI" pending={pending} />
     </form>
   );
 }

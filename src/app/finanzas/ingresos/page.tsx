@@ -24,6 +24,7 @@ import PronosticoItem from "@/components/finanzas/pronostico-item";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { ArrowDownLeft } from "lucide-react";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -113,10 +114,10 @@ export default async function IngresosPage() {
           )}
         </h2>
         {ingresos.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+          <EstadoVacio>
             Aún no hay ingresos registrados. Usa “Registrar ingreso”; si es el pago de algo
             que te deben, márcalo como cobro y se descuenta de Por cobrar.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2 stagger">
             {ingresos.map((m) => (
@@ -164,9 +165,9 @@ export default async function IngresosPage() {
         </div>
         {/* El vacío solo cuando no hay ni fuentes ni recurrentes positivos. */}
         {incomes.length === 0 && recurrentesIn.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+          <EstadoVacio>
             Sin ingresos recurrentes. Agrega el primero con “Nuevo recurrente”.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2">
             {incomes.map((i) => (
@@ -214,10 +215,10 @@ export default async function IngresosPage() {
           </span>
         </div>
         {pronosticosIn.length === 0 ? (
-          <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+          <EstadoVacio>
             Sin ingresos pronosticados. Estima lo que esperas recibir y el flujo lo usa
             hasta que registres el real.
-          </p>
+          </EstadoVacio>
         ) : (
           <ul className="flex flex-col gap-2">
             {pronosticosIn.map((f) => (

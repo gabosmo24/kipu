@@ -15,11 +15,10 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: ReceivableState = { ok: false, errors: [] };
-const campoCls =
-  "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-micro font-medium text-muted";
 type Source = { id: string; name: string };
 
 export default function CobrarItem({
@@ -178,12 +177,12 @@ export default function CobrarItem({
           <input type="hidden" name="receivable_id" value={receivable.id} />
           <div className="grid grid-cols-2 gap-2">
             <div className="col-span-2">
-              <label className={labelCls}>Cuenta destino</label>
+              <label className={etiquetaCls}>Cuenta destino</label>
               <select
                 name="account_id"
                 required
                 defaultValue={sources[0]?.id ?? ""}
-                className={campoCls}
+                className={campoClsSm}
               >
                 <option value="" disabled>
                   Cobrar a…
@@ -196,20 +195,20 @@ export default function CobrarItem({
               </select>
             </div>
             <div>
-              <label className={labelCls}>Cantidad</label>
+              <label className={etiquetaCls}>Cantidad</label>
               <CampoMonto
                 name="amount"
                 max={receivable.amount}
                 defaultValue={(mensualidad ?? receivable.amount).toFixed(2)}
-                className={campoCls}
+                className={campoClsSm}
               />
             </div>
             <div>
-              <label className={labelCls}>Fecha de cobro</label>
-              <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
+              <label className={etiquetaCls}>Fecha de cobro</label>
+              <input name="date" type="date" defaultValue={todayMx()} className={campoClsSm} />
             </div>
           </div>
-          {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+          <MensajeError errores={state.errors} />
           <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"

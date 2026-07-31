@@ -8,12 +8,10 @@ import { createForecastAction, type ForecastState } from "@/app/finanzas/pronost
 import { todayMx } from "@/lib/finanzas/dominio";
 import type { Forecast } from "@/lib/finanzas/types";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: ForecastState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function PronosticoForm({
   forecast,
   tipoFijo,
@@ -68,35 +66,35 @@ export default function PronosticoForm({
       )}
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelCls}>Concepto</label>
+          <label className={etiquetaCls}>Concepto</label>
           <input
             name="name"
             required
             defaultValue={forecast?.name ?? ""}
             placeholder="Lo que esperas que pase"
             autoComplete="off"
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Monto estimado</label>
+          <label className={etiquetaCls}>Monto estimado</label>
           <CampoMonto
             name="amount"
             defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Fecha estimada</label>
+          <label className={etiquetaCls}>Fecha estimada</label>
           <input
             name="event_date"
             type="date"
             defaultValue={forecast?.event_date ?? todayMx()}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
       </div>
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
       <div className="mt-3 flex justify-end">
         <button
           type="submit"

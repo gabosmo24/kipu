@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { mxn } from "@/lib/finanzas/dominio";
-
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
+import { campoCls } from "@/components/ui/campo";
 
 /** Selector "una sola exhibición" vs "a meses". Emite los campos `plan` y
  *  `installments_total` para el server action. Lo usan Por cobrar y el
@@ -67,7 +65,7 @@ export default function PlanCobro({
             onChange={(e) => setMeses(e.target.value)}
             placeholder="Meses"
             aria-label="Número de mensualidades"
-            className={inputCls}
+            className={campoCls}
           />
           <p className="text-micro text-muted">
             {mensual ? `≈ ${mxn(mensual)} al mes` : "Número de mensualidades."}

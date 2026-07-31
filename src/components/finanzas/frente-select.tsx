@@ -8,11 +8,9 @@ import {
   type FrenteState,
 } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
+import { campoCls } from "@/components/ui/campo";
 
 export type Frente = { key: string; label: string; propio?: boolean };
-
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
 
 /** Selector de frente: Personal, Empresa, los propios y "Personalizar…" para
  *  crear uno nuevo. Los propios se pueden renombrar o borrar. */
@@ -71,7 +69,7 @@ export default function FrenteSelect({
               }
               setValor(e.target.value);
             }}
-            className={inputCls}
+            className={campoCls}
           >
             {frentes.map((f) => (
               <option key={f.key} value={f.key}>
@@ -129,7 +127,7 @@ export default function FrenteSelect({
               if (e.key === "Escape") setModo("none");
             }}
             placeholder={modo === "editar" ? "Nuevo nombre" : "Nombre del frente"}
-            className={inputCls}
+            className={campoCls}
           />
           <button
             type="button"

@@ -9,12 +9,9 @@ import type { Receivable } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
 
 const initial: ReceivableState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function CobrarForm({
   receivable,
   deudores = [],
@@ -56,42 +53,42 @@ export default function CobrarForm({
       )}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelCls}>¿Quién te debe?</label>
+          <label className={etiquetaCls}>¿Quién te debe?</label>
           <DeudorInput
             name="debtor_name"
             required
             deudores={deudores}
             defaultValue={receivable?.debtor_name ?? ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>{editar ? "Restante" : "Monto"}</label>
+          <label className={etiquetaCls}>{editar ? "Restante" : "Monto"}</label>
         <CampoMonto
           name="amount"
           placeholder={editar ? "Restante (MXN)" : "Monto (MXN)"}
           value={monto}
           onValueChange={setMonto}
-          className={inputCls}
+          className={campoCls}
         />
         </div>
         <div className="col-span-2">
-          <label className={labelCls}>Concepto</label>
+          <label className={etiquetaCls}>Concepto</label>
           <input
             name="concept"
             required
             defaultValue={receivable?.concept ?? ""}
             placeholder="Concepto"
             autoComplete="off"
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <div>
-          <label className={labelCls}>Movimiento</label>
+          <label className={etiquetaCls}>Movimiento</label>
           <select
             name="receivable_type"
             defaultValue={receivable?.receivable_type ?? "liquid"}
-            className={inputCls}
+            className={campoCls}
           >
             {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
               <option key={k} value={k}>
@@ -101,12 +98,12 @@ export default function CobrarForm({
           </select>
         </div>
         <div>
-          <label className={labelCls}>{plan === "msi" ? "Primer pago" : "Fecha de pago"}</label>
+          <label className={etiquetaCls}>{plan === "msi" ? "Primer pago" : "Fecha de pago"}</label>
           <input
             name="due_date"
             type="date"
             defaultValue={receivable?.due_date ?? ""}
-            className={inputCls}
+            className={campoCls}
           />
         </div>
         <PlanCobro

@@ -14,10 +14,7 @@ import {
 import { esActivo } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
-
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-micro font-medium text-muted";
+import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 
 export default function MovimientoItem({
   mov,
@@ -82,8 +79,8 @@ export default function MovimientoItem({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelCls}>Cuenta origen</label>
-              <select name="from_account_id" required defaultValue={origen} className={inputCls}>
+              <label className={etiquetaCls}>Cuenta origen</label>
+              <select name="from_account_id" required defaultValue={origen} className={campoClsSm}>
                 <option value="" disabled>
                   Desde…
                 </option>
@@ -95,8 +92,8 @@ export default function MovimientoItem({
               </select>
             </div>
             <div>
-              <label className={labelCls}>Cuenta destino</label>
-              <select name="to_account_id" required defaultValue={destino} className={inputCls}>
+              <label className={etiquetaCls}>Cuenta destino</label>
+              <select name="to_account_id" required defaultValue={destino} className={campoClsSm}>
                 <option value="" disabled>
                   Hacia…
                 </option>
@@ -108,16 +105,16 @@ export default function MovimientoItem({
               </select>
             </div>
             <div>
-              <label className={labelCls}>Cantidad</label>
+              <label className={etiquetaCls}>Cantidad</label>
               <CampoMonto
                 name="amount"
                 defaultValue={(mov.amount ?? 0).toFixed(2)}
-                className={inputCls}
+                className={campoClsSm}
               />
             </div>
             <div>
-              <label className={labelCls}>Fecha</label>
-              <input name="event_date" type="date" defaultValue={mov.event_date} className={inputCls} />
+              <label className={etiquetaCls}>Fecha</label>
+              <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
             </div>
           </div>
           {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
@@ -163,10 +160,10 @@ export default function MovimientoItem({
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input name="name" defaultValue={mov.name} required className={`${inputCls} col-span-2`} />
-            <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={inputCls} />
-            <input name="event_date" type="date" defaultValue={mov.event_date} className={inputCls} />
-            <select name="account_id" defaultValue={mov.account_id ?? ""} className={inputCls}>
+            <input name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
+            <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={campoClsSm} />
+            <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
+            <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
               <option value="">Sin cuenta</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -174,7 +171,7 @@ export default function MovimientoItem({
                 </option>
               ))}
             </select>
-            <select name="category" defaultValue={mov.category ?? ""} className={inputCls}>
+            <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
               <option value="">Categoría (auto)</option>
               {cats.map((c) => (
                 <option key={c.key} value={c.key}>
@@ -186,7 +183,7 @@ export default function MovimientoItem({
               <select
                 name="proyecto_id"
                 defaultValue={mov.proyecto_id ?? ""}
-                className={`${inputCls} col-span-2`}
+                className={`${campoClsSm} col-span-2`}
               >
                 <option value="">Sin proyecto</option>
                 {proyectos.map((p) => (

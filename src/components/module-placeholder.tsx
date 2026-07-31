@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 // Encabezado + estado vacío para módulos aún no construidos.
 export default function ModulePlaceholder({
@@ -18,9 +19,9 @@ export default function ModulePlaceholder({
         </h1>
         <p className="mt-1 text-sm text-muted">{description}</p>
       </header>
-      <p className="rounded-app border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+      <EstadoVacio>
         Este módulo se construye pronto.
-      </p>
+      </EstadoVacio>
     </div>
   );
 }

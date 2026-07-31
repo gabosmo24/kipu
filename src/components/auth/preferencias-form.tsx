@@ -4,11 +4,10 @@ import { useActionState } from "react";
 import { guardarPreferenciasAction, type PrefState } from "@/app/perfil/actions";
 import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { Usuario } from "@/lib/auth";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: PrefState = { ok: false, error: null };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-
 const MODULOS: Array<{ key: string; label: string; desc: string }> = [
   { key: "finanzas", label: "Finanzas", desc: "Cuentas, movimientos, flujo, presupuesto…" },
   { key: "agenda", label: "Agenda", desc: "Citas y compromisos" },
@@ -24,12 +23,12 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
     <form action={formAction} className="max-w-md space-y-5">
       <div>
         <label className="mb-1 block text-xs font-medium text-muted">Nombre</label>
-        <input name="nombre" defaultValue={user.nombre} required className={inputCls} />
+        <input name="nombre" defaultValue={user.nombre} required className={campoCls} />
       </div>
 
       <div>
         <label className="mb-1 block text-xs font-medium text-muted">Moneda base</label>
-        <select name="moneda_base" defaultValue={user.moneda_base} className={inputCls}>
+        <select name="moneda_base" defaultValue={user.moneda_base} className={campoCls}>
           {MONEDAS.map((m) => (
             <option key={m.code} value={m.code}>
               {m.label}
@@ -65,9 +64,7 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
         </div>
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
-      )}
+      <MensajeError errores={state.error} />
       {state.ok && (
         <p className="rounded-app bg-success/10 px-3 py-2 text-sm text-success">
           Preferencias guardadas.

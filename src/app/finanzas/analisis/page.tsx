@@ -3,6 +3,7 @@ import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { getAnalytics } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -70,9 +71,9 @@ export default async function AnalisisPage({
       </div>
 
       {a.months.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Sin movimientos en el periodo.
-        </p>
+        </EstadoVacio>
       ) : (
         <>
           <h2 className="mb-3 text-sm font-semibold text-muted">Ingresos vs egresos por mes</h2>

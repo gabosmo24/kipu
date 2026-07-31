@@ -7,11 +7,11 @@ import { transferAction, type TransferState } from "@/app/finanzas/actions";
 import { todayMx, esActivo } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CampoMonto from "@/components/ui/campo-monto";
+import Campo, { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
+import PieFormulario from "@/components/ui/pie-formulario";
 
 const initial: TransferState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
 
 export default function TraspasoForm({
   accounts,
@@ -36,53 +36,41 @@ export default function TraspasoForm({
   return (
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-1 gap-2">
-        <div>
-          <label className={labelCls}>Cuenta origen</label>
-        <select name="from_account_id" required defaultValue="" className={inputCls}>
-          <option value="" disabled>
-            Desde…
-          </option>
-          {propias.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
+        <Campo label="Cuenta origen">
+          <select name="from_account_id" required defaultValue="" className={campoCls}>
+            <option value="" disabled>
+              Desde…
             </option>
-          ))}
-        </select>
-        </div>
-        <div>
-          <label className={labelCls}>Cuenta destino</label>
-        <select name="to_account_id" required defaultValue="" className={inputCls}>
-          <option value="" disabled>
-            Hacia…
-          </option>
-          {propias.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
+            {propias.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo label="Cuenta destino">
+          <select name="to_account_id" required defaultValue="" className={campoCls}>
+            <option value="" disabled>
+              Hacia…
             </option>
-          ))}
-        </select>
-        </div>
+            {propias.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </Campo>
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={labelCls}>Monto</label>
-            <CampoMonto name="amount" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls}>Fecha</label>
-            <input name="event_date" type="date" defaultValue={todayMx()} className={inputCls} />
-          </div>
+          <Campo label="Monto">
+            <CampoMonto name="amount" className={campoCls} />
+          </Campo>
+          <Campo label="Fecha">
+            <input name="event_date" type="date" defaultValue={todayMx()} className={campoCls} />
+          </Campo>
         </div>
       </div>
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
-      <div className="mt-3 flex justify-end">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
-        >
-          {pending ? "Traspasando…" : "Traspasar"}
-        </button>
-      </div>
+      <MensajeError errores={state.errors} />
+      <PieFormulario enviar="Traspasar" enviando="Traspasando…" pending={pending} />
     </form>
   );
 }

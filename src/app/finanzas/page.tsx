@@ -29,6 +29,7 @@ import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -283,9 +284,9 @@ export default async function FinanzasPage() {
       )}
 
       {accounts.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Agrega tu primera cuenta para empezar a llevar el control.
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-6">
           {grouped.map((g) => (

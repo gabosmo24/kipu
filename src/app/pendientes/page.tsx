@@ -7,6 +7,7 @@ import TareaItem from "@/components/pendientes/tarea-item";
 import TareaForm from "@/components/pendientes/tarea-form";
 import TareasKanban from "@/components/pendientes/tareas-kanban";
 import BotonModal from "@/components/ui/boton-modal";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -148,9 +149,9 @@ export default async function PendientesPage({
       )}
 
       {tareas.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Nada aún. Agrega tu primer pendiente con “Nuevo pendiente”.
-        </p>
+        </EstadoVacio>
       ) : kanban ? (
         <TareasKanban
           tareas={tareas}

@@ -22,6 +22,7 @@ import {
 } from "@/lib/finanzas/dominio";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +57,9 @@ export default async function CreditosPage() {
             kinds={["credito", "prestamo"]}
           />
         </PageHead>
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           No tienes créditos ni préstamos. Agrega el primero con “Nuevo crédito o préstamo”.
-        </p>
+        </EstadoVacio>
       </div>
     );
   }

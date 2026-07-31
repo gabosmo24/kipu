@@ -6,12 +6,10 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/actions";
 import { ES_HEX } from "@/lib/agenda-ui";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: ProyectoState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 const COLORES = ["#0d9488", "#2563ff", "#e0408a", "#f5a524", "#16a34a", "#dc2626", "#8b5cf6"];
 
 export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
@@ -34,9 +32,9 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
       <input type="hidden" name="color" value={color} />
-      <input name="nombre" required autoFocus placeholder="Nombre del proyecto" autoComplete="off" className={inputCls} />
+      <input name="nombre" required autoFocus placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
       <div>
-        <label className={labelCls}>Color</label>
+        <label className={etiquetaCls}>Color</label>
         <div className="flex flex-wrap items-center gap-2">
           {COLORES.map((c) => (
             <button
@@ -84,10 +82,10 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
         </div>
       </div>
       <div>
-        <label className={labelCls}>Fecha objetivo (opcional)</label>
-        <input name="fecha_objetivo" type="date" className={inputCls} />
+        <label className={etiquetaCls}>Fecha objetivo (opcional)</label>
+        <input name="fecha_objetivo" type="date" className={campoCls} />
       </div>
-      {state.errors.length > 0 && <p role="alert" className="text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
       <div className="flex justify-end">
         <button type="submit" disabled={pending} className="rounded-app bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50">
           {pending ? "Creando…" : "Crear proyecto"}

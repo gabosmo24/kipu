@@ -2,6 +2,7 @@ import PageHead from "@/components/ui/page-head";
 import { RefreshCw } from "lucide-react";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import SaldosForm from "@/components/finanzas/saldos-form";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,9 @@ export default async function SaldosPage() {
 
   if (accounts.length === 0) {
     return (
-      <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+      <EstadoVacio>
         Agrega cuentas primero para capturar sus saldos.
-      </p>
+      </EstadoVacio>
     );
   }
 

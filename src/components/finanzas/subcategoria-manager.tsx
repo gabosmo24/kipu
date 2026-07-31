@@ -9,11 +9,10 @@ import {
 } from "@/app/finanzas/presupuesto/actions";
 import { useCategorias, useCategoriaMap } from "./categorias-context";
 import type { Subcategory } from "@/lib/finanzas/types";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: SubcatState = { ok: false, errors: [] };
-const inputCls =
-  "rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-
 export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[] }) {
   const [state, formAction, pending] = useActionState(saveSubcategoryAction, initial);
   const [, startTransition] = useTransition();
@@ -33,14 +32,14 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
       </p>
 
       <form ref={formRef} action={formAction} className="flex flex-wrap gap-2">
-        <select name="category" defaultValue={outCats[0]?.key} className={inputCls}>
+        <select name="category" defaultValue={outCats[0]?.key} className={campoCls}>
           {outCats.map((c) => (
             <option key={c.key} value={c.key}>
               {c.label}
             </option>
           ))}
         </select>
-        <input name="label" required placeholder="Nombre de la subcategoría" autoComplete="off" className={`${inputCls} flex-1`} />
+        <input name="label" required placeholder="Nombre de la subcategoría" autoComplete="off" className={`${campoCls} flex-1`} />
         <button
           type="submit"
           disabled={pending}
@@ -49,7 +48,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
           Agregar
         </button>
       </form>
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
 
       {subcats.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">

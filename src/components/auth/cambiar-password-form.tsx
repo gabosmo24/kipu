@@ -2,11 +2,10 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { cambiarPasswordAction, type PasswordState } from "@/app/perfil/actions";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: PasswordState = { ok: false, error: null };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-
 export default function CambiarPasswordForm() {
   const [state, formAction, pending] = useActionState(cambiarPasswordAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
@@ -18,20 +17,18 @@ export default function CambiarPasswordForm() {
     <form ref={formRef} action={formAction} className="flex max-w-sm flex-col gap-3">
       <div>
         <label className="mb-1 block text-xs font-medium text-muted">Contraseña actual</label>
-        <input name="actual" type="password" autoComplete="current-password" className={inputCls} />
+        <input name="actual" type="password" autoComplete="current-password" className={campoCls} />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-muted">Nueva contraseña</label>
-        <input name="nueva" type="password" autoComplete="new-password" className={inputCls} />
+        <input name="nueva" type="password" autoComplete="new-password" className={campoCls} />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-muted">Confirmar nueva</label>
-        <input name="confirmar" type="password" autoComplete="new-password" className={inputCls} />
+        <input name="confirmar" type="password" autoComplete="new-password" className={campoCls} />
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
-      )}
+      <MensajeError errores={state.error} />
       {state.ok && (
         <p className="rounded-app bg-success/10 px-3 py-2 text-sm text-success">
           Contraseña actualizada.

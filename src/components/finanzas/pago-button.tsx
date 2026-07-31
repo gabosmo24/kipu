@@ -4,14 +4,12 @@ import { useActionState, useEffect, useState } from "react";
 import { payAction, type PayState } from "@/app/finanzas/pagos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: PayState = { ok: false, errors: [] };
 
 type Source = { id: string; name: string; balance: number };
-
-const campoCls =
-  "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-micro font-medium text-muted";
 
 export default function PagoButton({
   targetId,
@@ -56,8 +54,8 @@ export default function PagoButton({
       <input type="hidden" name="target_id" value={targetId} />
       <div className="grid grid-cols-2 gap-2">
         <div className="col-span-2">
-          <label className={labelCls}>Cuenta de origen</label>
-          <select name="source_id" required defaultValue={sources[0]?.id ?? ""} className={campoCls}>
+          <label className={etiquetaCls}>Cuenta de origen</label>
+          <select name="source_id" required defaultValue={sources[0]?.id ?? ""} className={campoClsSm}>
             <option value="" disabled>
               Pagar desde…
             </option>
@@ -69,16 +67,16 @@ export default function PagoButton({
           </select>
         </div>
         <div>
-          <label className={labelCls}>Cantidad</label>
+          <label className={etiquetaCls}>Cantidad</label>
           <CampoMonto
             name="amount"
             defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}
-            className={campoCls}
+            className={campoClsSm}
           />
         </div>
         <div>
-          <label className={labelCls}>Fecha de pago</label>
-          <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
+          <label className={etiquetaCls}>Fecha de pago</label>
+          <input name="date" type="date" defaultValue={todayMx()} className={campoClsSm} />
         </div>
         {msi && msi.planes > 0 && (
           <p className="col-span-2 rounded-app border border-line bg-surface px-2.5 py-2 text-micro leading-snug text-muted">
@@ -88,9 +86,7 @@ export default function PagoButton({
           </p>
         )}
       </div>
-      {state.errors.length > 0 && (
-        <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>
-      )}
+      <MensajeError errores={state.errors} />
       <div className="mt-2 flex justify-end gap-2">
         <button
           type="button"

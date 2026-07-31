@@ -3,11 +3,10 @@
 import { useActionState } from "react";
 import { LogIn, User, Lock } from "lucide-react";
 import { loginAction, type LoginState } from "@/app/login/actions";
+import { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: LoginState = { error: null };
-const fieldCls =
-  "w-full rounded-app border border-line bg-surface py-2.5 pl-10 pr-3 text-sm outline-none placeholder:text-muted transition-colors focus:border-accent";
-
 export default function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initial);
 
@@ -20,7 +19,7 @@ export default function LoginForm() {
           placeholder="Usuario"
           autoComplete="username"
           autoFocus
-          className={fieldCls}
+          className={campoCls}
         />
       </div>
       <div className="relative">
@@ -30,13 +29,11 @@ export default function LoginForm() {
           type="password"
           placeholder="Contraseña"
           autoComplete="current-password"
-          className={fieldCls}
+          className={campoCls}
         />
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-app bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>
-      )}
+      <MensajeError errores={state.error} />
 
       <button
         type="submit"

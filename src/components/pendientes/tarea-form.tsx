@@ -12,12 +12,10 @@ import {
 } from "@/app/pendientes/actions";
 import type { Etiqueta, Proyecto, Tarea } from "@/lib/tareas";
 import CampoMonto from "@/components/ui/campo-monto";
+import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 
 const initial: TareaState = { ok: false, errors: [] };
-const inputCls =
-  "w-full rounded-app border border-line bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-accent";
-const labelCls = "mb-1 block text-xs font-medium text-muted";
-
 export default function TareaForm({
   proyectos,
   tarea,
@@ -98,12 +96,12 @@ export default function TareaForm({
           placeholder="¿Qué tienes pendiente?"
           defaultValue={tarea?.titulo}
           autoComplete="off"
-          className={inputCls}
+          className={campoCls}
         />
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Proyecto</label>
-            <select name="proyecto_id" defaultValue={tarea?.proyecto_id ?? proyectoInicial ?? ""} className={inputCls}>
+            <label className={etiquetaCls}>Proyecto</label>
+            <select name="proyecto_id" defaultValue={tarea?.proyecto_id ?? proyectoInicial ?? ""} className={campoCls}>
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -113,8 +111,8 @@ export default function TareaForm({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Prioridad</label>
-            <select name="prioridad" defaultValue={tarea?.prioridad ?? "media"} className={inputCls}>
+            <label className={etiquetaCls}>Prioridad</label>
+            <select name="prioridad" defaultValue={tarea?.prioridad ?? "media"} className={campoCls}>
               <option value="baja">Baja</option>
               <option value="media">Media</option>
               <option value="alta">Alta</option>
@@ -122,12 +120,12 @@ export default function TareaForm({
           </div>
         </div>
         <div>
-          <label className={labelCls}>Fecha límite (opcional)</label>
-          <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={inputCls} />
+          <label className={etiquetaCls}>Fecha límite (opcional)</label>
+          <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={campoCls} />
         </div>
 
         <div>
-          <label className={labelCls}>
+          <label className={etiquetaCls}>
             <Tag size={11} className="mr-1 inline" /> Etiquetas
           </label>
           <input
@@ -143,7 +141,7 @@ export default function TareaForm({
             onBlur={() => addEtiqueta()}
             placeholder="Escribe y Enter (ej. casa, urgente)"
             autoComplete="off"
-            className={inputCls}
+            className={campoCls}
           />
           <datalist id="etiquetas-sugeridas">
             {etiquetasDisponibles.map((e) => (
@@ -175,7 +173,7 @@ export default function TareaForm({
 
         {(porElegir.length > 0 || depende.length > 0) && (
           <div>
-            <label className={labelCls}>
+            <label className={etiquetaCls}>
               <Link2 size={11} className="mr-1 inline" /> Depende de (opcional)
             </label>
             <select
@@ -184,7 +182,7 @@ export default function TareaForm({
                 const id = Number(e.target.value);
                 if (id) setDepende((d) => [...d, id]);
               }}
-              className={inputCls}
+              className={campoCls}
             >
               <option value="">Elige un pendiente que va antes…</option>
               {porElegir.map((c) => (
@@ -238,16 +236,16 @@ export default function TareaForm({
           {esPago && (
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Monto (MXN)</label>
+                <label className={etiquetaCls}>Monto (MXN)</label>
                 <CampoMonto
                   name="monto"
                   defaultValue={tarea?.monto != null ? tarea.monto.toFixed(2) : ""}
-                  className={inputCls}
+                  className={campoCls}
                 />
               </div>
               <div>
-                <label className={labelCls}>Categoría</label>
-                <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={inputCls}>
+                <label className={etiquetaCls}>Categoría</label>
+                <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={campoCls}>
                   <option value="">Automática</option>
                   {catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
                     <option key={c.key} value={c.key}>
@@ -262,7 +260,7 @@ export default function TareaForm({
 
         {!editar && (
           <div>
-            <label className={labelCls}>Subtareas (opcional)</label>
+            <label className={etiquetaCls}>Subtareas (opcional)</label>
             <div className="flex gap-2">
               <input
                 value={sub}
@@ -274,7 +272,7 @@ export default function TareaForm({
                   }
                 }}
                 placeholder="Agregar subtarea y Enter"
-                className={inputCls}
+                className={campoCls}
               />
               <button type="button" onClick={addSub} className="rounded-app border border-line px-3 text-sm text-muted hover:text-text">
                 +
@@ -297,7 +295,7 @@ export default function TareaForm({
         )}
       </div>
 
-      {state.errors.length > 0 && <p role="alert" className="mt-2 text-xs text-danger">{state.errors.join("; ")}</p>}
+      <MensajeError errores={state.errors} />
       <div className="mt-4 flex justify-end">
         <button
           type="submit"

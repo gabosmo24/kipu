@@ -22,6 +22,7 @@ import BotonModal from "@/components/ui/boton-modal";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
 import { resumenReglas } from "@/lib/alertas-ui";
+import { EstadoVacio } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -133,9 +134,9 @@ export default async function PagosPage() {
       </div>
 
       {agenda.items.length === 0 ? (
-        <p className="rounded-app border border-dashed border-line px-4 py-12 text-center text-sm text-muted">
+        <EstadoVacio>
           Nada por pagar en los próximos 30 días. 🎉
-        </p>
+        </EstadoVacio>
       ) : (
         <div className="space-y-4">
           {grupos.map((g) => {
