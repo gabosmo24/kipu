@@ -38,8 +38,11 @@ Los conteos de abajo salen de ahí.
 
 ## Reglas de trabajo
 
-- **Una rama por fase.** Se mezcla a `main` solo con tu visto bueno; si no te
-  gusta, se abandona la rama y `main` no se entera.
+- **Una rama por fase, apiladas**: cada una sale de la anterior, porque todas
+  tocan los mismos archivos y ramas paralelas desde `main` chocarían. La mezcla
+  a `main` se hace al final, en orden. Consecuencia a tener presente: se puede
+  descartar desde el final hacia atrás, pero no quitar una de en medio
+  conservando las de después.
 - **Un commit por cambio con sentido propio**, para revertir una pieza suelta
   sin tirar la fase completa.
 - **Fases 1 y 3 van con pantalla piloto**: se aplican primero a una sola
@@ -124,7 +127,13 @@ como utilidad ni una vez.
 
 ## Fase 2 · Foco y teclado
 
-Riesgo bajo: solo suma, no cambia lo que ve quien usa mouse.
+**Estado: hecha** (2026-07-31), en `feat/visual-f2-foco`, 44 archivos, apilada
+sobre la Fase 1.
+
+Verificado con teclado real: primer Tab = salto al contenido; anillo de 2 px
+índigo con offset en los inputs; la acción oculta aparece al llegar a ella (29
+tabuladores); el modal atrapa el foco y lo devuelve al botón que lo abrió; la
+casilla se anuncia con nombre y estado en un objetivo de 32 px.
 
 - Sistema de `:focus-visible` con anillo de 2 px y offset, en un solo lugar.
 - `group-focus-within` en las 13 acciones que hoy solo aparecen con hover.
@@ -237,7 +246,7 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 |---|---|---|---|
 | 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | pendiente |
 | 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | pendiente |
-| 2 · Foco y teclado | — | pendiente | — |
+| 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | pendiente |
 | 3 · Componentes base | — | pendiente | — |
 | 4 · Pantallas | — | pendiente | — |
 | 5 · Movimiento | — | pendiente | — |
