@@ -26,7 +26,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
   const outCats = useCategorias().filter((c) => c.tone === "out" && c.key !== "traspaso");
 
   return (
-    <div className="mt-8 rounded-xl border border-line bg-surface p-4">
+    <div className="mt-8 rounded-panel border border-line bg-surface p-4">
       <h2 className="mb-1 text-sm font-semibold">Subcategorías</h2>
       <p className="mb-3 text-xs text-muted">
         Desglosa una categoría (ej. Comida → Súper, Restaurantes) para etiquetar y presupuestar más fino.

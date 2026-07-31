@@ -67,7 +67,7 @@ export default function CuentaCard({
       <Link
         href={`/finanzas/cuenta/${account.id}`}
         aria-label={`Ver ${account.name}`}
-        className="absolute inset-0 rounded-xl"
+        className="absolute inset-0 rounded-panel"
       />
 
       {/* Arriba: quién es la cuenta. En el plástico el saldo baja al pie, como
@@ -77,7 +77,7 @@ export default function CuentaCard({
           <div className="flex items-baseline gap-1.5">
             <span className={`truncate font-medium ${cls.titulo}`}>{account.name}</span>
             {account.account_mask && !esPlastico && (
-              <span className={`shrink-0 font-mono text-[11px] ${cls.sutil}`}>
+              <span className={`shrink-0 font-mono text-micro ${cls.sutil}`}>
                 ····{account.account_mask}
               </span>
             )}
@@ -95,7 +95,7 @@ export default function CuentaCard({
               {money(Math.abs(account.balance), account.currency)}
             </div>
             {foranea && (
-              <div className={`text-[11px] ${cls.sutil}`}>
+              <div className={`text-micro ${cls.sutil}`}>
                 ≈ {money(Math.abs(account.balance_base), base)} {base}
               </div>
             )}
@@ -115,7 +115,7 @@ export default function CuentaCard({
         <div className={`pointer-events-none relative ${esPlastico ? "mt-auto" : "mt-3"}`}>
           {/* En el plástico el ancho es fijo, así que va la versión corta: el
               saldo ya se ve abajo y el detalle largo se cortaría. */}
-          <div className={`mb-1 flex items-baseline justify-between gap-2 text-[11px] ${cls.sutil}`}>
+          <div className={`mb-1 flex items-baseline justify-between gap-2 text-micro ${cls.sutil}`}>
             {esPlastico ? (
               <>
                 <span className="shrink-0">Uso {Math.round(usoPct * 100)}%</span>
@@ -169,7 +169,7 @@ export default function CuentaCard({
           esPlastico && usoPct === null ? "mt-auto" : "mt-3"
         }`}
       >
-        <span className={`pointer-events-none flex-1 truncate text-[11px] ${cls.sutil}`}>
+        <span className={`pointer-events-none flex-1 truncate text-micro ${cls.sutil}`}>
           {esBien(account.kind)
             ? "Valor capturado"
             : account.derived
@@ -200,7 +200,7 @@ export default function CuentaCard({
     </TarjetaPlastico>
   ) : (
     <div
-      className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja}`}
+      className={`group relative overflow-hidden rounded-panel p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja}`}
     >
       {cuerpo}
     </div>

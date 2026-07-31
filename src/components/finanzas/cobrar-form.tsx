@@ -116,7 +116,7 @@ export default function CobrarForm({
           onPlanChange={setPlan}
         />
         {plan === "msi" && (
-          <p className="col-span-2 -mt-1 text-[11px] text-muted">
+          <p className="col-span-2 -mt-1 text-micro text-muted">
             Se esperará una parcialidad cada mes a partir de esa fecha, hasta
             completarlas o marcarlas como pagadas.
           </p>

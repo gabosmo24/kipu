@@ -72,7 +72,7 @@ export default function PagarTareaModal({
                 </optgroup>
               )}
             </select>
-            <p className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+            <p className="mt-1 flex items-center gap-1 text-micro text-muted">
               <Wallet size={11} /> De una cuenta baja el saldo ·{" "}
               <CreditCard size={11} /> con tarjeta sube la deuda
             </p>

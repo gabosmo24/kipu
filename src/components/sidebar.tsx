@@ -107,7 +107,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         href={href}
         onClick={alTocarItem}
         title={label}
-        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-[13px] transition-colors ${
+        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-sm transition-colors ${
           abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
         } ${
           on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
@@ -118,7 +118,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         {badge !== null &&
           (abierta ? (
             <span
-              className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
+              className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-micro font-semibold ${
                 on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
               }`}
             >
@@ -129,7 +129,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               {/* Colapsada no cabe el número: un punto avisa que hay algo. */}
               <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-accent lg:hidden" />
               <span
-                className={`hidden lg:grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-semibold ${
+                className={`hidden lg:grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-micro font-semibold ${
                   on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
                 }`}
               >
@@ -159,7 +159,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
 
       <aside
         className={`fixed left-0 top-0 z-50 scroll-estable flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
-          abierta ? "w-60 shadow-xl lg:shadow-none" : "w-14 lg:w-60"
+          abierta ? "w-60 shadow-modal lg:shadow-none" : "w-14 lg:w-60"
         }`}
       >
         <div className={abierta ? "px-5 py-5" : "px-2 py-5 lg:px-5"}>
@@ -168,7 +168,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             onClick={alTocarItem}
             className={`flex items-center gap-2 ${abierta ? "" : "justify-center lg:justify-start"}`}
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent font-bold text-accent-fg">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-chip bg-accent font-bold text-accent-fg">
               K
             </span>
             <span className={`text-lg font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
@@ -192,7 +192,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 <button
                   type="button"
                   onClick={() => toggleGrupo(g.id)}
-                  className={`w-full items-center gap-1 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text ${
+                  className={`w-full items-center gap-1 px-3 pb-1 text-micro font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text ${
                     abierta ? "flex" : "hidden lg:flex"
                   }`}
                 >
@@ -232,18 +232,18 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               onClick={() => setMenuPerfil(false)}
               className="fixed inset-0 z-10 cursor-default"
             />
-            <div className="anim-in absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-lg">
+            <div className="anim-in absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante">
               <Link
                 href="/perfil"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <UserRound size={15} /> Mi perfil
               </Link>
               <Link
                 href="/perfil#notificaciones"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <Bell size={15} /> Notificaciones
               </Link>
@@ -251,7 +251,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 type="button"
                 onClick={() => startTransition(() => logoutAction())}
                 disabled={pending}
-                className="flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
+                className="flex w-full items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
               >
                 <LogOut size={15} /> {pending ? "Saliendo…" : "Cerrar sesión"}
               </button>
@@ -278,7 +278,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
           <span
-            className={`rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium uppercase text-accent ${soloAncha}`}
+            className={`rounded-full bg-accent-soft px-1.5 py-0.5 text-micro font-medium uppercase text-accent ${soloAncha}`}
           >
             {user.plan}
           </span>

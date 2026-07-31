@@ -65,7 +65,7 @@ export default function AlertaItem({
   return (
     <li
       className={`group flex items-start gap-3 rounded-app border px-3 py-2.5 transition-colors ${
-        leida ? "border-line bg-surface" : "border-accent/30 bg-accent-soft/30"
+        leida ? "border-line bg-surface" : "border-accent/30 bg-accent-soft"
       } ${pending ? "opacity-50" : ""}`}
     >
       <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${TONO[alerta.tipo]}`}>
@@ -79,7 +79,7 @@ export default function AlertaItem({
             {alerta.titulo}
           </span>
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-micro text-muted">
           <span>{cuando(alerta.ocurre_en, hoy, ayer)}</span>
           {alerta.detalle && <span>· {alerta.detalle}</span>}
           {alerta.url && (

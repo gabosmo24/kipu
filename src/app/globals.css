@@ -157,7 +157,7 @@
   --radius-chip: 6px;
   --radius-app: var(--radius);
   --radius-panel: 12px;
-  --radius-modal: 16px;
+  --radius-grande: 16px;
 
   /* ELEVACIÓN — tres niveles. Antes había 27 sombras sin criterio: dos menús
      idénticos con `shadow-lg` y `shadow-sm`, y tres cajas flotantes con tres

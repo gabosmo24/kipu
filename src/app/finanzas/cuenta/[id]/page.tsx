@@ -106,7 +106,7 @@ export default async function CuentaPage({
         <ArrowLeft size={15} /> {origen.label}
       </Link>
 
-      <div className="mt-3 rounded-xl border border-line bg-surface p-5">
+      <div className="mt-3 rounded-panel border border-line bg-surface p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-lg font-semibold">
@@ -131,7 +131,7 @@ export default async function CuentaPage({
               {isDebt ? "−" : ""}
               {mxn(Math.abs(account.balance))}
             </div>
-            <div className="text-[11px] text-muted">
+            <div className="text-micro text-muted">
               {esBien(account.kind)
                 ? account.balance_as_of
                   ? `Valor al ${account.balance_as_of.slice(0, 10)}`
@@ -149,7 +149,7 @@ export default async function CuentaPage({
 
         {usoPct !== null && (
           <div className="mt-4">
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+            <div className="mb-1 flex items-baseline justify-between gap-2 text-micro text-muted">
               <span className="shrink-0">
                 Uso de línea <span className="font-mono">{mxn(account.balance)}</span> (
                 {Math.round(usoPct * 100)}%)
@@ -169,7 +169,7 @@ export default async function CuentaPage({
         )}
 
         {isCard && msiPendiente > 0 && (
-          <div className="mt-3 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] leading-snug text-muted">
+          <div className="mt-3 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro leading-snug text-muted">
             Del saldo, <span className="font-mono text-text">{mxn(msiPendiente)}</span> es lo que
             resta de tus compras a meses
             {revolvente >= 0 ? (
@@ -343,13 +343,13 @@ async function CardBody({ accountId }: { accountId: string }) {
                           <div className="font-mono text-sm font-semibold text-danger">
                             {mxn(restante)}
                           </div>
-                          <div className="text-[11px] text-muted">por pagar</div>
+                          <div className="text-micro text-muted">por pagar</div>
                         </div>
                         <MsiEditar plan={p} tarjetas={tarjetasOpc} />
                       </div>
                     </div>
                     <div className="mt-2.5">
-                      <div className="mb-1 flex justify-between text-[11px] text-muted">
+                      <div className="mb-1 flex justify-between text-micro text-muted">
                         <span>
                           Pagado {mxn(pagado)} de {mxn(p.total_balance)}
                         </span>
@@ -553,7 +553,7 @@ async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
               tono={(capital ?? 0) >= 0 ? "text-success" : "text-danger"}
             />
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-muted">
+          <p className="mt-2 text-micro leading-snug text-muted">
             Cada pago que registres en{" "}
             <Link href={`/finanzas/cuenta/${credito.id}`} className="text-accent">
               {credito.name}
@@ -603,7 +603,7 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
           />
         )}
         {detalle.pagos.length > 0 && (
-          <p className="mt-2 text-[11px] text-muted">
+          <p className="mt-2 text-micro text-muted">
             Abonado: <span className="font-mono text-success">{mxn(detalle.capitalPagado)}</span>
           </p>
         )}
@@ -637,7 +637,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
             , con un valor de <span className="font-mono">{mxn(bien.balance)}</span>
           </div>
           <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
-            <span className="text-[11px] text-muted">
+            <span className="text-micro text-muted">
               Diferencia entre el crédito y el valor del bien
             </span>
             <span
@@ -692,7 +692,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
           <Dato label="En intereses" valor={mxn(detalle.interesesPagados)} tono="text-danger" />
           <Dato label="En seguros y otros" valor={mxn(detalle.extrasPagados)} />
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-muted">
+        <p className="mt-2 text-micro leading-snug text-muted">
           Solo cuenta los pagos registrados en Kipu
           {corte ? `, a partir del corte del ${corte.as_of}` : ""}.
         </p>
@@ -701,7 +701,7 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
       {corte && (
         <section className="rounded-app border border-line bg-surface px-3 py-2.5">
           <div className="text-xs font-medium">Último cotejo con el banco</div>
-          <div className="mt-1 text-[11px] leading-snug text-muted">
+          <div className="mt-1 text-micro leading-snug text-muted">
             {corte.as_of} · saldo del banco{" "}
             <span className="font-mono text-text">{mxn(corte.balance)}</span>
             {deriva !== null && deriva !== 0 && (
@@ -754,7 +754,7 @@ function Dato({
   const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
   return (
     <div className="rounded-app border border-line bg-surface px-3 py-2.5">
-      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-micro text-muted">{label}</div>
       <div className="mt-0.5 flex items-center gap-2">
         <div className={`font-mono text-sm font-semibold ${tono}`}>{valor}</div>
         {pct !== null && (
@@ -763,7 +763,7 @@ function Dato({
           </div>
         )}
       </div>
-      {sub && <div className="text-[11px] text-muted">{sub}</div>}
+      {sub && <div className="text-micro text-muted">{sub}</div>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 
 const inputCls =
   "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-[11px] font-medium text-muted";
+const labelCls = "mb-1 block text-micro font-medium text-muted";
 
 export default function MovimientoItem({
   mov,
@@ -154,8 +154,8 @@ export default function MovimientoItem({
                 key={t}
                 type="button"
                 onClick={() => setTipo(t)}
-                className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium ${
-                  tipo === t ? "bg-surface text-text shadow-sm" : "text-muted"
+                className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium ${
+                  tipo === t ? "bg-surface text-text shadow-reposo" : "text-muted"
                 }`}
               >
                 {t === "outflow" ? "Egreso" : "Ingreso"}
@@ -234,7 +234,7 @@ export default function MovimientoItem({
         <div className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{mov.name}</span>
           {mov.proyecto_nombre && (
-            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-micro font-medium text-accent">
               {mov.proyecto_nombre}
             </span>
           )}

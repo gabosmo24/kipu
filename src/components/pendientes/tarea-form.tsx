@@ -214,7 +214,7 @@ export default function TareaForm({
                 ))}
               </div>
             )}
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-micro text-muted">
               Mientras eso siga abierto, este pendiente se marca como bloqueado.
             </p>
           </div>

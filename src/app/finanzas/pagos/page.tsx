@@ -112,18 +112,18 @@ export default async function PagosPage() {
       </PageHead>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Por pagar (30 días)</div>
           <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(total, base)}</div>
         </div>
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Disponible en débito</div>
           <div className="mt-1 font-mono text-lg font-semibold text-success">
             {money(agenda.saldo_hoy, base)}
           </div>
         </div>
         {vencidos.length > 0 && (
-          <div className="rounded-xl border border-danger bg-danger/5 p-4">
+          <div className="rounded-panel border border-danger bg-danger/5 p-4">
             <div className="text-xs text-danger">Vencidos</div>
             <div className="mt-1 font-mono text-lg font-semibold text-danger">
               {vencidos.length} · {money(vencidos.reduce((s, i) => s + i.amount, 0), base)}
@@ -142,11 +142,11 @@ export default async function PagosPage() {
             const e = etiquetaDia(g.date, agenda.today);
             const subtotal = g.items.reduce((s, i) => s + i.amount, 0);
             return (
-              <section key={g.date} className="overflow-hidden rounded-xl border border-line bg-surface">
+              <section key={g.date} className="overflow-hidden rounded-panel border border-line bg-surface">
                 <div className="flex items-center justify-between border-b border-line bg-surface-2/50 px-4 py-2">
                   <div className="flex items-baseline gap-2">
                     <span className={`text-sm font-semibold ${e.tono}`}>{e.titulo}</span>
-                    <span className="text-[11px] text-muted">{e.nota}</span>
+                    <span className="text-micro text-muted">{e.nota}</span>
                   </div>
                   <span className="font-mono text-xs font-medium text-muted">
                     {money(subtotal, base)}

@@ -107,7 +107,7 @@ export default function NuevaCuentaForm({
             autoComplete="off"
           />
           {isBien && (
-            <p className="mt-1 text-[11px] leading-snug text-muted">
+            <p className="mt-1 text-micro leading-snug text-muted">
               Un bien vale dinero y suma a tu patrimonio, pero no es dinero disponible: no tiene
               movimientos. Su valor lo actualizas cuando quieras.
             </p>
@@ -166,7 +166,7 @@ export default function NuevaCuentaForm({
           </label>
           <CampoMonto name="saldo" className={inputCls} />
           {isCredito && (
-            <p className="mt-1 text-[11px] leading-snug text-muted">
+            <p className="mt-1 text-micro leading-snug text-muted">
               Este monto queda como el corte de arranque. De aquí en adelante el saldo baja con
               el capital de los pagos que registres, y con “Cotejar con el banco” lo vuelves a
               ajustar cuando quieras.
@@ -251,7 +251,7 @@ export default function NuevaCuentaForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-snug text-muted">
+            <p className="mt-1 text-micro leading-snug text-muted">
               Si lo ligas, verás cuánto del bien ya es tuyo (valor menos deuda).
             </p>
           </div>

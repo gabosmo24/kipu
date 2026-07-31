@@ -71,7 +71,7 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">{evento.titulo}</span>
           {esRecordatorio && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-micro font-medium text-muted">
               <Bell size={10} /> Recordatorio
             </span>
           )}
@@ -108,7 +108,7 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
           )}
         </div>
         {evento.notas && (
-          <p className="mt-1 line-clamp-2 text-xs text-muted/80">{evento.notas}</p>
+          <p className="mt-1 line-clamp-2 text-xs text-muted">{evento.notas}</p>
         )}
       </div>
       <button

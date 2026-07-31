@@ -22,7 +22,7 @@ export default function CategoriasOcultas({ ocultas }: { ocultas: Categoria[] })
             className="flex items-center gap-1.5 rounded-app border border-dashed border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
           >
             <RotateCcw size={12} /> {c.label}
-            <span className="text-[10px] opacity-70">· {GRUPOS[c.grupo]}</span>
+            <span className="text-micro opacity-70">· {GRUPOS[c.grupo]}</span>
           </button>
         ))}
       </div>

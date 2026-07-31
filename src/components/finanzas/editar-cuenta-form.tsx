@@ -134,13 +134,13 @@ export default function EditarCuentaForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] leading-snug text-muted">
+            <p className="mt-1 text-micro leading-snug text-muted">
               El valor del bien se actualiza en “Actualizar saldos”.
             </p>
           </div>
         )}
         {esCred && (
-          <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] leading-snug text-muted">
+          <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro leading-snug text-muted">
             La tasa, el plazo, la mensualidad y los seguros se editan en “Datos del crédito”,
             desde la ficha del crédito.
           </p>
@@ -171,7 +171,7 @@ export default function EditarCuentaForm({
                 placeholder="¿Quién paga realmente esta deuda?"
                 className={inputCls}
               />
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-micro text-muted">
                 Déjalo vacío si la pagas tú. Si la paga alguien más (le prestaste la tarjeta,
                 sacaste el crédito para esa persona), escribe su nombre y la deuda dejará de
                 restar de tu patrimonio.

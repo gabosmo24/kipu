@@ -41,7 +41,7 @@ function Stat({
 }) {
   const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-panel border border-line bg-surface p-4">
       <div className="text-xs text-muted">{label}</div>
       <div className={`mt-1 font-mono text-base font-semibold ${cls}`}>{value}</div>
     </div>
@@ -72,8 +72,8 @@ export default async function PresupuestoPage({
             <Link
               key={t.key}
               href={t.href}
-              className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
-                vista === t.key ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
+                vista === t.key ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {t.label}
@@ -194,7 +194,7 @@ async function ComparativoView({ month }: { month: string }) {
         </p>
       ) : (
         <div className="space-y-2">
-          <div className="flex px-3 text-[11px] font-medium uppercase tracking-wide text-muted">
+          <div className="flex px-3 text-micro font-medium uppercase tracking-wide text-muted">
             <span className="flex-1">Categoría</span>
             <span className="w-20 text-right">Presup.</span>
             <span className="w-20 text-right">Pronóst.</span>
@@ -220,7 +220,7 @@ async function ComparativoView({ month }: { month: string }) {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
                       <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${Math.min(100, pct * 100)}%` }} />
                     </div>
-                    <span className={`text-[11px] font-medium ${st.cls}`}>{st.label}</span>
+                    <span className={`text-micro font-medium ${st.cls}`}>{st.label}</span>
                   </div>
                 )}
                 {r.subrows.length > 0 && (

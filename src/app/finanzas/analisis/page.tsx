@@ -38,8 +38,8 @@ export default async function AnalisisPage({
             <Link
               key={m}
               href={`/finanzas/analisis?months=${m}`}
-              className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
-                months === m ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
+                months === m ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {m}m
@@ -49,21 +49,21 @@ export default async function AnalisisPage({
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Ingresos</div>
           <div className="mt-1 font-mono text-base font-semibold text-success">{mxn(a.total_in)}</div>
         </div>
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Egresos</div>
           <div className="mt-1 font-mono text-base font-semibold text-danger">{mxn(a.total_out)}</div>
         </div>
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Tasa de ahorro</div>
           <div className={`mt-1 font-mono text-base font-semibold ${tasaAhorro >= 0 ? "text-success" : "text-danger"}`}>
             {Math.round(tasaAhorro * 100)}%
           </div>
         </div>
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="rounded-panel border border-line bg-surface p-4">
           <div className="text-xs text-muted">Mejor mes</div>
           <div className="mt-1 text-base font-semibold">{mejorMes ? monthLabel(mejorMes.month) : "—"}</div>
         </div>

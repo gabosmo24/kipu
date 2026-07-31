@@ -110,8 +110,8 @@ export default function CalendarioCliente({
               key={v}
               type="button"
               onClick={() => setVista(v)}
-              className={`rounded-[6px] px-3 py-1 text-sm font-medium capitalize transition-colors ${
-                vista === v ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`rounded-chip px-3 py-1 text-sm font-medium capitalize transition-colors ${
+                vista === v ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {v === "anio" ? "Año" : v}
@@ -230,7 +230,7 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
   const dia = DIAS[d.getUTCDay()];
   const titulo = `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()].toLowerCase()}`;
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-panel border border-line bg-surface p-4">
       <h3 className="mb-2 text-sm font-semibold">
         {fecha === hoy ? "Hoy · " : ""}
         {titulo}
@@ -304,7 +304,7 @@ function VistaMes({
     <div>
       <div className="grid grid-cols-7 gap-1">
         {DOW.map((d, i) => (
-          <div key={i} className="pb-1 text-center text-[11px] font-medium text-muted">
+          <div key={i} className="pb-1 text-center text-micro font-medium text-muted">
             {d}
           </div>
         ))}
@@ -346,7 +346,7 @@ function VistaMes({
             >
               {/* El número queda fijo arriba; las pastillas viven abajo. */}
               <span
-                className={`shrink-0 self-start text-[11px] leading-none ${
+                className={`shrink-0 self-start text-micro leading-none ${
                   esHoy ? "font-semibold text-accent" : "text-muted"
                 }`}
               >
@@ -358,7 +358,7 @@ function VistaMes({
                     key={i}
                     title={it.label}
                     style={chipStyle(it)}
-                    className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-medium ${chipCls(
+                    className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-micro font-medium ${chipCls(
                       it
                     )} ${enMes ? "" : "opacity-70"}`}
                   >
@@ -366,7 +366,7 @@ function VistaMes({
                   </span>
                 ))}
                 {list.length > 2 && (
-                  <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                  <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-micro font-medium text-muted">
                     +{list.length - 2}
                   </span>
                 )}
@@ -458,7 +458,7 @@ function VistaAnio({
         const dias = new Date(Date.UTC(anio, mi + 1, 0)).getUTCDate();
         const celdas = Math.ceil((firstWeekday + dias) / 7) * 7;
         return (
-          <div key={mi} className="rounded-xl border border-line bg-surface p-3">
+          <div key={mi} className="rounded-panel border border-line bg-surface p-3">
             <button type="button" onClick={() => onPickMonth(mi)} className="mb-2 text-sm font-semibold capitalize hover:text-accent">
               {MESES[mi]}
             </button>
@@ -475,7 +475,7 @@ function VistaAnio({
                     type="button"
                     disabled={!enMes}
                     onClick={() => enMes && onPickDay(fecha)}
-                    className={`grid aspect-square place-items-center rounded text-[10px] ${
+                    className={`grid aspect-square place-items-center rounded-chip text-micro ${
                       esHoy ? "bg-accent font-semibold text-accent-fg" : tiene ? "bg-accent-soft text-accent" : enMes ? "text-muted hover:bg-surface-2" : ""
                     }`}
                   >

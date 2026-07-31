@@ -11,7 +11,7 @@ type Source = { id: string; name: string; balance: number };
 
 const campoCls =
   "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-[11px] font-medium text-muted";
+const labelCls = "mb-1 block text-micro font-medium text-muted";
 
 export default function PagoButton({
   targetId,
@@ -81,7 +81,7 @@ export default function PagoButton({
           <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
         </div>
         {msi && msi.planes > 0 && (
-          <p className="col-span-2 rounded-app border border-line bg-surface px-2.5 py-2 text-[11px] leading-snug text-muted">
+          <p className="col-span-2 rounded-app border border-line bg-surface px-2.5 py-2 text-micro leading-snug text-muted">
             Esta tarjeta trae {msi.planes} compra{msi.planes === 1 ? "" : "s"} a meses (
             {mxn(msi.mensual)} este mes), ya incluidas en lo que debes. Si pagas el total
             requerido, esas mensualidades se marcan solas.

@@ -72,7 +72,7 @@ export default function GrupoColapsable({
           className={`text-muted transition-transform ${abierto ? "rotate-90" : ""}`}
         />
         <h2 className="text-sm font-semibold text-muted">{titulo}</h2>
-        <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface-2 px-1 text-[10px] font-semibold text-muted">
+        <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface-2 px-1 text-micro font-semibold text-muted">
           {cantidad}
         </span>
         {total && (

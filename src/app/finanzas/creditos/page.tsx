@@ -77,7 +77,7 @@ export default async function CreditosPage() {
           />
       </PageHead>
 
-      <div className="mb-5 rounded-xl border border-line bg-surface p-4">
+      <div className="mb-5 rounded-panel border border-line bg-surface p-4">
         <div className="text-xs text-muted">Deuda en créditos y préstamos</div>
         <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(total, base)}</div>
       </div>
@@ -96,7 +96,7 @@ export default async function CreditosPage() {
       {prestamos.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-semibold text-muted">Préstamos</h2>
-          <p className="mb-2 text-[11px] text-muted">
+          <p className="mb-2 text-micro text-muted">
             Dinero que te prestaron: lo que abonas baja directo del saldo.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -104,7 +104,7 @@ export default async function CreditosPage() {
               <Link
                 key={a.id}
                 href={`/finanzas/cuenta/${a.id}?de=creditos`}
-                className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent"
+                className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ export default async function CreditosPage() {
                       −{money(a.balance, a.currency)}
                     </div>
                     {a.next_due_date && (
-                      <div className="text-[11px] text-muted">Próximo: {a.next_due_date}</div>
+                      <div className="text-micro text-muted">Próximo: {a.next_due_date}</div>
                     )}
                   </div>
                 </div>
@@ -147,7 +147,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
   return (
     <Link
       href={`/finanzas/cuenta/${a.id}?de=creditos`}
-      className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent"
+      className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -165,14 +165,14 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
             −{money(a.balance, a.currency)}
           </div>
           {a.currency !== base && (
-            <div className="text-[11px] text-muted">≈ {money(a.balance_base, base)}</div>
+            <div className="text-micro text-muted">≈ {money(a.balance_base, base)}</div>
           )}
         </div>
       </div>
 
       {avance !== null && (
         <div className="mt-3">
-          <div className="mb-1 flex justify-between text-[11px] text-muted">
+          <div className="mb-1 flex justify-between text-micro text-muted">
             <span>
               Pagado {a.installments_paid}/{a.installments_total}
             </span>
@@ -182,7 +182,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-micro text-muted">
         {proxima > 0 && (
           <span>
             Próxima mensualidad <span className="font-mono text-text">{mxn(proxima)}</span>
@@ -193,7 +193,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
       </div>
 
       {diasSinCotejar != null && diasSinCotejar > DIAS_PARA_COTEJAR && (
-        <div className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-warning">
+        <div className="mt-2 flex items-start gap-1.5 text-micro leading-snug text-warning">
           <TriangleAlert size={12} className="mt-0.5 shrink-0" />
           <span>Llevas {diasSinCotejar} días sin cotejar con tu banco.</span>
         </div>

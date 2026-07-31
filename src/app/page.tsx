@@ -59,7 +59,7 @@ function Kpi({
 }) {
   const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
   const inner = (
-    <div className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent">
+    <div className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent">
       <div className="text-xs text-muted">{label}</div>
       <div className={`mt-1 font-mono text-lg font-semibold ${cls}`}>{value}</div>
     </div>
@@ -113,7 +113,7 @@ export default async function Home() {
       {/* Hoy: agenda de hoy, lo que sigue y pendientes */}
       <section className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Agenda de hoy */}
-        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Sun size={16} className="text-accent" /> Hoy en tu agenda
@@ -133,7 +133,7 @@ export default async function Home() {
                   <Clock size={14} className="shrink-0 text-accent" />
                   {e.hora && <span className="shrink-0 font-mono text-xs text-muted">{e.hora}</span>}
                   <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
-                  {e.lugar && <span className="shrink-0 text-[11px] text-muted">{e.lugar}</span>}
+                  {e.lugar && <span className="shrink-0 text-micro text-muted">{e.lugar}</span>}
                 </li>
               ))}
             </ul>
@@ -141,7 +141,7 @@ export default async function Home() {
         </div>
 
         {/* Lo que viene después de hoy */}
-        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximo en tu agenda
@@ -162,7 +162,7 @@ export default async function Home() {
                   <span className="w-14 shrink-0 text-xs text-muted">{fechaCorta(e.fecha, hoy)}</span>
                   <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
                   {e.hora && (
-                    <span className="shrink-0 font-mono text-[11px] text-muted">{e.hora}</span>
+                    <span className="shrink-0 font-mono text-micro text-muted">{e.hora}</span>
                   )}
                 </li>
               ))}
@@ -171,7 +171,7 @@ export default async function Home() {
         </div>
 
         {/* Pendientes abiertos */}
-        <div className="rounded-xl border border-line bg-surface p-5 anim-in">
+        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ListTodo size={16} className="text-accent" /> Pendientes abiertos
@@ -217,7 +217,7 @@ export default async function Home() {
       </section>
 
       {/* Proyección de saldo */}
-      <section className="mb-6 rounded-xl border border-line bg-surface p-5 anim-in">
+      <section className="mb-6 rounded-panel border border-line bg-surface p-5 anim-in">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <TrendingUp size={16} className="text-accent" /> Proyección de saldo
@@ -253,7 +253,7 @@ export default async function Home() {
       {/* Dos columnas */}
       <section className="mb-6 grid gap-4 md:grid-cols-2">
         {/* Próximos pagos */}
-        <div className="rounded-xl border border-line bg-surface p-4 anim-in">
+        <div className="rounded-panel border border-line bg-surface p-4 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximos pagos
@@ -278,7 +278,7 @@ export default async function Home() {
         </div>
 
         {/* Movimientos recientes */}
-        <div className="rounded-xl border border-line bg-surface p-4 anim-in">
+        <div className="rounded-panel border border-line bg-surface p-4 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Movimientos recientes</h2>
             <Link href="/finanzas/movimientos" className="text-xs text-accent">
@@ -300,7 +300,7 @@ export default async function Home() {
                       <ArrowUpRight size={14} className="shrink-0 text-danger" />
                     )}
                     <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                    {cat && <span className="shrink-0 text-[11px] text-muted">{cat.label}</span>}
+                    {cat && <span className="shrink-0 text-micro text-muted">{cat.label}</span>}
                     <span className={`shrink-0 font-mono text-xs font-medium ${inflow ? "text-success" : "text-danger"}`}>
                       {inflow ? "+" : "−"}
                       {mxn(Math.abs(m.amount ?? 0))}
@@ -324,7 +324,7 @@ export default async function Home() {
             <Link
               key={href}
               href={href}
-              className="group flex items-center gap-2.5 rounded-xl border border-line bg-surface p-3 transition-colors hover:border-accent"
+              className="group flex items-center gap-2.5 rounded-panel border border-line bg-surface p-3 transition-colors hover:border-accent"
             >
               <Icon size={18} className="shrink-0 text-accent" />
               <span className="min-w-0 truncate text-sm font-medium">{label}</span>

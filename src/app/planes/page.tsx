@@ -69,14 +69,14 @@ export default async function PlanesPage() {
           return (
             <div
               key={p.id}
-              className={`flex h-full flex-col rounded-2xl border bg-surface p-6 ${
-                p.destacado ? "border-accent shadow-sm" : "border-line"
+              className={`flex h-full flex-col rounded-grande border bg-surface p-6 ${
+                p.destacado ? "border-accent shadow-reposo" : "border-line"
               }`}
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold">{p.nombre}</h2>
                 {p.destacado && (
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium text-accent">
                     Recomendado
                   </span>
                 )}

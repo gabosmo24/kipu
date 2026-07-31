@@ -124,7 +124,7 @@ export default function CreditoPagoForm({
       <div className="mt-4 rounded-app border border-line p-3">
         <div className="flex items-baseline justify-between gap-2">
           <div className="text-xs font-medium">Desglose del pago</div>
-          <div className="text-[11px] text-muted">
+          <div className="text-micro text-muted">
             Solo el capital baja tu deuda
           </div>
         </div>
@@ -202,7 +202,7 @@ export default function CreditoPagoForm({
           <Plus size={13} /> Agregar concepto
         </button>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-[11px]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-micro">
           <span className="text-muted">
             Desglosado <span className="font-mono text-text">{mxn(desglosado)}</span> de{" "}
             <span className="font-mono text-text">{mxn(montoNum)}</span>
@@ -239,7 +239,7 @@ export default function CreditoPagoForm({
         <div>
           <label className={labelCls}>Próxima mensualidad (opcional)</label>
           <CampoMonto name="proxima_mensualidad" placeholder="Lo que sigue" className={inputCls} />
-          <p className="mt-1 text-[11px] leading-snug text-muted">
+          <p className="mt-1 text-micro leading-snug text-muted">
             Si tu banco ya te dice el siguiente pago, captúralo. Si lo dejas vacío se toma el monto
             de este pago.
           </p>
@@ -330,7 +330,7 @@ function AbonoSimple({
           </select>
         </div>
         {montoNum > 0 && (
-          <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] text-muted">
+          <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro text-muted">
             Tu deuda quedaría en{" "}
             <span className="font-mono text-text">
               {mxn(Math.max(0, saldo - Math.min(montoNum, saldo)))}

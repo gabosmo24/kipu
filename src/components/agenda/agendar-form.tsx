@@ -146,8 +146,8 @@ export default function AgendarForm({
             key={k}
             type="button"
             onClick={() => setTipo(k)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors ${
-              tipo === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-chip px-3 py-1.5 text-sm font-medium transition-colors ${
+              tipo === k ? "bg-surface text-text shadow-reposo" : "text-muted hover:text-text"
             }`}
           >
             <Icon size={14} /> {label}
@@ -214,7 +214,7 @@ export default function AgendarForm({
               tabIndex={-1}
             />
             {esPropio && (
-              <span className="font-mono text-[11px] text-muted">{color.toUpperCase()}</span>
+              <span className="font-mono text-micro text-muted">{color.toUpperCase()}</span>
             )}
           </div>
         </div>
@@ -291,7 +291,7 @@ export default function AgendarForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-micro text-muted">
               Si lo ligas a un proyecto, aparecerá en su agenda.
             </p>
           </div>
@@ -390,7 +390,7 @@ export default function AgendarForm({
         )}
 
         {ajustaFinDeMes && (
-          <p className="col-span-2 -mt-1 text-[11px] text-muted">
+          <p className="col-span-2 -mt-1 text-micro text-muted">
             {repetir === "anual"
               ? "Los años que no son bisiestos se tomará el 28 de febrero."
               : `Los meses que no llegan al día ${Number(fecha.slice(8, 10))} se tomará el último del mes.`}

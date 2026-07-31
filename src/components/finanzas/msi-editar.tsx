@@ -102,13 +102,13 @@ function Form({
             onChange={(e) => setPagadas(e.target.value)}
             className={inputCls}
           />
-          <p className="mt-1 text-[11px] text-muted">
+          <p className="mt-1 text-micro text-muted">
             Para capturar una compra que ya venías pagando (ej. vas en el mes 3 de 6).
           </p>
         </div>
       </div>
 
-      <p className="mt-3 rounded-app border border-line bg-surface-2 px-3 py-2 text-[11px] text-muted">
+      <p className="mt-3 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro text-muted">
         Quedaría en <span className="font-mono text-text">{mxn(mensual)}</span> al mes ·{" "}
         {nPagadas}/{nPlazo} pagadas ·{" "}
         <span className="font-mono text-danger">{mxn(restante)}</span> por pagar.

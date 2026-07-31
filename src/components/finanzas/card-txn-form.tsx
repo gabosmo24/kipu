@@ -21,7 +21,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-xl border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction} className="rounded-panel border border-line bg-surface p-4">
       <input type="hidden" name="account_id" value={accountId} />
       <input type="hidden" name="kind" value={kind} />
       <div className="mb-3 flex gap-1 rounded-app bg-surface-2 p-1">
@@ -30,8 +30,8 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
             key={k}
             type="button"
             onClick={() => setKind(k)}
-            className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium transition-colors ${
-              kind === k ? "bg-surface text-text shadow-sm" : "text-muted"
+            className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
+              kind === k ? "bg-surface text-text shadow-reposo" : "text-muted"
             }`}
           >
             {k === "charge" ? "Cargo" : "Pago"}

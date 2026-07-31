@@ -110,7 +110,7 @@ export default function PagoGeneralForm({
                       <span>Siguiente corte: {diaYMes(destino.proximo_corte)}</span>
                     )}
                   </div>
-                  <p className="mt-2 flex items-start gap-1.5 leading-snug text-muted/80">
+                  <p className="mt-2 flex items-start gap-1.5 leading-snug text-muted">
                     <Info size={11} className="mt-0.5 shrink-0" />
                     <span>
                       Es el saldo con que cerró el corte ({mxn(destino.saldo_al_corte ?? 0)})
@@ -176,7 +176,7 @@ export default function PagoGeneralForm({
                     key={s.label}
                     type="button"
                     onClick={() => setMonto(s.valor.toFixed(2))}
-                    className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted transition-colors hover:border-accent hover:text-accent"
+                    className="rounded-full border border-line px-2 py-0.5 text-micro text-muted transition-colors hover:border-accent hover:text-accent"
                   >
                     {s.label} · {mxn(s.valor)}
                   </button>

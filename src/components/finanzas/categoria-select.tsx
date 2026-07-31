@@ -110,7 +110,7 @@ export default function CategoriaSelect({
         >
           <X size={16} />
         </button>
-        {error && <span className="text-[11px] text-danger">{error}</span>}
+        {error && <span className="text-micro text-danger">{error}</span>}
       </div>
     );
   }

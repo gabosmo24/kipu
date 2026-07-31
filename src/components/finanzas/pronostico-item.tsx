@@ -84,7 +84,7 @@ export default function PronosticoItem({
               </div>
               {favor != null && (
                 <div
-                  className={`text-[11px] font-medium ${
+                  className={`text-micro font-medium ${
                     favor >= 0 ? "text-success" : "text-danger"
                   }`}
                 >
@@ -177,7 +177,7 @@ export default function PronosticoItem({
             className="rounded-app border border-danger px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/5"
           >
             Desvincular y borrar el movimiento
-            <span className="mt-0.5 block text-[11px] font-normal opacity-80">
+            <span className="mt-0.5 block text-micro font-normal opacity-80">
               El pronóstico vuelve a quedar pendiente, sin rastro en tus movimientos.
             </span>
           </button>
@@ -192,7 +192,7 @@ export default function PronosticoItem({
             className="rounded-app border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-accent"
           >
             Solo desvincular
-            <span className="mt-0.5 block text-[11px] font-normal text-muted">
+            <span className="mt-0.5 block text-micro font-normal text-muted">
               El movimiento se queda registrado; si vuelves a marcar el pronóstico se
               reutiliza ese mismo, no se duplica.
             </span>

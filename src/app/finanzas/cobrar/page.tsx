@@ -122,7 +122,7 @@ export default async function CobrarPage() {
                   <s.icon size={15} className="text-accent" /> {s.titulo}
                 </h2>
                 <span className="font-mono text-xs font-medium text-success">{mxn(s.total)}</span>
-                <span className="hidden text-[11px] text-muted sm:inline">{s.nota}</span>
+                <span className="hidden text-micro text-muted sm:inline">{s.nota}</span>
               </div>
               <div className="space-y-4">
                 {s.grupos.map((g) => (
@@ -130,7 +130,7 @@ export default async function CobrarPage() {
                     <div className="mb-1.5 flex items-baseline gap-2 px-1">
                       <span className="text-xs font-medium text-muted">{g.deudor}</span>
                       <span className="h-px flex-1 bg-line" />
-                      <span className="font-mono text-[11px] text-muted">{mxn(g.total)}</span>
+                      <span className="font-mono text-micro text-muted">{mxn(g.total)}</span>
                     </div>
                     <ul className="flex flex-col gap-2 stagger">
                       {g.lista.map((r) => (
@@ -155,7 +155,7 @@ export default async function CobrarPage() {
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
                   <CheckCircle2 size={15} className="text-success" /> Liquidados
                 </h2>
-                <span className="text-[11px] text-muted">
+                <span className="text-micro text-muted">
                   Ya te pagaron todo. Archívalos para guardarlos o elimínalos.
                 </span>
               </div>

@@ -23,7 +23,7 @@ export default function ObjetivoItem({
 
   return (
     <div
-      className={`rounded-xl border border-line bg-surface p-4 transition-opacity ${
+      className={`rounded-panel border border-line bg-surface p-4 transition-opacity ${
         pending ? "opacity-50" : ""
       }`}
     >

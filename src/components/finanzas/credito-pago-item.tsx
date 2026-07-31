@@ -24,9 +24,9 @@ export default function CreditoPagoItem({
       <div className="min-w-0">
         <div className="text-sm font-medium">
           {pago.paid_on}
-          {extra && <span className="ml-2 text-[11px] text-accent">pago a capital</span>}
+          {extra && <span className="ml-2 text-micro text-accent">pago a capital</span>}
         </div>
-        <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted">
+        <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-micro text-muted">
           <span>
             Capital{" "}
             {/* Capital negativo = el pago no cubrió el interés y la deuda subió. */}

@@ -61,7 +61,7 @@ export default async function ProyectosPage() {
             const s = stats.get(p.id) ?? { total: 0, hechas: 0 };
             const pct = s.total > 0 ? s.hechas / s.total : 0;
             return (
-              <div key={p.id} className="group rounded-xl border border-line bg-surface p-4">
+              <div key={p.id} className="group rounded-panel border border-line bg-surface p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: p.color }} />
@@ -77,7 +77,7 @@ export default async function ProyectosPage() {
 
                 {s.total > 0 && (
                   <div className="mt-3">
-                    <div className="mb-1 flex justify-between text-[11px] text-muted">
+                    <div className="mb-1 flex justify-between text-micro text-muted">
                       <span>
                         {s.hechas}/{s.total} completadas
                       </span>
@@ -90,7 +90,7 @@ export default async function ProyectosPage() {
                 )}
 
                 {p.fecha_objetivo && (
-                  <div className="mt-2 text-[11px] text-muted">Objetivo: {p.fecha_objetivo}</div>
+                  <div className="mt-2 text-micro text-muted">Objetivo: {p.fecha_objetivo}</div>
                 )}
 
                 {/* Dinero del proyecto. Solo se pinta si hay algo etiquetado:
@@ -103,7 +103,7 @@ export default async function ProyectosPage() {
                       href={`/finanzas/movimientos?proyecto=${p.id}`}
                       className="mt-3 block rounded-app border border-line px-2.5 py-2 transition-colors hover:border-accent"
                     >
-                      <div className="flex items-center justify-between text-[11px] text-muted">
+                      <div className="flex items-center justify-between text-micro text-muted">
                         <span className="flex items-center gap-1.5">
                           <Wallet size={12} /> {f.movimientos} movimiento(s)
                         </span>
@@ -112,7 +112,7 @@ export default async function ProyectosPage() {
                           {mxn(Math.abs(f.neto))}
                         </span>
                       </div>
-                      <div className="mt-1 flex gap-3 font-mono text-[11px]">
+                      <div className="mt-1 flex gap-3 font-mono text-micro">
                         {f.ingresos > 0 && (
                           <span className="text-success">+{mxn(f.ingresos)}</span>
                         )}
@@ -125,13 +125,13 @@ export default async function ProyectosPage() {
                 {/* Agenda del proyecto: lo próximo que tiene en el calendario */}
                 <div className="mt-3 border-t border-line pt-2.5">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                    <span className="flex items-center gap-1.5 text-micro font-medium text-muted">
                       <CalendarClock size={12} /> En la agenda
                     </span>
                     <AgendarBoton label="Agendar" variant="link" proyectoId={p.id} />
                   </div>
                   {(agendaPorProyecto.get(p.id) ?? []).length === 0 ? (
-                    <p className="text-[11px] text-muted/80">Nada agendado para este proyecto.</p>
+                    <p className="text-micro text-muted">Nada agendado para este proyecto.</p>
                   ) : (
                     <ul className="flex flex-col gap-1">
                       {(agendaPorProyecto.get(p.id) ?? []).slice(0, 3).map((e) => (
@@ -140,19 +140,19 @@ export default async function ProyectosPage() {
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ background: e.color.startsWith("#") ? e.color : undefined }}
                           />
-                          <span className="w-14 shrink-0 text-[11px] text-muted">
+                          <span className="w-14 shrink-0 text-micro text-muted">
                             {e.fecha === hoy ? "Hoy" : e.fecha.slice(5)}
                           </span>
                           <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
                           {!e.todo_el_dia && e.hora && (
-                            <span className="shrink-0 font-mono text-[10px] text-muted">
+                            <span className="shrink-0 font-mono text-micro text-muted">
                               {e.hora}
                             </span>
                           )}
                         </li>
                       ))}
                       {(agendaPorProyecto.get(p.id) ?? []).length > 3 && (
-                        <li className="text-[11px] text-muted">
+                        <li className="text-micro text-muted">
                           +{(agendaPorProyecto.get(p.id) ?? []).length - 3} más
                         </li>
                       )}

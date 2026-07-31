@@ -19,7 +19,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 const initial: ReceivableState = { ok: false, errors: [] };
 const campoCls =
   "w-full rounded-app border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent";
-const labelCls = "mb-1 block text-[11px] font-medium text-muted";
+const labelCls = "mb-1 block text-micro font-medium text-muted";
 type Source = { id: string; name: string };
 
 export default function CobrarItem({
@@ -82,12 +82,12 @@ export default function CobrarItem({
             {mxn(liquidado ? cobros.reduce((s, c) => s + c.amount, 0) : receivable.amount)}
           </div>
           {mensualidad && (
-            <div className="text-[11px] text-muted">{mxn(mensualidad)}/mes</div>
+            <div className="text-micro text-muted">{mxn(mensualidad)}/mes</div>
           )}
         </div>
         {liquidado ? (
           <>
-            <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
+            <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-micro font-medium text-success">
               <Check size={11} className="mr-0.5 inline" /> Liquidado
             </span>
             <button
@@ -140,7 +140,7 @@ export default function CobrarItem({
       {cobros.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
           {cobros.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 text-[11px] text-muted">
+            <li key={c.id} className="flex items-center gap-2 text-micro text-muted">
               <Check size={11} className="shrink-0 text-success" />
               <span className="w-16 shrink-0">{c.date}</span>
               <span className="min-w-0 flex-1 truncate">{c.account_name ?? "Sin cuenta"}</span>
@@ -155,7 +155,7 @@ export default function CobrarItem({
       {/* A meses: avance por parcialidad, como en MSI */}
       {aMeses && !liquidado && (
         <div className="mt-2.5">
-          <div className="mb-1 flex items-baseline justify-between text-[11px] text-muted">
+          <div className="mb-1 flex items-baseline justify-between text-micro text-muted">
             <span>
               {receivable.installments_paid}/{receivable.installments_total} pagadas
               {mensualidad ? ` · ${mxn(mensualidad)} c/u` : ""}

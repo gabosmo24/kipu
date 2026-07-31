@@ -61,7 +61,7 @@ function Kpi({
     tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
   const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded-panel border border-line bg-surface p-4">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 flex items-center gap-2">
         <div className={`font-mono text-lg font-semibold ${toneCls}`}>{value}</div>
@@ -77,7 +77,7 @@ function Kpi({
           </div>
         )}
       </div>
-      {sub && <div className="mt-0.5 text-[11px] text-muted">{sub}</div>}
+      {sub && <div className="mt-0.5 text-micro text-muted">{sub}</div>}
     </div>
   );
 }
@@ -237,11 +237,11 @@ export default async function FinanzasPage() {
           <h2 className="mb-2 text-sm font-semibold text-muted">Flujo por divisa</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {divisas.map(([cur, v]) => (
-              <div key={cur} className="rounded-xl border border-line bg-surface p-4">
+              <div key={cur} className="rounded-panel border border-line bg-surface p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted">{cur}</span>
                   {cur !== base && (
-                    <span className="text-[11px] text-muted">
+                    <span className="text-micro text-muted">
                       ≈ {fmt(v.base)} {base}
                     </span>
                   )}
@@ -256,7 +256,7 @@ export default async function FinanzasPage() {
       )}
 
       {proximos.length > 0 && (
-        <section className="mb-8 rounded-xl border border-line bg-surface p-4">
+        <section className="mb-8 rounded-panel border border-line bg-surface p-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximos pagos (30 días)
@@ -313,7 +313,7 @@ export default async function FinanzasPage() {
 
           {/* Cuentas en otra divisa, aparte para no mezclarlas con las de {base} */}
           {groupedFx.length > 0 && (
-            <div className="space-y-4 rounded-xl border border-line bg-surface-2/40 p-4">
+            <div className="space-y-4 rounded-panel border border-line bg-surface-2/40 p-4">
               <div className="flex items-center gap-2">
                 <Globe size={16} className="text-accent" />
                 <h2 className="text-sm font-semibold">Divisas extranjeras</h2>

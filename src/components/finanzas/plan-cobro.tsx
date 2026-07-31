@@ -47,8 +47,8 @@ export default function PlanCobro({
                 setPlan(k);
                 onPlanChange?.(k);
               }}
-              className={`flex-1 rounded-[6px] px-2 py-1.5 text-xs font-medium transition-colors ${
-                plan === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"
+              className={`flex-1 rounded-chip px-2 py-1.5 text-xs font-medium transition-colors ${
+                plan === k ? "bg-surface text-text shadow-reposo" : "text-muted hover:text-text"
               }`}
             >
               {label}
@@ -69,7 +69,7 @@ export default function PlanCobro({
             aria-label="Número de mensualidades"
             className={inputCls}
           />
-          <p className="text-[11px] text-muted">
+          <p className="text-micro text-muted">
             {mensual ? `≈ ${mxn(mensual)} al mes` : "Número de mensualidades."}
           </p>
         </div>

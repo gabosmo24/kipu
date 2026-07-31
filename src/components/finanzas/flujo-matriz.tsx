@@ -144,8 +144,8 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
               key={g}
               type="button"
               onClick={() => setGran(g)}
-              className={`rounded-[6px] px-3 py-1 text-sm font-medium transition-colors ${
-                gran === g ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
+                gran === g ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {g === "w" ? "Semanas" : "Meses"}
@@ -155,7 +155,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
         <span className="text-xs text-muted">Desliza horizontalmente →</span>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line">
+      <div className="overflow-x-auto rounded-panel border border-line">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-surface-2">
@@ -169,7 +169,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                 >
                   <div className={`text-xs font-semibold ${c.now ? "text-accent" : "text-text"}`}>{c.label}</div>
                   {c.sub && (
-                    <div className="whitespace-nowrap text-[10px] font-normal text-muted">
+                    <div className="whitespace-nowrap text-micro font-normal text-muted">
                       {c.sub}
                     </div>
                   )}
@@ -182,7 +182,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
             {grupos.map(({ grupo, cats: gcats }) => (
               <Fragment key={grupo}>
                 <tr className="bg-surface-2/50">
-                  <td className={`${stickyCol} bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted`}>
+                  <td className={`${stickyCol} bg-surface px-3 py-1 text-micro font-semibold uppercase tracking-wide text-muted`}>
                     {GRUPOS[grupo]}
                   </td>
                   <td colSpan={cols.length} />
@@ -196,8 +196,8 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                         <td
                           key={c.key}
                           title={v !== 0 ? v.toLocaleString("es-MX") : undefined}
-                          className={`${cellW} ${c.now ? "bg-accent-soft/40" : ""} ${
-                            v > 0 ? "text-success" : v < 0 ? "text-danger" : "text-muted/50"
+                          className={`${cellW} ${c.now ? "bg-accent-soft" : ""} ${
+                            v > 0 ? "text-success" : v < 0 ? "text-danger" : "text-muted"
                           }`}
                         >
                           {v === 0 ? "·" : `${v > 0 ? "+" : "−"}${compact(Math.abs(v))}`}
@@ -214,7 +214,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
             <tr className="border-b border-line/50">
               <td className={`${stickyCol} px-3 py-1.5 text-xs font-medium text-success`}>Entradas</td>
               {cols.map((c) => (
-                <td key={c.key} className={`${cellW} text-success ${c.now ? "bg-accent-soft/40" : ""}`}>
+                <td key={c.key} className={`${cellW} text-success ${c.now ? "bg-accent-soft" : ""}`}>
                   {c.entradas > 0 ? compact(c.entradas) : "·"}
                 </td>
               ))}
@@ -222,7 +222,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
             <tr className="border-b border-line/50">
               <td className={`${stickyCol} px-3 py-1.5 text-xs font-medium text-danger`}>Salidas</td>
               {cols.map((c) => (
-                <td key={c.key} className={`${cellW} text-danger ${c.now ? "bg-accent-soft/40" : ""}`}>
+                <td key={c.key} className={`${cellW} text-danger ${c.now ? "bg-accent-soft" : ""}`}>
                   {c.salidas > 0 ? compact(c.salidas) : "·"}
                 </td>
               ))}
@@ -232,7 +232,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
               {cols.map((c) => (
                 <td
                   key={c.key}
-                  className={`${cellW} font-semibold ${c.now ? "bg-accent-soft/40" : ""} ${
+                  className={`${cellW} font-semibold ${c.now ? "bg-accent-soft" : ""} ${
                     c.neto >= 0 ? "text-success" : "text-danger"
                   }`}
                 >
@@ -246,7 +246,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                 <td
                   key={c.key}
                   title={c.saldo_final.toLocaleString("es-MX")}
-                  className={`${cellW} font-semibold ${c.now ? "bg-accent-soft/40" : ""} ${
+                  className={`${cellW} font-semibold ${c.now ? "bg-accent-soft" : ""} ${
                     c.saldo_final < 0 ? "text-danger" : "text-text"
                   }`}
                 >
@@ -256,7 +256,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
             </tr>
             {/* El saldo como línea corrida: se ve en qué punto cruza el cero. */}
             <tr className="border-t border-line/50">
-              <td className={`${stickyCol} px-3 pb-1.5 pt-3 text-[11px] text-muted`}>
+              <td className={`${stickyCol} px-3 pb-1.5 pt-3 text-micro text-muted`}>
                 Tendencia
               </td>
               {cols.map((c, i) => {
@@ -272,7 +272,7 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
                   <td
                     key={c.key}
                     title={`${c.label}: ${v.toLocaleString("es-MX")}`}
-                    className={`px-0 pb-0 pt-3 ${c.now ? "bg-accent-soft/40" : ""}`}
+                    className={`px-0 pb-0 pt-3 ${c.now ? "bg-accent-soft" : ""}`}
                   >
                     <svg
                       viewBox={`0 0 100 ${CHART_H}`}

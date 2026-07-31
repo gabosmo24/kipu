@@ -130,7 +130,7 @@ export default async function IngresosPage() {
         <section className="mb-8">
           <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
             Traspasos
-            <span className="text-[11px] font-normal text-muted">
+            <span className="text-micro font-normal text-muted">
               Dinero movido entre tus cuentas: no cuenta como ingreso.
             </span>
           </h2>
@@ -198,7 +198,7 @@ export default async function IngresosPage() {
               )}
             </span>
           )}
-          <span className="text-[11px] text-muted">
+          <span className="text-micro text-muted">
             El pronóstico es informativo: no suma a tus ingresos hasta que lo marques como
             recibido.
           </span>

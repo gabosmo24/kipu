@@ -84,7 +84,7 @@ export default function Avisos() {
         <div
           key={a.id}
           role="status"
-          className="anim-in rounded-app border border-line bg-surface p-3 shadow-lg"
+          className="anim-in rounded-app border border-line bg-surface p-3 shadow-flotante"
         >
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">

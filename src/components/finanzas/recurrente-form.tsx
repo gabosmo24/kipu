@@ -64,8 +64,8 @@ export default function RecurrenteForm({
               key={f}
               type="button"
               onClick={() => setFlow(f)}
-              className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium transition-colors ${
-                flow === f ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
+                flow === f ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {f === "outflow" ? "Egreso" : "Ingreso"}
@@ -79,8 +79,8 @@ export default function RecurrenteForm({
               key={c}
               type="button"
               onClick={() => setCadence(c)}
-              className={`flex-1 rounded-[6px] px-2 py-1 text-xs font-medium transition-colors ${
-                cadence === c ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
+                cadence === c ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               {c === "monthly" ? "Mensual" : "Quincenal"}
@@ -135,7 +135,7 @@ export default function RecurrenteForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-micro text-muted">
               {flow === "inflow"
                 ? "Sirve para llevar el control de esa cuenta."
                 : "Si va en tarjeta, se refleja en el gasto de esa tarjeta."}

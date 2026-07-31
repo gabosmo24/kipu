@@ -117,7 +117,7 @@ export default function DeudorInput({
       {abierto && lista.length > 0 && (
         <div
           ref={caja}
-          className="anim-in absolute left-0 right-0 top-[calc(100%+2px)] z-30 scroll-estable max-h-[8.75rem] overflow-y-auto rounded-app border border-line bg-surface p-1 shadow-lg"
+          className="anim-in absolute left-0 right-0 top-[calc(100%+2px)] z-30 scroll-estable max-h-[8.75rem] overflow-y-auto rounded-app border border-line bg-surface p-1 shadow-flotante"
         >
           <ul>
             {lista.map((d, i) => (
@@ -127,7 +127,7 @@ export default function DeudorInput({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => elegir(d)}
                   onMouseEnter={() => setActivo(i)}
-                  className={`flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-sm transition-colors ${
+                  className={`flex w-full items-center gap-2 rounded-chip px-2 py-1.5 text-left text-sm transition-colors ${
                     i === activo ? "bg-surface-2 text-text" : "text-muted"
                   }`}
                 >
@@ -137,7 +137,7 @@ export default function DeudorInput({
               </li>
             ))}
             {hayMas && (
-              <li ref={sentinela} className="px-2 py-1 text-center text-[11px] text-muted">
+              <li ref={sentinela} className="px-2 py-1 text-center text-micro text-muted">
                 …
               </li>
             )}

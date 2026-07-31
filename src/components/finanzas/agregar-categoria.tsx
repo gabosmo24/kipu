@@ -86,7 +86,7 @@ export default function AgregarCategoria({
           Cancelar
         </button>
       </div>
-      {error && <p className="mt-1.5 text-[11px] text-danger">{error}</p>}
+      {error && <p className="mt-1.5 text-micro text-danger">{error}</p>}
     </div>
   );
 }

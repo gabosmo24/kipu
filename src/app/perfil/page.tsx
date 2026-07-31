@@ -37,7 +37,7 @@ export default async function PerfilPage() {
         <p className="mt-1 text-sm text-muted">Tu cuenta y seguridad.</p>
       </header>
 
-      <div className="mb-6 flex items-center gap-4 rounded-xl border border-line bg-surface p-5 anim-in">
+      <div className="mb-6 flex items-center gap-4 rounded-panel border border-line bg-surface p-5 anim-in">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent">
           {iniciales || <UserRound size={22} />}
         </span>
@@ -46,7 +46,7 @@ export default async function PerfilPage() {
             <span className="text-lg font-semibold">{user.nombre}</span>
             <Link
               href="/planes"
-              className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium uppercase text-accent transition-opacity hover:opacity-80"
+              className="rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium uppercase text-accent transition-opacity hover:opacity-80"
             >
               {user.plan}
             </Link>
@@ -63,7 +63,7 @@ export default async function PerfilPage() {
         </form>
       </div>
 
-      <section className="mb-6 rounded-xl border border-line bg-surface p-5 anim-in">
+      <section className="mb-6 rounded-panel border border-line bg-surface p-5 anim-in">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <Sliders size={15} className="text-accent" /> Preferencias
         </h2>
@@ -73,7 +73,7 @@ export default async function PerfilPage() {
         <PreferenciasForm user={user} />
       </section>
 
-      <section id="notificaciones" className="mb-6 scroll-mt-6 rounded-xl border border-line bg-surface p-5 anim-in">
+      <section id="notificaciones" className="mb-6 scroll-mt-6 rounded-panel border border-line bg-surface p-5 anim-in">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <Bell size={15} className="text-accent" /> Notificaciones
         </h2>
@@ -96,7 +96,7 @@ export default async function PerfilPage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-5 anim-in">
+      <section className="rounded-panel border border-line bg-surface p-5 anim-in">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck size={15} className="text-accent" /> Cambiar contraseña
         </h2>

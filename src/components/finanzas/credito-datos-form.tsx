@@ -64,7 +64,7 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
             defaultValue={cuenta.balance.toFixed(2)}
             className={inputCls}
           />
-          <p className="mt-1 text-[11px] leading-snug text-muted">
+          <p className="mt-1 text-micro leading-snug text-muted">
             Es el saldo que se muestra en toda la app. Si lo cambias aquí queda registrado como un
             cotejo con tu banco.
           </p>
@@ -156,7 +156,7 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
             className={inputCls}
           />
         </div>
-        <p className="col-span-2 text-[11px] leading-snug text-muted">
+        <p className="col-span-2 text-micro leading-snug text-muted">
           La tasa y el CAT son solo para tenerlos a la vista: Kipu no calcula intereses ni proyecta
           pagos. Tu saldo se mueve con los pagos que registras y con el cotejo contra tu banco.
         </p>

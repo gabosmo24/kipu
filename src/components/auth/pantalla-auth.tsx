@@ -60,7 +60,7 @@ export default function PantallaAuth({
 
       <div className="anim-in relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-lg font-bold text-accent-fg shadow-lg">
+          <div className="grid h-12 w-12 place-items-center rounded-grande bg-accent text-lg font-bold text-accent-fg shadow-flotante">
             K
           </div>
           {/* Sobre la ilustración el texto va oscuro pase lo que pase: el fondo
@@ -79,8 +79,8 @@ export default function PantallaAuth({
         </div>
 
         <div
-          className={`rounded-2xl border border-line bg-surface p-6 ${
-            hayFondo ? "shadow-2xl" : "shadow-sm"
+          className={`rounded-grande border border-line bg-surface p-6 ${
+            hayFondo ? "shadow-modal" : "shadow-reposo"
           }`}
         >
           {children}

@@ -224,7 +224,7 @@ export default function MovimientoForm({
               />
             </div>
             <PlanCobro montoTotal={Number(monto) || null} />
-            <p className="col-span-2 text-[11px] text-muted">
+            <p className="col-span-2 text-micro text-muted">
               Aparecerá en <span className="text-text">Por cobrar</span> a nombre de esa persona.
             </p>
           </div>
@@ -274,7 +274,7 @@ export default function MovimientoForm({
                   ))}
                 </select>
                 {cobro && (
-                  <p className="mt-1.5 text-[11px] text-muted">
+                  <p className="mt-1.5 text-micro text-muted">
                     Máximo {mxn(cobro.amount)}
                     {cobro.installments_total
                       ? ` · mensualidad de ${mxn(

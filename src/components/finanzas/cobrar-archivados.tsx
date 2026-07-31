@@ -20,7 +20,7 @@ export default function CobrarArchivados({ items }: { items: ReceivableArchivado
   if (items.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
+    <div className="rounded-panel border border-line bg-surface">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
@@ -32,7 +32,7 @@ export default function CobrarArchivados({ items }: { items: ReceivableArchivado
         />
         <Archive size={15} className="text-muted" />
         <span className="text-sm font-medium">Por cobrar archivados</span>
-        <span className="rounded-full bg-surface-2 px-1.5 text-[11px] font-semibold text-muted">
+        <span className="rounded-full bg-surface-2 px-1.5 text-micro font-semibold text-muted">
           {items.length}
         </span>
         <span className="ml-auto text-xs text-muted">No cuentan en tu patrimonio</span>

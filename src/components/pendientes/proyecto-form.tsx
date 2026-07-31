@@ -79,7 +79,7 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
             tabIndex={-1}
           />
           {esPropio && (
-            <span className="font-mono text-[11px] text-muted">{color.toUpperCase()}</span>
+            <span className="font-mono text-micro text-muted">{color.toUpperCase()}</span>
           )}
         </div>
       </div>

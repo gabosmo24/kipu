@@ -136,7 +136,7 @@ export default function EstiloTarjeta({
                   type="color"
                   value={propio.a}
                   onChange={(e) => elegir({ ...propio, a: e.target.value })}
-                  className="h-8 w-12 cursor-pointer rounded border border-line bg-surface"
+                  className="h-8 w-12 cursor-pointer rounded-chip border border-line bg-surface"
                 />
                 Color 1
               </label>
@@ -145,7 +145,7 @@ export default function EstiloTarjeta({
                   type="color"
                   value={propio.b}
                   onChange={(e) => elegir({ ...propio, b: e.target.value })}
-                  className="h-8 w-12 cursor-pointer rounded border border-line bg-surface"
+                  className="h-8 w-12 cursor-pointer rounded-chip border border-line bg-surface"
                 />
                 Color 2
               </label>

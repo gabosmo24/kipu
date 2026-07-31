@@ -53,7 +53,7 @@ export default function MsiForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-micro text-muted">
               La mensualidad se sumará al pago de esa tarjeta cada mes.
             </p>
           </div>

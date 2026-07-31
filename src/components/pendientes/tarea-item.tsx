@@ -38,7 +38,7 @@ function Checkbox({ checked, onClick, small = false }: { checked: boolean; onCli
     <button
       type="button"
       onClick={onClick}
-      className={`grid ${s} shrink-0 place-items-center rounded border transition-colors ${
+      className={`grid ${s} shrink-0 place-items-center rounded-chip border transition-colors ${
         checked ? "border-accent bg-accent text-accent-fg" : "border-line hover:border-accent"
       }`}
     >
@@ -125,7 +125,7 @@ export default function TareaItem({
               {tarea.titulo}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro">
             {tarea.proyecto_nombre && (
               <span className="inline-flex items-center gap-1 text-muted">
                 <span className="h-2 w-2 rounded-full" style={{ background: tarea.proyecto_color ?? "var(--accent)" }} />
@@ -163,14 +163,14 @@ export default function TareaItem({
               {tarea.etiquetas.map((e) => (
                 <span
                   key={e.id}
-                  className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                  className="rounded-full px-1.5 py-0.5 text-micro font-medium"
                   style={{ backgroundColor: `${e.color}1f`, color: e.color }}
                 >
                   {e.nombre}
                 </span>
               ))}
               {bloqueada && (
-                <span className="text-[10px] text-warning">
+                <span className="text-micro text-warning">
                   espera a {pendientesQueBloquean.map((d) => d.titulo).join(", ")}
                 </span>
               )}

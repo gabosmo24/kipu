@@ -31,7 +31,7 @@ export default function IngresoItem({ income }: { income: IncomeStream }) {
         <div className="font-mono text-sm font-semibold text-success">
           {income.amount_monthly != null ? `${mxn(income.amount_monthly)}` : "—"}
         </div>
-        <div className="text-[11px] text-muted">al mes</div>
+        <div className="text-micro text-muted">al mes</div>
       </div>
       <button
         type="button"

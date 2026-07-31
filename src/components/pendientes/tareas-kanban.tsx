@@ -63,17 +63,17 @@ export default function TareasKanban({
           const items = porColumna.get(col.id)!;
           const Icon = col.icon;
           return (
-            <section key={col.id} className="rounded-xl border border-line bg-surface-2/40 p-3">
+            <section key={col.id} className="rounded-panel border border-line bg-surface-2/40 p-3">
               <header className="mb-2 flex items-center gap-2 px-1">
                 <Icon size={14} className={col.tono} />
                 <h2 className="text-sm font-semibold">{col.label}</h2>
-                <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface px-1 text-[10px] font-semibold text-muted">
+                <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface px-1 text-micro font-semibold text-muted">
                   {items.length}
                 </span>
               </header>
 
               {items.length === 0 ? (
-                <p className="rounded-app border border-dashed border-line px-2 py-6 text-center text-[11px] text-muted">
+                <p className="rounded-app border border-dashed border-line px-2 py-6 text-center text-micro text-muted">
                   {col.hint}
                 </p>
               ) : (
@@ -102,7 +102,7 @@ export default function TareasKanban({
                                 });
                               else startTransition(() => alternarTarea(t.id, !hecha));
                             }}
-                            className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border transition-colors ${
+                            className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-chip border transition-colors ${
                               hecha ? "border-accent bg-accent text-accent-fg" : "border-line hover:border-accent"
                             }`}
                           >
@@ -113,7 +113,7 @@ export default function TareasKanban({
                             onClick={() => setEditar(t)}
                             className="min-w-0 flex-1 text-left"
                           >
-                            <span className={`block text-[13px] ${hecha ? "text-muted line-through" : "font-medium"}`}>
+                            <span className={`block text-sm ${hecha ? "text-muted line-through" : "font-medium"}`}>
                               {estaBloqueada(t) && (
                                 <Lock
                                   size={11}
@@ -130,20 +130,20 @@ export default function TareasKanban({
                           {t.etiquetas.map((e) => (
                             <span
                               key={e.id}
-                              className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                              className="rounded-full px-1.5 py-0.5 text-micro font-medium"
                               style={{ backgroundColor: `${e.color}1f`, color: e.color }}
                             >
                               {e.nombre}
                             </span>
                           ))}
                           {t.bloques.length > 0 && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] text-accent">
+                            <span className="inline-flex items-center gap-0.5 text-micro text-accent">
                               <CalendarClock size={10} />
                               {t.bloques[0].hora_inicio}
                             </span>
                           )}
                           {t.proyecto_nombre && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-micro text-muted">
                               <span
                                 className="h-1.5 w-1.5 rounded-full"
                                 style={{ background: t.proyecto_color ?? "var(--accent)" }}
@@ -152,18 +152,18 @@ export default function TareasKanban({
                             </span>
                           )}
                           {t.monto != null && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-micro text-accent">
                               {money(t.monto)}
                             </span>
                           )}
                           {t.prioridad !== "media" && (
-                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${PRIO[t.prioridad].cls}`}>
+                            <span className={`rounded-full px-1.5 py-0.5 text-micro font-medium ${PRIO[t.prioridad].cls}`}>
                               {PRIO[t.prioridad].label}
                             </span>
                           )}
                           {t.fecha_limite && (
                             <span
-                              className={`inline-flex items-center gap-0.5 text-[10px] ${
+                              className={`inline-flex items-center gap-0.5 text-micro ${
                                 t.fecha_limite <= hoy && !hecha ? "text-danger" : "text-muted"
                               }`}
                             >
@@ -172,7 +172,7 @@ export default function TareasKanban({
                             </span>
                           )}
                           {t.subtareas.length > 0 && (
-                            <span className="text-[10px] text-muted">
+                            <span className="text-micro text-muted">
                               {subHechas}/{t.subtareas.length}
                             </span>
                           )}

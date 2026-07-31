@@ -70,16 +70,16 @@ export default async function PendientesPage({
           <div className="flex gap-1 rounded-app bg-surface-2 p-1">
             <Link
               href={hrefVista("lista")}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-sm font-medium transition-colors ${
-                !kanban ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-sm font-medium transition-colors ${
+                !kanban ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               <List size={14} /> Lista
             </Link>
             <Link
               href={hrefVista("kanban")}
-              className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-sm font-medium transition-colors ${
-                kanban ? "bg-surface text-text shadow-sm" : "text-muted"
+              className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-sm font-medium transition-colors ${
+                kanban ? "bg-surface text-text shadow-reposo" : "text-muted"
               }`}
             >
               <LayoutGrid size={14} /> Tablero

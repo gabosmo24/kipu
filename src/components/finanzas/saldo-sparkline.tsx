@@ -200,7 +200,7 @@ export default function SaldoSparkline({
 
         {activo != null && (
           <div
-            className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-app border border-line bg-surface px-2 py-1 text-[11px] shadow-lg ${
+            className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-app border border-line bg-surface px-2 py-1 text-micro shadow-flotante ${
               anclaje(pctX(activo)).centrado ? "-translate-x-1/2" : ""
             }`}
             // Pegado al punto: centrado encima, salvo en los extremos, donde se
@@ -229,20 +229,20 @@ export default function SaldoSparkline({
 
         {/* Etiquetas de valor, ancladas a la altura exacta de cada guía. */}
         <span
-          className="pointer-events-none absolute left-0 -translate-y-1/2 bg-surface pr-1 font-mono text-[10px] text-muted"
+          className="pointer-events-none absolute left-0 -translate-y-1/2 bg-surface pr-1 font-mono text-micro text-muted"
           style={{ top: `${(y(max) / H) * 100}%` }}
         >
           {corto(max)}
         </span>
         <span
-          className="pointer-events-none absolute left-0 -translate-y-1/2 bg-surface pr-1 font-mono text-[10px] text-muted"
+          className="pointer-events-none absolute left-0 -translate-y-1/2 bg-surface pr-1 font-mono text-micro text-muted"
           style={{ top: `${(y(min) / H) * 100}%` }}
         >
           {corto(min)}
         </span>
         {min < 0 && max > 0 && (
           <span
-            className="pointer-events-none absolute right-0 -translate-y-1/2 bg-surface pl-1 font-mono text-[10px] text-muted"
+            className="pointer-events-none absolute right-0 -translate-y-1/2 bg-surface pl-1 font-mono text-micro text-muted"
             style={{ top: `${zeroPct}%` }}
           >
             0
@@ -251,7 +251,7 @@ export default function SaldoSparkline({
       </div>
 
       {/* Eje horizontal: el mes en que arranca cada tramo. */}
-      <div className="relative mt-1 h-7 text-[10px] text-muted">
+      <div className="relative mt-1 h-7 text-micro text-muted">
         <span className="absolute left-0">{labels?.[0] ?? "hoy"}</span>
         {cortesDeMes.map((c) => (
           <span

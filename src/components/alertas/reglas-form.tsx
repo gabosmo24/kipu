@@ -162,7 +162,7 @@ export default function ReglasForm({
           pedirPermiso={pedirPermiso}
         />
       ))}
-      <p className="text-[11px] leading-snug text-muted">
+      <p className="text-micro leading-snug text-muted">
         {nota ?? "Las alertas se guardan en el historial de Alertas."} La notificación
         del sistema solo llega con Kipu abierto en alguna pestaña.
       </p>
