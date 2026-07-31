@@ -56,3 +56,4 @@ docs/conversaciones/*.md
 
 # respaldos que deja scripts/limpiar-datos.mjs
 backup-datos-*.json
+.next-build

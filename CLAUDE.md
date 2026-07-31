@@ -23,6 +23,12 @@ cp .env.example .env.local     # pon tu password de Postgres y un SESSION_SECRET
 npm run db:setup               # crea la base "kipu" y las tablas (usa pg, no psql)
 npm run db:auth                # crea usuarios + RLS y el usuario demo (gabo2495/12345)
 npm run db:migrate             # migraciones incrementales (espejo, categorías, frentes, créditos…)
+
+**Para verificar sin tumbar el `next dev` que esté corriendo**:
+`NEXT_DIST_DIR=.next-build npm run build`. Compilar sobre `.next` mientras el
+servidor de desarrollo corre le cambia los chunks bajo los pies a la pestaña
+abierta: la página se sigue viendo, pero no hidrata y **todo lo interactivo
+queda muerto hasta recargar**.
 npm run db:seed                # datos demo (opcional)
 npm run dev                    # http://localhost:3000
 ```
