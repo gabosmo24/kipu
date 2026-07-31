@@ -37,7 +37,7 @@ export default function AccionesTarjeta({
   const [pending, startTransition] = useTransition();
   const confirmar = useConfirm();
 
-  const base = "relative grid h-7 w-7 place-items-center rounded-full transition-colors";
+  const base = "area-toque grid h-7 w-7 place-items-center rounded-full transition-colors";
   const icono = plastico
     ? "text-slate-600 hover:bg-white/70 hover:text-slate-900"
     : "text-muted hover:bg-surface-2 hover:text-accent";

@@ -79,7 +79,7 @@ export default function IngresosArchivados({ ingresos }: { ingresos: IngresoArch
                     onConfirm: () => startTransition(() => deleteIncomeAction(i.id)),
                   })
                 }
-                className="shrink-0 text-muted transition-colors hover:text-danger"
+                className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
                 aria-label={`Borrar ${i.name}`}
               >
                 <Trash2 size={15} />

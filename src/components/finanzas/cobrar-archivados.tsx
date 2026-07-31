@@ -71,7 +71,7 @@ export default function CobrarArchivados({ items }: { items: ReceivableArchivado
                     onConfirm: () => startTransition(() => deleteReceivableAction(r.id)),
                   })
                 }
-                className="shrink-0 text-muted transition-colors hover:text-danger"
+                className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
                 aria-label={`Eliminar ${r.debtor_name}`}
               >
                 <Trash2 size={15} />

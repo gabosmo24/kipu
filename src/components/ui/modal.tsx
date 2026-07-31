@@ -148,7 +148,7 @@ export default function Modal({
             )}
             {title}
           </h2>
-          <button type="button" onClick={onClose} className="text-muted hover:text-text" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="area-toque text-muted hover:text-text" aria-label="Cerrar">
             <X size={18} />
           </button>
         </div>

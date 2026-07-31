@@ -48,7 +48,7 @@ export default function AgregarPendienteBoton({
           <div className="anim-in relative w-full max-w-sm rounded-grande border border-line bg-surface p-5 shadow-flotante">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold">Nuevo pendiente</h2>
-              <button type="button" onClick={() => setOpen(false)} className="text-muted hover:text-text" aria-label="Cerrar">
+              <button type="button" onClick={() => setOpen(false)} className="area-toque text-muted hover:text-text" aria-label="Cerrar">
                 <X size={18} />
               </button>
             </div>

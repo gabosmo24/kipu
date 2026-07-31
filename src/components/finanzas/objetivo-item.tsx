@@ -38,7 +38,7 @@ export default function ObjetivoItem({
         <button
           type="button"
           onClick={() => setEditar(true)}
-          className="shrink-0 text-muted transition-colors hover:text-accent"
+          className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
           aria-label="Editar objetivo"
         >
           <Pencil size={15} />
@@ -53,7 +53,7 @@ export default function ObjetivoItem({
               onConfirm: () => startTransition(() => deleteGoalAction(goal.id)),
             });
           }}
-          className="shrink-0 text-muted transition-colors hover:text-danger"
+          className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar objetivo"
         >
           <Trash2 size={15} />

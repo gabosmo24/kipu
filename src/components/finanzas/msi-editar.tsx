@@ -185,7 +185,7 @@ export default function MsiEditar({
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="shrink-0 text-muted transition-colors hover:text-accent"
+        className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
         aria-label={`Editar ${plan.plan_name}`}
       >
         <Pencil size={15} />

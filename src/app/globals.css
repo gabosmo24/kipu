@@ -274,7 +274,9 @@ summary:focus-visible,
 .area-toque::before {
   content: "";
   position: absolute;
-  inset: -8px;
+  /* -9 y no -8: con un ícono de 15 px, ocho por lado dejaban la caja en 31, un
+     píxel por debajo del mínimo. Así el más chico queda en 33. */
+  inset: -9px;
 }
 
 /* Acciones que solo aparecen al pasar el cursor (editar, borrar, archivar):

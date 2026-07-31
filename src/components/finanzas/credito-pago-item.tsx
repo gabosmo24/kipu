@@ -69,7 +69,7 @@ export default function CreditoPagoItem({
                 startTransition(() => borrarPagoCreditoAction(accountId, pago.id)),
             })
           }
-          className="rounded-app p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-50"
+          className="area-toque rounded-app p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-50"
           aria-label="Deshacer pago"
         >
           <Trash2 size={14} />

@@ -60,7 +60,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
               <button
                 type="button"
                 onClick={() => startTransition(() => deleteSubcategoryAction(s.id))}
-                className="text-muted hover:text-danger"
+                className="area-toque text-muted hover:text-danger"
                 aria-label="Borrar"
               >
                 <X size={12} />

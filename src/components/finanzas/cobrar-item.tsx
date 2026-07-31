@@ -110,7 +110,7 @@ export default function CobrarItem({
             <button
               type="button"
               onClick={() => setEditar(true)}
-              className="shrink-0 text-muted transition-colors hover:text-accent"
+              className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
               aria-label="Editar por cobrar"
             >
               <Pencil size={15} />
@@ -129,7 +129,7 @@ export default function CobrarItem({
               onConfirm: () => startTransition(() => deleteReceivableAction(receivable.id)),
             });
           }}
-          className="shrink-0 text-muted transition-colors hover:text-danger"
+          className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar"
         >
           <Trash2 size={15} />

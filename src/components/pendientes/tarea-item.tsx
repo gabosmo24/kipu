@@ -202,14 +202,14 @@ export default function TareaItem({
           <button
             type="button"
             onClick={() => setApartando(true)}
-            className="shrink-0 text-muted hover:text-accent"
+            className="area-toque shrink-0 text-muted hover:text-accent"
             aria-label="Apartar tiempo"
             title="Apartar tiempo en la agenda"
           >
             <CalendarPlus size={14} />
           </button>
         )}
-        <button type="button" onClick={() => setEditar(true)} className="shrink-0 text-muted hover:text-accent" aria-label="Editar">
+        <button type="button" onClick={() => setEditar(true)} className="area-toque shrink-0 text-muted hover:text-accent" aria-label="Editar">
           <Pencil size={14} />
         </button>
         <button
@@ -222,7 +222,7 @@ export default function TareaItem({
               onConfirm: () => startTransition(() => borrarTarea(tarea.id)),
             })
           }
-          className="shrink-0 text-muted hover:text-danger"
+          className="area-toque shrink-0 text-muted hover:text-danger"
           aria-label="Borrar"
         >
           <Trash2 size={14} />

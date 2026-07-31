@@ -126,7 +126,7 @@ export default function PronosticoItem({
         <button
           type="button"
           onClick={() => setEditar(true)}
-          className="shrink-0 text-muted transition-colors hover:text-accent"
+          className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
           aria-label="Editar pronóstico"
         >
           <Pencil size={15} />
@@ -141,7 +141,7 @@ export default function PronosticoItem({
               onConfirm: () => startTransition(() => deleteForecastAction(forecast.id)),
             });
           }}
-          className="shrink-0 text-muted transition-colors hover:text-danger"
+          className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
           aria-label="Borrar"
         >
           <Trash2 size={15} />

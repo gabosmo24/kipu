@@ -94,7 +94,7 @@ export default function AlertaItem({
         type="button"
         disabled={pending}
         onClick={() => startTransition(() => marcarLeidaAction(alerta.id, !leida))}
-        className={`shrink-0 rounded-app p-1 transition-colors ${
+        className={`area-toque shrink-0 rounded-app p-1 transition-colors ${
           leida ? "text-muted hover:text-accent" : "text-accent hover:bg-accent-soft"
         }`}
         aria-label={leida ? "Marcar como no leída" : "Marcar como leída"}

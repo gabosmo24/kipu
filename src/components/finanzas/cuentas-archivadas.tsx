@@ -75,7 +75,7 @@ export default function CuentasArchivadas({ cuentas }: { cuentas: CuentaArchivad
                     onConfirm: () => startTransition(() => deleteAccountAction(c.id)),
                   })
                 }
-                className="shrink-0 text-muted transition-colors hover:text-danger"
+                className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
                 aria-label={`Borrar ${c.name}`}
               >
                 <Trash2 size={15} />

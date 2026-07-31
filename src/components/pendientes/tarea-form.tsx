@@ -205,7 +205,7 @@ export default function TareaForm({
                     <button
                       type="button"
                       onClick={() => setDepende((d) => d.filter((x) => x !== id))}
-                      className="text-muted hover:text-danger"
+                      className="area-toque text-muted hover:text-danger"
                       aria-label="Quitar dependencia"
                     >
                       <X size={12} />
@@ -286,7 +286,7 @@ export default function TareaForm({
                   <span key={i} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs">
                     <input type="hidden" name="subtarea" value={s} />
                     {s}
-                    <button type="button" onClick={() => setSubtareas((arr) => arr.filter((_, j) => j !== i))} className="text-muted hover:text-danger">
+                    <button type="button" onClick={() => setSubtareas((arr) => arr.filter((_, j) => j !== i))} className="area-toque text-muted hover:text-danger">
                       <X size={12} />
                     </button>
                   </span>

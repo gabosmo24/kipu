@@ -88,7 +88,7 @@ export default function FrenteSelect({
                   setTexto(actual!.label);
                   setModo("editar");
                 }}
-                className="shrink-0 text-muted transition-colors hover:text-accent"
+                className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
                 aria-label={`Editar ${actual!.label}`}
               >
                 <Pencil size={14} />
@@ -107,7 +107,7 @@ export default function FrenteSelect({
                       }),
                   })
                 }
-                className="shrink-0 text-muted transition-colors hover:text-danger"
+                className="area-toque shrink-0 text-muted transition-colors hover:text-danger"
                 aria-label={`Borrar ${actual!.label}`}
               >
                 <Trash2 size={14} />
