@@ -81,3 +81,12 @@ export function resolverEstilo(
 export function fondoTarjeta(e: EstiloTarjeta): string {
   return `linear-gradient(135deg, ${e.a} 0%, ${e.b} 100%)`;
 }
+
+/**
+ * El número como se ve en el plástico: `**** 4732` si están capturados los
+ * últimos cuatro dígitos, y `**** ****` cuando no. Nada de un número inventado
+ * de 16 posiciones: solo se enseña lo que de verdad se sabe.
+ */
+export function numeroTarjeta(mask: string | null): string {
+  return mask ? `**** ${mask}` : "**** ****";
+}

@@ -239,8 +239,14 @@ neutra de siempre.
 - Proporción **ISO/IEC 7810 ID-1 (CR80)**, 85.60 × 53.98 mm, en `globals.css`.
   Como el alto queda fijo, el contenido va en tres franjas —encabezado, número
   al centro y pie con saldo— y las líneas largas van en versión corta: lo que no
-  quepa se corta sin avisar. Caben **3 por fila** (2 en pantalla mediana, 1 en
-  móvil).
+  quepa se corta sin avisar. La rejilla es `auto-fill` entre 302 y 370 px, así
+  que caben las que quepan (hasta 4) y las demás bajan solas, sin decidir
+  columnas por breakpoint. El mínimo va con `min(302px, 100%)`: si no, en un
+  teléfono angosto la columna desborda a lo ancho.
+- Los botones de la tarjeta (paleta, editar, archivar) van arriba a la derecha y
+  **necesitan `pointer-events-auto`**: el encabezado está en
+  `pointer-events-none` para que el clic caiga en el enlace que cubre la
+  tarjeta, y sin eso quedan inertes.
 - Estilos en `lib/finanzas/tarjeta-estilos.ts` (puro): cinco de fábrica —azul,
   verde, plateado, dorado, acero— más personalizado de dos tonos, con el botón
   de paleta en cada tarjeta (`estilo-tarjeta.tsx`).

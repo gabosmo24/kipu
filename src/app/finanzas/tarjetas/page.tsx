@@ -10,6 +10,7 @@ import {
 } from "@/lib/finanzas/queries";
 import { money, esLiquida } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import PagoGeneralForm from "@/components/finanzas/pago-general-form";
 import TarjetaPlastico from "@/components/finanzas/tarjeta-plastico";
@@ -65,8 +66,8 @@ function Plastico({
       </div>
 
       {/* El número, como en la tarjeta física. */}
-      <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.2em] text-slate-700">
-        ···· ···· ···· {a.account_mask ?? "····"}
+      <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.18em] text-slate-700">
+        {numeroTarjeta(a.account_mask)}
       </div>
 
       {uso !== null && (
@@ -78,8 +79,7 @@ function Plastico({
             <span className="truncate">
               Disponible{" "}
               <span className="font-mono">
-                {money((a.credit_limit ?? 0) - a.balance, a.currency)} de{" "}
-                {money(a.credit_limit ?? 0, a.currency)}
+                {money((a.credit_limit ?? 0) - a.balance, a.currency)}
               </span>
             </span>
           </div>
@@ -211,7 +211,7 @@ export default async function TarjetasPage() {
           {tarjetas.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Tarjetas de crédito</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="rejilla-tarjetas">
                 {tarjetas.map((a) => (
                   <Plastico key={a.id} a={a} base={base} msi={msiPorCuenta.get(a.id)} />
                 ))}
@@ -222,7 +222,7 @@ export default async function TarjetasPage() {
           {debitos.length > 0 && (
             <section>
               <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="rejilla-tarjetas">
                 {debitos.map((a) => (
                   <Plastico key={a.id} a={a} base={base} />
                 ))}

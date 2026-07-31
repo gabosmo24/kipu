@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Archive, Pencil } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { money, ENTITY_LABEL, esDeuda, esBien } from "@/lib/finanzas/dominio";
+import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import { archiveAccountAction } from "@/app/finanzas/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
@@ -47,7 +48,8 @@ export default function CuentaCard({
         sutil: "text-slate-600",
         monto: isDebt ? "text-rose-700" : "text-slate-900",
         pista: "bg-black/10",
-        icono: "text-slate-600 hover:text-slate-900",
+        icono: "text-slate-600 hover:bg-white/70 hover:text-slate-900",
+        iconoPeligro: "text-slate-600 hover:bg-white/70 hover:text-rose-700",
       }
     : {
         caja: "border border-line bg-surface hover:border-accent",
@@ -55,8 +57,52 @@ export default function CuentaCard({
         sutil: "text-muted",
         monto: isDebt ? "text-danger" : "text-text",
         pista: "bg-surface-2",
-        icono: "text-muted hover:text-accent",
+        icono: "text-muted hover:bg-surface-2 hover:text-accent",
+        iconoPeligro: "text-muted hover:bg-surface-2 hover:text-danger",
       };
+
+  const acciones = (
+    <div
+      // `pointer-events-auto` es obligatorio: el encabezado va en
+      // `pointer-events-none` para que el clic caiga en el enlace que cubre la
+      // tarjeta, y sin esto los botones quedan inertes.
+      className="pointer-events-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+    >
+      {esPlastico && (
+        <span className="relative">
+          <EstiloTarjeta
+            accountId={account.id}
+            kind={account.kind}
+            colorA={account.color_a}
+            colorB={account.color_b}
+          />
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => setEditar(true)}
+        className={`relative grid h-7 w-7 place-items-center rounded-full transition-colors ${cls.icono}`}
+        aria-label="Editar cuenta"
+      >
+        <Pencil size={15} />
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          confirmar({
+            mensaje: `¿Archivar la cuenta "${account.name}"? Dejará de mostrarse en tus finanzas.`,
+            peligro: true,
+            confirmLabel: "Archivar",
+            onConfirm: () => startTransition(() => archiveAccountAction(account.id)),
+          })
+        }
+        className={`relative grid h-7 w-7 place-items-center rounded-full transition-colors ${cls.iconoPeligro}`}
+        aria-label="Archivar cuenta"
+      >
+        <Archive size={15} />
+      </button>
+    </div>
+  );
 
   const cuerpo = (
     <>
@@ -83,7 +129,9 @@ export default function CuentaCard({
             {[account.institution, ENTITY_LABEL[account.entity]].filter(Boolean).join(" · ")}
           </div>
         </div>
-        {!esPlastico && (
+        {esPlastico ? (
+          acciones
+        ) : (
           <div className="text-right">
             <div className={`font-mono text-sm font-semibold ${cls.monto}`}>
               {isDebt ? "−" : ""}
@@ -101,8 +149,8 @@ export default function CuentaCard({
       {/* Centro del plástico: el número, como en la tarjeta física. El
           `mt-auto` de lo que sigue empuja todo lo demás al pie. */}
       {esPlastico && (
-        <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.2em] text-slate-700">
-          ···· ···· ···· {account.account_mask ?? "····"}
+        <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.18em] text-slate-700">
+          {numeroTarjeta(account.account_mask)}
         </div>
       )}
 
@@ -171,47 +219,14 @@ export default function CuentaCard({
               ? "Saldo derivado"
               : "Saldo capturado"}
         </span>
-        {esPlastico && (
+        {esPlastico ? (
           <span className={`pointer-events-none shrink-0 font-mono text-sm font-semibold ${cls.monto}`}>
             {isDebt ? "−" : ""}
             {money(Math.abs(account.balance), account.currency)}
           </span>
+        ) : (
+          acciones
         )}
-        {esPlastico && (
-          <span className="relative opacity-0 transition-opacity group-hover:opacity-100">
-            <EstiloTarjeta
-              accountId={account.id}
-              kind={account.kind}
-              colorA={account.color_a}
-              colorB={account.color_b}
-            />
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={() => setEditar(true)}
-          className={`relative opacity-0 transition-opacity group-hover:opacity-100 ${cls.icono}`}
-          aria-label="Editar cuenta"
-        >
-          <Pencil size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            confirmar({
-              mensaje: `¿Archivar la cuenta "${account.name}"? Dejará de mostrarse en tus finanzas.`,
-              peligro: true,
-              confirmLabel: "Archivar",
-              onConfirm: () => startTransition(() => archiveAccountAction(account.id)),
-            })
-          }
-          className={`relative opacity-0 transition-opacity group-hover:opacity-100 ${
-            esPlastico ? "text-slate-600 hover:text-rose-700" : "text-muted hover:text-danger"
-          }`}
-          aria-label="Archivar cuenta"
-        >
-          <Archive size={15} />
-        </button>
       </div>
 
       <Modal

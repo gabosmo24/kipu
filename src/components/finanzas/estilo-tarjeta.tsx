@@ -61,7 +61,7 @@ export default function EstiloTarjeta({
         }}
         aria-label="Cambiar color de la tarjeta"
         title="Cambiar color"
-        className="pointer-events-auto grid h-7 w-7 place-items-center rounded-full bg-white/60 text-slate-700 backdrop-blur-sm transition-colors hover:bg-white/90"
+        className="pointer-events-auto grid h-7 w-7 place-items-center rounded-full text-slate-600 transition-colors hover:bg-white/70 hover:text-slate-900"
       >
         <Palette size={14} />
       </button>

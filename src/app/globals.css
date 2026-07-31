@@ -182,12 +182,28 @@ button:not(:disabled):active {
      Va en CSS y no como clase arbitraria de Tailwind por lo mismo que la
      sombra: los decimales y la barra no siempre generan la utilidad. */
   aspect-ratio: 85.6 / 53.98;
+  /* Tope de ancho: más grandes dejan de leerse como tarjeta y se ven como
+     paneles. El alto lo saca la proporción. */
+  max-width: 370px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
   transition:
     transform 0.3s var(--ease-out),
     box-shadow 0.3s var(--ease-out);
+}
+
+/* Rejilla de tarjetas: caben las que quepan y las demás bajan solas. Con
+   auto-fill no hay que decidir el número de columnas por breakpoint; entre el
+   piso de la columna (302px) y el `max-width` de la tarjeta (370px) el ancho
+   siempre cae en el rango que se ve bien.
+   En una pantalla más angosta que el piso, la columna se encoge al contenedor
+   en vez de desbordarse: en un teléfono chico vale más una tarjeta pequeña que
+   scroll horizontal. */
+.rejilla-tarjetas {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(302px, 100%), 1fr));
 }
 
 .tarjeta-plastico:hover {
@@ -205,7 +221,20 @@ button:not(:disabled):active {
   }
   /* Sin el brinco, pero la sombra sí crece: el hover se sigue notando. */
   .tarjeta-plastico,
-  .tarjeta-plastico:hover {
+  /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas. Con
+   auto-fill no hay que decidir el número de columnas por breakpoint; entre el
+   piso de la columna (302px) y el `max-width` de la tarjeta (370px) el ancho
+   siempre cae en el rango que se ve bien.
+   En una pantalla más angosta que el piso, la columna se encoge al contenedor
+   en vez de desbordarse: en un teléfono chico vale más una tarjeta pequeña que
+   scroll horizontal. */
+.rejilla-tarjetas {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(302px, 100%), 1fr));
+}
+
+.tarjeta-plastico:hover {
     transform: none;
   }
 }
