@@ -72,6 +72,10 @@ export async function createAccountAction(formData: FormData) {
     : null;
   const tasaRaw = Number(String(formData.get("interest_rate") ?? "").replace(/[^0-9.]/g, ""));
   const tasa = esCred && Number.isFinite(tasaRaw) && tasaRaw > 0 ? tasaRaw : null;
+  // El CAT es solo informativo: no entra en ningún cálculo, se guarda para
+  // tenerlo a la mano junto a la tasa.
+  const catRaw = Number(String(formData.get("interest_rate_cat") ?? "").replace(/[^0-9.]/g, ""));
+  const cat = esCred && Number.isFinite(catRaw) && catRaw > 0 ? catRaw : null;
   const plazo = esCred ? intOrNull(formData.get("installments_total") as string | null) : null;
   const pagosHechos = esCred ? intOrNull(formData.get("installments_paid") as string | null) : null;
   const mensualidad = esCred
@@ -88,10 +92,10 @@ export async function createAccountAction(formData: FormData) {
       `INSERT INTO financial_accounts
          (entity, kind, name, institution, account_mask, currency, balance_centavos,
           opening_balance_centavos, opening_date, credit_limit_centavos,
-          cut_day, due_day, credit_type, interest_rate_tia,
+          cut_day, due_day, credit_type, interest_rate_tia, interest_rate_cat,
           installments_total, installments_paid, next_due_amount_centavos,
           next_due_date, bien_credito_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
        RETURNING id`,
       [
         esCred ? frenteDeCredito(creditType) : entity,
@@ -108,6 +112,7 @@ export async function createAccountAction(formData: FormData) {
         dueDay,
         creditType,
         tasa,
+        cat,
         plazo,
         pagosHechos,
         mensualidad,

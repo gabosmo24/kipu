@@ -200,6 +200,18 @@ export default function NuevaCuentaForm({
               />
             </div>
             <div>
+              <label className={labelCls}>CAT (%, informativo)</label>
+              <input
+                name="interest_rate_cat"
+                type="number"
+                step="0.01"
+                min="0"
+                max="200"
+                placeholder="Ej. 11.90"
+                className={inputCls}
+              />
+            </div>
+            <div>
               <label className={labelCls}>Próxima mensualidad ({moneda})</label>
               <CampoMonto name="installment_amount" className={inputCls} />
             </div>
