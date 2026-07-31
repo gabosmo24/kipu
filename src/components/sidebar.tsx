@@ -153,11 +153,13 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         />
       )}
 
+      {/* Espaciador: guarda el lugar de la barra en el flujo. La barra va fija,
+          así que desplegarla no re-acomoda ni empuja el contenido. */}
+      <div aria-hidden className="w-14 shrink-0 lg:w-60" />
+
       <aside
-        className={`top-0 flex h-screen shrink-0 flex-col self-start overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
-          abierta
-            ? "fixed left-0 z-50 w-60 shadow-xl lg:sticky lg:z-auto lg:shadow-none"
-            : "sticky w-14 lg:w-60"
+        className={`fixed left-0 top-0 z-50 flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
+          abierta ? "w-60 shadow-xl lg:shadow-none" : "w-14 lg:w-60"
         }`}
       >
         <div className={abierta ? "px-5 py-5" : "px-2 py-5 lg:px-5"}>

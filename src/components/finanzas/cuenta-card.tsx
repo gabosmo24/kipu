@@ -1,16 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive, Pencil } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { money, ENTITY_LABEL, esDeuda, esBien } from "@/lib/finanzas/dominio";
 import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
-import { archiveAccountAction } from "@/app/finanzas/actions";
-import { useConfirm } from "@/components/ui/confirm";
-import Modal from "@/components/ui/modal";
-import EditarCuentaForm from "./editar-cuenta-form";
-import EstiloTarjeta from "./estilo-tarjeta";
+import AccionesTarjeta from "./acciones-tarjeta";
 import TarjetaPlastico from "./tarjeta-plastico";
 import type { Frente } from "./frente-select";
 
@@ -25,9 +19,6 @@ export default function CuentaCard({
   frentes?: Frente[];
   creditos?: Array<{ id: string; name: string }>;
 }) {
-  const [pending, startTransition] = useTransition();
-  const [editar, setEditar] = useState(false);
-  const confirmar = useConfirm();
   const isDebt = esDeuda(account.kind);
   const foranea = account.currency !== base;
   const usoPct =
@@ -62,46 +53,12 @@ export default function CuentaCard({
       };
 
   const acciones = (
-    <div
-      // `pointer-events-auto` es obligatorio: el encabezado va en
-      // `pointer-events-none` para que el clic caiga en el enlace que cubre la
-      // tarjeta, y sin esto los botones quedan inertes.
-      className="pointer-events-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-    >
-      {esPlastico && (
-        <span className="relative">
-          <EstiloTarjeta
-            accountId={account.id}
-            kind={account.kind}
-            colorA={account.color_a}
-            colorB={account.color_b}
-          />
-        </span>
-      )}
-      <button
-        type="button"
-        onClick={() => setEditar(true)}
-        className={`relative grid h-7 w-7 place-items-center rounded-full transition-colors ${cls.icono}`}
-        aria-label="Editar cuenta"
-      >
-        <Pencil size={15} />
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          confirmar({
-            mensaje: `¿Archivar la cuenta "${account.name}"? Dejará de mostrarse en tus finanzas.`,
-            peligro: true,
-            confirmLabel: "Archivar",
-            onConfirm: () => startTransition(() => archiveAccountAction(account.id)),
-          })
-        }
-        className={`relative grid h-7 w-7 place-items-center rounded-full transition-colors ${cls.iconoPeligro}`}
-        aria-label="Archivar cuenta"
-      >
-        <Archive size={15} />
-      </button>
-    </div>
+    <AccionesTarjeta
+      account={account}
+      frentes={frentes}
+      creditos={creditos}
+      plastico={esPlastico}
+    />
   );
 
   const cuerpo = (
@@ -229,36 +186,20 @@ export default function CuentaCard({
         )}
       </div>
 
-      <Modal
-        open={editar}
-        onClose={() => setEditar(false)}
-        title={`Editar ${account.name}`}
-        icon="editar"
-        wide
-      >
-        <EditarCuentaForm
-          account={account}
-          frentes={frentes}
-          creditos={creditos}
-          onDone={() => setEditar(false)}
-        />
-      </Modal>
     </>
   );
 
-  const apagado = pending ? "opacity-50" : "";
   return esPlastico ? (
     <TarjetaPlastico
       kind={account.kind}
       colorA={account.color_a}
       colorB={account.color_b}
-      className={apagado}
     >
       {cuerpo}
     </TarjetaPlastico>
   ) : (
     <div
-      className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja} ${apagado}`}
+      className={`group relative overflow-hidden rounded-xl p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja}`}
     >
       {cuerpo}
     </div>

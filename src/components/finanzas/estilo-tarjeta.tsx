@@ -40,8 +40,10 @@ export default function EstiloTarjeta({
 
   const esPreset = (e: EstiloTarjeta) =>
     ESTILOS.some((p) => p.a === e.a && p.b === e.b);
-  const personalizado = colorA != null && !esPreset(actual);
+  const personalizado = !esPreset(propio);
   const seAclaro = esOscuro(propio.a) || esOscuro(propio.b);
+  const guardado = resolverEstilo(kind, colorA, colorB);
+  const hayCambios = propio.a !== guardado.a || propio.b !== guardado.b;
 
   function aplicar(a: string | null, b: string | null) {
     startTransition(async () => {
@@ -57,6 +59,9 @@ export default function EstiloTarjeta({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          // Se arranca siempre desde lo guardado: si se canceló antes, no debe
+          // reaparecer la elección a medias.
+          setPropio(resolverEstilo(kind, colorA, colorB));
           setOpen(true);
         }}
         aria-label="Cambiar color de la tarjeta"
@@ -78,12 +83,14 @@ export default function EstiloTarjeta({
             <p className="mb-2 text-xs font-medium text-muted">De fábrica</p>
             <div className="flex flex-wrap items-center gap-2">
               {ESTILOS.map((e) => {
-                const activo = actual.a === e.a && actual.b === e.b;
+                // Se marca contra la vista previa, no contra lo guardado: así
+                // se ve cuál está elegido antes de confirmar.
+                const activo = propio.a === e.a && propio.b === e.b;
                 return (
                   <button
                     key={e.key}
                     type="button"
-                    onClick={() => aplicar(e.a, e.b)}
+                    onClick={() => setPropio({ a: e.a, b: e.b })}
                     disabled={pending}
                     title={e.label}
                     aria-label={e.label}
@@ -137,14 +144,6 @@ export default function EstiloTarjeta({
                 />
                 Hasta
               </label>
-              <button
-                type="button"
-                onClick={() => aplicar(aclarar(propio.a), aclarar(propio.b))}
-                disabled={pending}
-                className="ml-auto rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
-              >
-                {pending ? "Guardando…" : "Usar estos"}
-              </button>
             </div>
             {seAclaro && (
               <p className="mt-2 text-[11px] leading-snug text-warning">
@@ -154,16 +153,31 @@ export default function EstiloTarjeta({
             )}
           </div>
 
-          {personalizado && (
+          <div className="flex items-center gap-3 border-t border-line pt-3">
             <button
               type="button"
               onClick={() => aplicar(null, null)}
               disabled={pending}
               className="flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-text disabled:opacity-50"
             >
-              <RotateCcw size={12} /> Volver al color por defecto
+              <RotateCcw size={12} /> Color por defecto
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="ml-auto rounded-app px-3 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => aplicar(aclarar(propio.a), aclarar(propio.b))}
+              disabled={pending || !hayCambios}
+              className="rounded-app bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+            >
+              {pending ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
         </div>
       </Modal>
     </>

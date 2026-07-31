@@ -182,9 +182,11 @@ button:not(:disabled):active {
      Va en CSS y no como clase arbitraria de Tailwind por lo mismo que la
      sombra: los decimales y la barra no siempre generan la utilidad. */
   aspect-ratio: 85.6 / 53.98;
-  /* Tope de ancho: más grandes dejan de leerse como tarjeta y se ven como
-     paneles. El alto lo saca la proporción. */
-  max-width: 370px;
+  /* El ancho sigue a la pantalla, no al espacio que sobra: entre 302 y 370 px,
+     de modo que a pantalla más chica, tarjeta más chica. El `max-width` es el
+     seguro para que nunca desborde su contenedor. */
+  width: clamp(302px, 24vw, 370px);
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
@@ -193,17 +195,14 @@ button:not(:disabled):active {
     box-shadow 0.3s var(--ease-out);
 }
 
-/* Rejilla de tarjetas: caben las que quepan y las demás bajan solas. Con
-   auto-fill no hay que decidir el número de columnas por breakpoint; entre el
-   piso de la columna (302px) y el `max-width` de la tarjeta (370px) el ancho
-   siempre cae en el rango que se ve bien.
-   En una pantalla más angosta que el piso, la columna se encoge al contenedor
-   en vez de desbordarse: en un teléfono chico vale más una tarjeta pequeña que
-   scroll horizontal. */
+/* Rejilla de tarjetas: caben las que quepan y las demás bajan solas.
+   Es flex y no grid a propósito: con `grid` + `1fr` la columna se ensancha
+   cuando caben menos, así que la tarjeta CRECÍA al achicar la pantalla, justo
+   al revés de lo que uno espera. Aquí el ancho lo fija la tarjeta. */
 .rejilla-tarjetas {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(302px, 100%), 1fr));
 }
 
 .tarjeta-plastico:hover {
@@ -221,17 +220,14 @@ button:not(:disabled):active {
   }
   /* Sin el brinco, pero la sombra sí crece: el hover se sigue notando. */
   .tarjeta-plastico,
-  /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas. Con
-   auto-fill no hay que decidir el número de columnas por breakpoint; entre el
-   piso de la columna (302px) y el `max-width` de la tarjeta (370px) el ancho
-   siempre cae en el rango que se ve bien.
-   En una pantalla más angosta que el piso, la columna se encoge al contenedor
-   en vez de desbordarse: en un teléfono chico vale más una tarjeta pequeña que
-   scroll horizontal. */
+  /* Rejilla de tarjetas: caben las que quepan y las demás bajan solas.
+   Es flex y no grid a propósito: con `grid` + `1fr` la columna se ensancha
+   cuando caben menos, así que la tarjeta CRECÍA al achicar la pantalla, justo
+   al revés de lo que uno espera. Aquí el ancho lo fija la tarjeta. */
 .rejilla-tarjetas {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(302px, 100%), 1fr));
 }
 
 .tarjeta-plastico:hover {

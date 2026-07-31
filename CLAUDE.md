@@ -251,14 +251,17 @@ neutra de siempre.
 - Proporción **ISO/IEC 7810 ID-1 (CR80)**, 85.60 × 53.98 mm, en `globals.css`.
   Como el alto queda fijo, el contenido va en tres franjas —encabezado, número
   al centro y pie con saldo— y las líneas largas van en versión corta: lo que no
-  quepa se corta sin avisar. La rejilla es `auto-fill` entre 302 y 370 px, así
-  que caben las que quepan (hasta 4) y las demás bajan solas, sin decidir
-  columnas por breakpoint. El mínimo va con `min(302px, 100%)`: si no, en un
-  teléfono angosto la columna desborda a lo ancho.
-- Los botones de la tarjeta (paleta, editar, archivar) van arriba a la derecha y
-  **necesitan `pointer-events-auto`**: el encabezado está en
-  `pointer-events-none` para que el clic caiga en el enlace que cubre la
-  tarjeta, y sin eso quedan inertes.
+  quepa se corta sin avisar. El ancho es `clamp(302px, 24vw, 370px)` y la
+  rejilla es **flex**, no grid: con `grid` + `1fr` la columna se ensancha cuando
+  caben menos, así que la tarjeta *crecía* al achicar la pantalla.
+- Los botones (paleta, editar, archivar) viven en `acciones-tarjeta.tsx`, que
+  usan Cuentas y Tarjetas. Van arriba a la derecha y **necesitan
+  `pointer-events-auto`**: el encabezado está en `pointer-events-none` para que
+  el clic caiga en el enlace que cubre la tarjeta, y sin eso quedan inertes.
+- **`Modal` se monta en el `body` con `createPortal`**: la tarjeta recorta con
+  `overflow: hidden`, así que un modal declarado dentro salía cortado.
+- El selector de color solo pinta la vista previa; **guarda hasta “Guardar”**, y
+  cancelar descarta.
 - Estilos en `lib/finanzas/tarjeta-estilos.ts` (puro): cinco de fábrica —azul,
   verde, plateado, dorado, acero— más personalizado de dos tonos, con el botón
   de paleta en cada tarjeta (`estilo-tarjeta.tsx`).

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDownLeft,
   CalendarPlus,
@@ -81,9 +82,13 @@ export default function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  // En el servidor no hay `document`; los modales siempre arrancan cerrados, así
+  // que esto nunca cambia lo que se pinta al hidratar.
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Se monta en el `body` y no donde se declaró: si no, cualquier ancestro con
+  // `overflow: hidden` —como las tarjetas— lo recorta.
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
       <div
@@ -107,6 +112,7 @@ export default function Modal({
         </div>
         <ModalCloseCtx.Provider value={onClose}>{children}</ModalCloseCtx.Provider>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

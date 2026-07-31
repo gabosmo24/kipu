@@ -7,14 +7,17 @@ import {
   getMonedaBase,
   getFrentes,
   getResumenPagos,
+  getArchivedAccounts,
 } from "@/lib/finanzas/queries";
 import { money, esLiquida } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
+import type { Frente } from "@/components/finanzas/frente-select";
 import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import PagoGeneralForm from "@/components/finanzas/pago-general-form";
 import TarjetaPlastico from "@/components/finanzas/tarjeta-plastico";
-import EstiloTarjeta from "@/components/finanzas/estilo-tarjeta";
+import AccionesTarjeta from "@/components/finanzas/acciones-tarjeta";
+import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import BotonModal from "@/components/ui/boton-modal";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +27,12 @@ function Plastico({
   a,
   base,
   msi,
+  frentes,
 }: {
   a: FinancialAccount;
   base: string;
   msi?: number;
+  frentes: Frente[];
 }) {
   const esCredito = a.kind === "credit_card";
   const uso = esCredito && a.credit_limit ? Math.min(1, a.balance / a.credit_limit) : null;
@@ -60,9 +65,7 @@ function Plastico({
             <div className="truncate text-xs text-slate-600">{a.institution ?? ""}</div>
           </div>
         </div>
-        <span className="relative shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
-          <EstiloTarjeta accountId={a.id} kind={a.kind} colorA={a.color_a} colorB={a.color_b} />
-        </span>
+        <AccionesTarjeta account={a} frentes={frentes} />
       </div>
 
       {/* El número, como en la tarjeta física. */}
@@ -128,13 +131,18 @@ function Plastico({
 }
 
 export default async function TarjetasPage() {
-  const [accounts, plans, base, frentes, resumenPagos] = await Promise.all([
+  const [accounts, plans, base, frentes, resumenPagos, archivadas] = await Promise.all([
     getFinancialAccounts(),
     getInstallmentPlans(),
     getMonedaBase(),
     getFrentes(),
     getResumenPagos(),
+    getArchivedAccounts(),
   ]);
+  // Solo los plásticos archivados: aquí no pintan los créditos ni los bienes.
+  const archivadasAqui = archivadas.filter(
+    (a) => a.kind === "credit_card" || a.kind === "debit"
+  );
   const tarjetas = accounts.filter((a) => a.kind === "credit_card");
   const debitos = accounts.filter((a) => a.kind === "debit");
   const msiPorCuenta = new Map<string, number>();
@@ -213,22 +221,24 @@ export default async function TarjetasPage() {
               <h2 className="mb-2 text-sm font-semibold text-muted">Tarjetas de crédito</h2>
               <div className="rejilla-tarjetas">
                 {tarjetas.map((a) => (
-                  <Plastico key={a.id} a={a} base={base} msi={msiPorCuenta.get(a.id)} />
+                  <Plastico key={a.id} a={a} base={base} msi={msiPorCuenta.get(a.id)} frentes={frentes} />
                 ))}
               </div>
             </section>
           )}
 
           {debitos.length > 0 && (
-            <section>
+            <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
               <div className="rejilla-tarjetas">
                 {debitos.map((a) => (
-                  <Plastico key={a.id} a={a} base={base} />
+                  <Plastico key={a.id} a={a} base={base} frentes={frentes} />
                 ))}
               </div>
             </section>
           )}
+
+          {archivadasAqui.length > 0 && <CuentasArchivadas cuentas={archivadasAqui} />}
         </>
       )}
     </div>
