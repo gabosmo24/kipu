@@ -195,6 +195,17 @@ Duplicación real que desaparece:
 
 ## Fase 4 · Pantallas: jerarquía y densidad
 
+**Estado: hecha** (2026-08-01), en `feat/visual-f4-pantallas`, apilada sobre la
+Fase 3. Capturas en `docs/capturas/f4/`.
+
+Decidido en el camino: **las acciones de fila se muestran siempre** (60 % de
+opacidad, 100 % en hover). Escondidas tras el cursor eran inalcanzables en
+pantalla táctil. Y **el tablero conserva su saludo** en vez de `PageHead`: ahí
+el encabezado es contenido, no rótulo.
+
+Queda para más adelante: los 132 paneles a `<Tarjeta>` —se hará por pantalla,
+no con reemplazos masivos— y los cinco botones de contorno con tamaño propio.
+
 Hereda de la Fase 3 los paneles a `<Tarjeta>` y los cinco botones de contorno
 que quedaron con tamaño propio. Y una decisión pendiente: **8 componentes
 esconden sus acciones hasta el hover y el resto las muestra siempre**. La
@@ -266,6 +277,6 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 | 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | pendiente |
 | 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | pendiente |
 | 3 · Componentes base | `feat/visual-f3-componentes` | **hecha** | pendiente |
-| 4 · Pantallas | — | pendiente | — |
+| 4 · Pantallas | `feat/visual-f4-pantallas` | **hecha** | pendiente |
 | 5 · Movimiento | — | pendiente | — |
 | 6 · Identidad | — | opcional | — |
