@@ -163,6 +163,31 @@ export async function restoreAccountAction(id: string) {
   revalidatePath("/finanzas");
 }
 
+/**
+ * Guarda el orden en que el usuario acomodó sus tarjetas.
+ *
+ * Llegan los ids ya en el orden final y se numeran del 0 en adelante. Va todo
+ * en una sola sentencia —no un UPDATE por tarjeta— para que el listado nunca se
+ * lea a medias: o está el orden nuevo completo, o el anterior.
+ *
+ * No hace falta comprobar de quién son los ids: la política de RLS no deja
+ * tocar filas de otro usuario, así que un id ajeno simplemente no actualiza
+ * nada.
+ */
+export async function reordenarCuentasAction(ids: string[]) {
+  const limpios = ids.filter((id) => typeof id === "string" && id.length > 0).slice(0, 200);
+  if (limpios.length === 0) return;
+  await query(
+    `UPDATE financial_accounts AS a
+        SET orden = v.orden
+       FROM UNNEST($1::uuid[]) WITH ORDINALITY AS v(id, orden)
+      WHERE a.id = v.id`,
+    [limpios]
+  );
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/tarjetas");
+}
+
 /** Borra la cuenta de forma definitiva (sus movimientos quedan sin cuenta). */
 export async function deleteAccountAction(id: string) {
   await query(`DELETE FROM financial_accounts WHERE id = $1`, [id]);

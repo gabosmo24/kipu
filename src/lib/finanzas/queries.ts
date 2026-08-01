@@ -183,7 +183,10 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
             notes, mirror_holder
      FROM financial_accounts
      WHERE archived_at IS NULL
-     ORDER BY kind ASC, balance_centavos DESC`
+     -- El tipo va primero porque todas las pantallas agrupan por tipo. Dentro
+     -- de cada uno manda el orden que puso el usuario arrastrando; lo que nunca
+     -- acomodó (orden NULL) sigue por saldo, como siempre.
+     ORDER BY kind ASC, orden ASC NULLS LAST, balance_centavos DESC`
   );
   const accounts = rows.map(mapAccount);
 

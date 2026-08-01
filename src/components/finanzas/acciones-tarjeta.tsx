@@ -9,6 +9,7 @@ import Modal from "@/components/ui/modal";
 import EditarCuentaForm from "./editar-cuenta-form";
 import EstiloTarjeta from "./estilo-tarjeta";
 import type { Frente } from "./frente-select";
+import { AsaOrden } from "./rejilla-ordenable";
 
 /**
  * Paleta, editar y archivar, arriba a la derecha de una tarjeta.
@@ -51,6 +52,8 @@ export default function AccionesTarjeta({
         pending ? "opacity-50" : ""
       }`}
     >
+      {/* Solo aparece dentro de una rejilla ordenable; en el resto no se pinta. */}
+      <AsaOrden id={account.id} oscuro={plastico} />
       {plastico && (
         <EstiloTarjeta
           accountId={account.id}

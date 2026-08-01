@@ -11,7 +11,7 @@
     "db:seed": "node scripts/seed-demo.mjs",
     "db:auth": "node scripts/setup-auth.mjs",
     "img:login": "node scripts/fondo-login.mjs",
-    "db:migrate": "node scripts/migrate-proyectos.mjs && node scripts/migrate-espejo.mjs && node scripts/migrate-categorias.mjs && node scripts/migrate-deudores.mjs && node scripts/migrate-frentes.mjs && node scripts/migrate-ingresos-cat.mjs && node scripts/migrate-agenda.mjs && node scripts/migrate-agenda-repeticion.mjs && node scripts/migrate-creditos.mjs && node scripts/migrate-bienes.mjs && node scripts/migrate-tareas-gs.mjs && node scripts/migrate-alertas.mjs && node scripts/migrate-alerta-reglas.mjs && node scripts/migrate-cron.mjs && node scripts/migrate-proyecto-financiero.mjs && node scripts/migrate-tarjeta-estilo.mjs"
+    "db:migrate": "node scripts/migrate-proyectos.mjs && node scripts/migrate-espejo.mjs && node scripts/migrate-categorias.mjs && node scripts/migrate-deudores.mjs && node scripts/migrate-frentes.mjs && node scripts/migrate-ingresos-cat.mjs && node scripts/migrate-agenda.mjs && node scripts/migrate-agenda-repeticion.mjs && node scripts/migrate-creditos.mjs && node scripts/migrate-bienes.mjs && node scripts/migrate-tareas-gs.mjs && node scripts/migrate-alertas.mjs && node scripts/migrate-alerta-reglas.mjs && node scripts/migrate-cron.mjs && node scripts/migrate-proyecto-financiero.mjs && node scripts/migrate-tarjeta-estilo.mjs && node scripts/migrate-orden-cuentas.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.27.0",

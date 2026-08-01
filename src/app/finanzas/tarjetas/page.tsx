@@ -21,6 +21,7 @@ import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import BotonModal from "@/components/ui/boton-modal";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { Kpi } from "@/components/ui/bloque-datos";
+import RejillaOrdenable from "@/components/finanzas/rejilla-ordenable";
 
 export const dynamic = "force-dynamic";
 
@@ -234,22 +235,26 @@ export default async function TarjetasPage() {
           {tarjetas.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Tarjetas de crédito</h2>
-              <div className="rejilla-tarjetas">
-                {tarjetas.map((a) => (
-                  <Plastico key={a.id} a={a} base={base} msi={msiPorCuenta.get(a.id)} frentes={frentes} />
-                ))}
-              </div>
+              <RejillaOrdenable
+                className="rejilla-tarjetas"
+                tarjetas={tarjetas.map((a) => ({
+                  id: a.id,
+                  nodo: <Plastico a={a} base={base} msi={msiPorCuenta.get(a.id)} frentes={frentes} />,
+                }))}
+              />
             </section>
           )}
 
           {debitos.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
-              <div className="rejilla-tarjetas">
-                {debitos.map((a) => (
-                  <Plastico key={a.id} a={a} base={base} frentes={frentes} />
-                ))}
-              </div>
+              <RejillaOrdenable
+                className="rejilla-tarjetas"
+                tarjetas={debitos.map((a) => ({
+                  id: a.id,
+                  nodo: <Plastico a={a} base={base} frentes={frentes} />,
+                }))}
+              />
             </section>
           )}
 
