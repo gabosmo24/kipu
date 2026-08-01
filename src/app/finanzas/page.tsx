@@ -44,7 +44,47 @@ const KIND_ORDER: FinancialAccount["kind"][] = [
   "bien",
 ];
 
-function Kpi({
+/** Un bloque con su pregunta arriba: "Este mes", "Balance". */
+function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-panel border border-line bg-surface p-4">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{titulo}</h2>
+      {children}
+    </div>
+  );
+}
+
+/** La cifra que contesta el bloque. Es la única grande: si hubiera dos, no
+ *  habría ninguna. */
+function Cifra({
+  label,
+  value,
+  tone = "text",
+  sub,
+}: {
+  label: string;
+  value: string;
+  tone?: "text" | "success" | "danger";
+  sub?: string;
+}) {
+  const toneCls =
+    tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
+  return (
+    <div className="mt-2">
+      <div className="text-xs text-muted">{label}</div>
+      <div className={`font-mono text-2xl font-semibold ${toneCls}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-micro text-muted">{sub}</div>}
+    </div>
+  );
+}
+
+function Renglones({ children }: { children: React.ReactNode }) {
+  return <div className="mt-3 divide-y divide-line border-t border-line">{children}</div>;
+}
+
+/** Dato de apoyo: mismo bloque, jerarquía menor. Nombre a la izquierda, cifra a
+ *  la derecha, como se lee un estado de cuenta. */
+function Renglon({
   label,
   value,
   tone = "text",
@@ -55,20 +95,20 @@ function Kpi({
   value: string;
   tone?: "text" | "success" | "danger";
   sub?: string;
-  /** Avance de 0 a 1: dibuja una barrita bajo la cifra. */
   barra?: number;
 }) {
   const toneCls =
     tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
   const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
   return (
-    <div className="rounded-panel border border-line bg-surface p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 flex items-center gap-2">
-        <div className={`font-mono text-lg font-semibold ${toneCls}`}>{value}</div>
-        {/* La barrita va al lado de la cifra para no crecer la tarjeta. */}
+    <div className="flex items-baseline justify-between gap-3 py-2">
+      <div className="min-w-0">
+        <div className="text-sm">{label}</div>
+        {sub && <div className="text-micro leading-snug text-muted">{sub}</div>}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
         {pct !== null && (
-          <div className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-surface-2">
+          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
             <div
               className={`h-full rounded-full ${
                 pct > 0.8 ? "bg-danger" : pct > 0.5 ? "bg-warning" : "bg-accent"
@@ -77,8 +117,8 @@ function Kpi({
             />
           </div>
         )}
+        <span className={`font-mono text-sm font-semibold ${toneCls}`}>{value}</span>
       </div>
-      {sub && <div className="mt-0.5 text-micro text-muted">{sub}</div>}
     </div>
   );
 }
@@ -167,69 +207,79 @@ export default async function FinanzasPage() {
       </PageHead>
 
       {ov.cuentas_count > 0 && (
-        <section className="mb-3 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
-          <Kpi
-            label="Disponible"
-            value={fmt(agenda.saldo_hoy)}
-            tone="success"
-            sub="Débito y efectivo en MXN"
-          />
-          <Kpi
-            label="Cap. de ahorro"
-            value={fmt(cmp.income.cap_ahorro)}
-            tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
-            sub="Ingreso menos egresos del mes"
-          />
-          <Kpi
-            label={`Por pagar (${nombreMes(hoy)})`}
-            value={fmt(porPagarMes)}
-            tone="danger"
-            sub={
-              delMes.length === 0
-                ? `Nada más este mes`
-                : `${delMes.length} compromiso${delMes.length === 1 ? "" : "s"} hasta el ${diaYMes(cierreMes)}` +
-                  (vencidos > 0 ? ` · ${vencidos} vencido${vencidos === 1 ? "" : "s"}` : "")
-            }
-          />
-          <Kpi
-            label="Por cobrar"
-            value={fmt(porCobrar)}
-            tone={porCobrar > 0 ? "success" : "text"}
-            sub="Lo que te deben"
-          />
-        </section>
-      )}
+        /* Dos preguntas distintas, dos bloques. Antes eran ocho tarjetas con el
+           mismo peso visual: "Patrimonio neto" al lado de "Activos" y "Pasivos",
+           que son sus dos sumandos, y el flujo del mes revuelto con el balance.
+           Cuando todo grita igual, no hay por dónde empezar a leer. */
+        <section className="mb-6 grid grid-cols-1 gap-3 stagger lg:grid-cols-2">
+          <Bloque titulo="Este mes">
+            <Cifra
+              label="Disponible"
+              value={fmt(agenda.saldo_hoy)}
+              tone="success"
+              sub="Débito y efectivo en MXN"
+            />
+            <Renglones>
+              <Renglon
+                label={`Por pagar en ${nombreMes(hoy)}`}
+                value={fmt(porPagarMes)}
+                tone="danger"
+                sub={
+                  delMes.length === 0
+                    ? "Nada más este mes"
+                    : `${delMes.length} compromiso${delMes.length === 1 ? "" : "s"} hasta el ${diaYMes(cierreMes)}` +
+                      (vencidos > 0 ? ` · ${vencidos} vencido${vencidos === 1 ? "" : "s"}` : "")
+                }
+              />
+              <Renglon
+                label="Por cobrar"
+                value={fmt(porCobrar)}
+                tone={porCobrar > 0 ? "success" : "text"}
+                sub="Lo que te deben"
+              />
+              <Renglon
+                label="Capacidad de ahorro"
+                value={fmt(cmp.income.cap_ahorro)}
+                tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
+                sub="Ingreso menos egresos del mes"
+              />
+            </Renglones>
+          </Bloque>
 
-      {ov.cuentas_count > 0 && (
-        <section className="mb-8 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
-          <Kpi
-            label={`Patrimonio neto (${base})`}
-            value={fmt(kpis.neto_economico)}
-            tone={kpis.neto_economico >= 0 ? "success" : "danger"}
-            sub="Lo que tienes menos lo que debes"
-          />
-          <Kpi
-            label="Activos"
-            value={fmt(kpis.activos_economicos)}
-            tone="success"
-            sub={componentesActivos.join(" + ")}
-          />
-          <Kpi
-            label="Pasivos"
-            value={fmt(kpis.pasivos_economicos)}
-            tone="danger"
-            sub={
-              kpis.deuda_espejo > 0
-                ? `Sin contar ${fmt(kpis.deuda_espejo)} que paga alguien más`
-                : componentesPasivos.join(" + ") || "Tarjetas y créditos"
-            }
-          />
-          <Kpi
-            label="Uso de crédito"
-            value={`${Math.round(kpis.ldc_pct_uso)}%`}
-            barra={kpis.ldc_pct_uso / 100}
-            sub={`${fmt(kpis.ldc_usada)} de ${fmt(kpis.ldc_total)}`}
-          />
+          <Bloque titulo="Balance">
+            <Cifra
+              label={`Patrimonio neto (${base})`}
+              value={fmt(kpis.neto_economico)}
+              tone={kpis.neto_economico >= 0 ? "success" : "danger"}
+              sub="Lo que tienes menos lo que debes"
+            />
+            <Renglones>
+              {/* Activos y Pasivos son el desglose del patrimonio, no sus
+                  iguales: por eso van como renglón y no como tarjeta aparte. */}
+              <Renglon
+                label="Activos"
+                value={fmt(kpis.activos_economicos)}
+                tone="success"
+                sub={componentesActivos.join(" + ")}
+              />
+              <Renglon
+                label="Pasivos"
+                value={fmt(kpis.pasivos_economicos)}
+                tone="danger"
+                sub={
+                  kpis.deuda_espejo > 0
+                    ? `Sin contar ${fmt(kpis.deuda_espejo)} que paga alguien más`
+                    : componentesPasivos.join(" + ") || "Tarjetas y créditos"
+                }
+              />
+              <Renglon
+                label="Uso de crédito"
+                value={`${Math.round(kpis.ldc_pct_uso)}%`}
+                barra={kpis.ldc_pct_uso / 100}
+                sub={`${fmt(kpis.ldc_usada)} de ${fmt(kpis.ldc_total)}`}
+              />
+            </Renglones>
+          </Bloque>
         </section>
       )}
 
