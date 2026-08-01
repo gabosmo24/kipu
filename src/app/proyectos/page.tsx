@@ -8,7 +8,7 @@ import ProyectoForm from "@/components/pendientes/proyecto-form";
 import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ export default async function ProyectosPage() {
             const s = stats.get(p.id) ?? { total: 0, hechas: 0 };
             const pct = s.total > 0 ? s.hechas / s.total : 0;
             return (
-              <div key={p.id} className="group rounded-panel border border-line bg-surface p-4">
+              <Tarjeta key={p.id} className="group">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: p.color }} />
@@ -169,7 +169,7 @@ export default async function ProyectosPage() {
                   Ver pendientes
                   <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
-              </div>
+              </Tarjeta>
             );
           })}
         </div>

@@ -9,6 +9,7 @@ import NotificacionesForm from "@/components/auth/notificaciones-form";
 import SuscripcionPush from "@/components/alertas/suscripcion-push";
 import { query } from "@/lib/db";
 import PageHead from "@/components/ui/page-head";
+import { Tarjeta } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function PerfilPage() {
     <div className="w-full">
       <PageHead icon={UserRound} title="Perfil" sub="Tu cuenta y seguridad." />
 
-      <div className="mb-6 flex items-center gap-4 rounded-panel border border-line bg-surface p-5 anim-in">
+      <Tarjeta padding="lg" anim className="mb-6 flex items-center gap-4">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent">
           {iniciales || <UserRound size={22} />}
         </span>
@@ -57,9 +58,9 @@ export default async function PerfilPage() {
             <LogOut size={15} /> Cerrar sesión
           </button>
         </form>
-      </div>
+      </Tarjeta>
 
-      <section className="mb-6 rounded-panel border border-line bg-surface p-5 anim-in">
+      <Tarjeta as="section" padding="lg" anim className="mb-6">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <Sliders size={15} className="text-accent" /> Preferencias
         </h2>
@@ -67,9 +68,9 @@ export default async function PerfilPage() {
           Nombre, moneda base y qué módulos quieres tener activos.
         </p>
         <PreferenciasForm user={user} />
-      </section>
+      </Tarjeta>
 
-      <section id="notificaciones" className="mb-6 scroll-mt-6 rounded-panel border border-line bg-surface p-5 anim-in">
+      <Tarjeta as="section" id="notificaciones" padding="lg" anim className="mb-6 scroll-mt-6">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <Bell size={15} className="text-accent" /> Notificaciones
         </h2>
@@ -90,9 +91,9 @@ export default async function PerfilPage() {
             suscrito={suscritoAPush}
           />
         </div>
-      </section>
+      </Tarjeta>
 
-      <section className="rounded-panel border border-line bg-surface p-5 anim-in">
+      <Tarjeta as="section" padding="lg" anim>
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck size={15} className="text-accent" /> Cambiar contraseña
         </h2>
@@ -100,7 +101,7 @@ export default async function PerfilPage() {
           Ingresa tu contraseña actual para confirmar el cambio.
         </p>
         <CambiarPasswordForm />
-      </section>
+      </Tarjeta>
     </div>
   );
 }

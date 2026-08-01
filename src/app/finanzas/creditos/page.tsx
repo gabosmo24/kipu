@@ -23,7 +23,8 @@ import {
 } from "@/lib/finanzas/dominio";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, clasesTarjeta } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 import { fechaMx } from "@/lib/fechas";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 
@@ -76,9 +77,8 @@ export default async function CreditosPage() {
         </EstadoVacio>
       ) : (
         <>
-      <div className="mb-5 rounded-panel border border-line bg-surface p-4">
-        <div className="text-xs text-muted">Deuda en créditos y préstamos</div>
-        <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(total, base)}</div>
+      <div className="mb-5">
+        <Kpi label="Deuda en créditos y préstamos" value={money(total, base)} tone="danger" />
       </div>
 
       {creditos.length > 0 && (
@@ -103,7 +103,7 @@ export default async function CreditosPage() {
               <Link
                 key={a.id}
                 href={`/finanzas/cuenta/${a.id}?de=creditos`}
-                className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent"
+                className={clasesTarjeta({ hover: true })}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -152,7 +152,7 @@ function CreditoCard({ a, base }: { a: FinancialAccount; base: string }) {
   return (
     <Link
       href={`/finanzas/cuenta/${a.id}?de=creditos`}
-      className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent"
+      className={clasesTarjeta({ hover: true })}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">

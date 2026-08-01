@@ -41,7 +41,7 @@ import MsiEditar from "@/components/finanzas/msi-editar";
 import PagoButton from "@/components/finanzas/pago-button";
 import ListaVerMas from "@/components/ui/lista-ver-mas";
 import { resumenReglas } from "@/lib/alertas-ui";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
 
@@ -109,7 +109,7 @@ export default async function CuentaPage({
         <ArrowLeft size={15} /> {origen.label}
       </Link>
 
-      <div className="mt-3 rounded-panel border border-line bg-surface p-5">
+      <Tarjeta padding="lg" className="mt-3">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-lg font-semibold">
@@ -242,7 +242,7 @@ export default async function CuentaPage({
             </div>
           </>
         )}
-      </div>
+      </Tarjeta>
 
       {isCard ? (
         <CardBody accountId={account.id} />

@@ -19,7 +19,8 @@ import TarjetaPlastico from "@/components/finanzas/tarjeta-plastico";
 import AccionesTarjeta from "@/components/finanzas/acciones-tarjeta";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import BotonModal from "@/components/ui/boton-modal";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -197,13 +198,8 @@ export default async function TarjetasPage() {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-panel border border-line bg-surface p-4">
-              <div className="text-xs text-muted">Deuda en tarjetas</div>
-              <div className="mt-1 font-mono text-lg font-semibold text-danger">
-                {money(deudaTotal, base)}
-              </div>
-            </div>
-            <div className="rounded-panel border border-line bg-surface p-4">
+            <Kpi label="Deuda en tarjetas" value={money(deudaTotal, base)} tone="danger" />
+            <Tarjeta>
               <div className="text-xs text-muted">Línea usada</div>
               {/* Barra al lado del porcentaje, con los montos encima: apilarla
                   debajo sumaba un renglón y estos tres recuadros comparten
@@ -231,13 +227,8 @@ export default async function TarjetasPage() {
                   )}
                 </span>
               </div>
-            </div>
-            <div className="rounded-panel border border-line bg-surface p-4">
-              <div className="text-xs text-muted">En débito</div>
-              <div className="mt-1 font-mono text-lg font-semibold text-success">
-                {money(enDebito, base)}
-              </div>
-            </div>
+            </Tarjeta>
+            <Kpi label="En débito" value={money(enDebito, base)} tone="success" />
           </div>
 
           {tarjetas.length > 0 && (
