@@ -68,7 +68,11 @@ export default function CreditoPagoForm({
   const [filas, setFilas] = useState<Fila[]>(() =>
     (pago ? pago.conceptos : conceptosPrevios)
       .filter((c) => c.label !== "Sin desglosar")
-      .map((c) => ({ id: siguienteId++, label: c.label, monto: c.monto.toFixed(2) }))
+      // Al REGISTRAR, del pago anterior se hereda el nombre del concepto pero no
+      // el monto: es una plantilla de qué desglosar, no una cifra que valga para
+      // este pago. Traerla ya llena invita a guardar el importe del mes pasado
+      // sin darse cuenta. Al EDITAR sí van los montos del propio pago.
+      .map((c) => ({ id: siguienteId++, label: c.label, monto: pago ? c.monto.toFixed(2) : "" }))
   );
   // Al editar, la casilla arranca como estaba el pago. Se deduce igual que al
   // deshacerlo —un pago solo de capital no cuenta como mensualidad—, así que
