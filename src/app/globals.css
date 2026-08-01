@@ -336,19 +336,22 @@ summary:focus-visible,
    momento animado de la pantalla y ocurre una vez por carga, no en cada
    interacción: el tablero se ve varias veces al día, y una animación que se
    repite a cada rato deja de ser un detalle y se vuelve una espera.
-   El trazo va con `pathLength=1`, así que el guion mide lo mismo sin importar
-   lo larga que sea la línea. */
+
+   Se revela con `clip-path` y NO con `stroke-dasharray`, que es lo primero que
+   uno intenta: el gráfico va estirado (`preserveAspectRatio="none"`) y con
+   `non-scaling-stroke`, y en esa combinación el patrón de guiones se calcula en
+   un espacio y el trazo en otro, así que la línea sale partida a la mitad. El
+   recorte no toca el trazo: solo descubre de izquierda a derecha. */
 @keyframes kipu-trazo {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0 0 0);
   }
 }
 
 .trazo-entra {
-  stroke-dasharray: 1;
   animation: kipu-trazo 0.9s var(--ease-out) backwards;
 }
 
