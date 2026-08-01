@@ -146,6 +146,24 @@ export async function alternarSubtarea(id: number, hecha: boolean) {
   revalidar();
 }
 
+/**
+ * Agregar una subtarea desde la lista, sin abrir el formulario de edición.
+ *
+ * El proyecto y el padre salen del propio SELECT: así hereda el proyecto sin
+ * mandarlo desde el cliente, y si el padre no es de este usuario la política de
+ * RLS no devuelve fila y no se inserta nada.
+ */
+export async function agregarSubtareaAction(padreId: number, titulo: string) {
+  const t = titulo.trim().slice(0, 200);
+  if (!t) return;
+  await query(
+    `INSERT INTO tareas (titulo, proyecto_id, tarea_padre_id, prioridad)
+     SELECT $2, proyecto_id, id, 'media' FROM tareas WHERE id = $1`,
+    [padreId, t]
+  );
+  revalidar();
+}
+
 export async function borrarTarea(id: number) {
   await query(`DELETE FROM tareas WHERE id = $1`, [id]);
   revalidar();

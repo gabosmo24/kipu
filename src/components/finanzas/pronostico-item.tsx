@@ -20,6 +20,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
+import { Flecha } from "@/components/ui/desplegable";
 
 const initial: ForecastState = { ok: false, errors: [] };
 export default function PronosticoItem({
@@ -116,9 +117,10 @@ export default function PronosticoItem({
               <button
                 type="button"
                 onClick={() => setMode((m) => (m === "link" ? "none" : "link"))}
+                aria-expanded={mode === "link"}
                 className={clasesBoton("contorno", "accent", "sm")}
               >
-                Enlazar
+                Enlazar <Flecha abierto={mode === "link"} size={11} />
               </button>
             )}
           </div>

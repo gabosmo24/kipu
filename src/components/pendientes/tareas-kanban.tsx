@@ -13,6 +13,7 @@ import TareaForm from "./tarea-form";
 import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { Tarjeta } from "@/components/ui/paneles";
 import { fechaMxCorta } from "@/lib/fechas";
+import ChipSubtareas from "./chip-subtareas";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -173,11 +174,7 @@ export default function TareasKanban({
                               {t.fecha_limite === hoy ? "Hoy" : fechaMxCorta(t.fecha_limite)}
                             </span>
                           )}
-                          {t.subtareas.length > 0 && (
-                            <span className="text-micro text-muted">
-                              {subHechas}/{t.subtareas.length}
-                            </span>
-                          )}
+                          <ChipSubtareas hechas={subHechas} total={t.subtareas.length} />
                         </div>
                       </li>
                     );

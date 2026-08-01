@@ -1,11 +1,4 @@
-import {
-  CreditCard,
-  Landmark,
-  CalendarClock,
-  Home,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import {
   getPaymentsAgenda,
   getMonedaBase,
@@ -16,7 +9,7 @@ import {
 import { money, esLiquida } from "@/lib/finanzas/dominio";
 import PagoGeneralForm from "@/components/finanzas/pago-general-form";
 import type { AgendaItem } from "@/lib/finanzas/types";
-import PagoButton from "@/components/finanzas/pago-button";
+import FilaPago from "@/components/finanzas/fila-pago";
 import PageHead from "@/components/ui/page-head";
 import BotonModal from "@/components/ui/boton-modal";
 import ReglasForm from "@/components/alertas/reglas-form";
@@ -26,14 +19,6 @@ import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
-
-const ICON: Record<AgendaItem["kind"], LucideIcon> = {
-  card: CreditCard,
-  loan: Landmark,
-  msi: CalendarClock,
-  home: Home,
-  bolt: Zap,
-};
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -147,35 +132,15 @@ export default async function PagosPage() {
                   </span>
                 </div>
                 <ul className="divide-y divide-line">
-                  {g.items.map((it) => {
-                    const Icon = ICON[it.kind];
-                    return (
-                      <li key={it.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                        <span
-                          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
-                            it.tipo === "deuda" ? "bg-danger/10 text-danger" : "bg-surface-2 text-muted"
-                          }`}
-                        >
-                          <Icon size={15} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{it.name}</div>
-                          <div className="truncate text-xs text-muted">{it.meta}</div>
-                        </div>
-                        <div className="shrink-0 font-mono text-sm font-semibold">
-                          {money(it.amount, base)}
-                        </div>
-                        {it.account_id && (
-                          <PagoButton
-                            targetId={it.account_id}
-                            defaultAmount={it.amount}
-                            sources={agenda.sources}
-                            msi={msiPorCuenta.get(it.account_id)}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
+                  {g.items.map((it) => (
+                    <FilaPago
+                      key={it.id}
+                      item={it}
+                      base={base}
+                      sources={agenda.sources}
+                      msi={it.account_id ? msiPorCuenta.get(it.account_id) : undefined}
+                    />
+                  ))}
                 </ul>
               </Tarjeta>
             );

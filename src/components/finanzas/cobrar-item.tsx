@@ -19,6 +19,7 @@ import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
+import { useDesplegable, Flecha } from "@/components/ui/desplegable";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -38,7 +39,7 @@ export default function CobrarItem({
   /** Ya se cobró completo: en vez de cobrar, se archiva o se borra. */
   liquidado?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const d = useDesplegable();
   const [editar, setEditar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
@@ -54,13 +55,16 @@ export default function CobrarItem({
 
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (state.ok) setOpen(false);
+    if (state.ok) d.cerrar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
-      <div className="flex items-center gap-3">
+      <div
+        {...(liquidado ? {} : d.propsFila)}
+        className={`flex items-center gap-3 ${liquidado ? "" : d.propsFila.className}`}
+      >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/10 text-success">
           <HandCoins size={16} />
         </span>
@@ -102,11 +106,11 @@ export default function CobrarItem({
         ) : (
           <>
             <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="shrink-0 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+              {...d.propsBoton}
+              className="inline-flex shrink-0 items-center gap-1 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
             >
               {aMeses ? "Cobrar parcialidad" : "Cobrar"}
+              <Flecha abierto={d.abierto} size={11} />
             </button>
             <button
               type="button"
@@ -174,8 +178,8 @@ export default function CobrarItem({
         </div>
       )}
 
-      {open && (
-        <form action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
+      {d.abierto && (
+        <form {...d.propsPanel} action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
           <input type="hidden" name="receivable_id" value={receivable.id} />
           <div className="grid grid-cols-2 gap-2">
             <div className="col-span-2">
@@ -214,7 +218,7 @@ export default function CobrarItem({
           <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={d.cerrar}
               className="rounded-app px-3 py-1 text-xs text-muted transition-colors hover:bg-surface hover:text-text"
             >
               Cancelar

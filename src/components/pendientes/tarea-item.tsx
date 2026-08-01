@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import {
   Check,
-  ChevronRight,
   Pencil,
+  Plus,
   Trash2,
   CalendarClock,
   Wallet,
@@ -17,9 +17,13 @@ import BloquesModal from "./bloques-modal";
 import {
   alternarTarea,
   alternarSubtarea,
+  agregarSubtareaAction,
   borrarTarea,
   revertirPagoTarea,
 } from "@/app/pendientes/actions";
+import { useDesplegable } from "@/components/ui/desplegable";
+import ChipSubtareas from "./chip-subtareas";
+import { campoClsSm } from "@/components/ui/campo";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
@@ -84,13 +88,15 @@ export default function TareaItem({
   candidatas?: Array<{ id: number; titulo: string }>;
 }) {
   const [pending, startTransition] = useTransition();
-  const [abierto, setAbierto] = useState(false);
+  const d = useDesplegable();
+  const [nuevaSub, setNuevaSub] = useState("");
   const [editar, setEditar] = useState(false);
   const [pagando, setPagando] = useState(false);
   const [apartando, setApartando] = useState(false);
   const confirmar = useConfirm();
   const hecha = tarea.estado === "hecha";
   const prio = PRIO[tarea.prioridad];
+  const subTotal = tarea.subtareas.length;
   const subHechas = tarea.subtareas.filter((s) => s.estado === "hecha").length;
   const vencida = tarea.fecha_limite && tarea.fecha_limite < hoy && !hecha;
   const bloqueada = estaBloqueada(tarea);
@@ -115,9 +121,23 @@ export default function TareaItem({
     marcar();
   }
 
+  function agregarSub(e: React.FormEvent) {
+    e.preventDefault();
+    const t = nuevaSub.trim();
+    if (!t) return;
+    setNuevaSub("");
+    startTransition(() => agregarSubtareaAction(tarea.id, t));
+  }
+
   return (
     <li className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
-      <div className="flex items-center gap-3">
+      {/* Con subtareas, tocar el renglón entero las abre y las cierra: el chip
+          mide 40 px y en el teléfono no se le atina. Sin subtareas no hay nada
+          que desplegar, así que el renglón no reacciona. */}
+      <div
+        {...(subTotal > 0 ? d.propsFila : {})}
+        className={`flex items-center gap-3 ${subTotal > 0 ? d.propsFila.className : ""}`}
+      >
         <Checkbox
           etiqueta={hecha ? `Marcar "${tarea.titulo}" como pendiente` : `Completar "${tarea.titulo}"`}
           checked={hecha}
@@ -173,11 +193,16 @@ export default function TareaItem({
                 {tarea.bloques.length > 1 && ` +${tarea.bloques.length - 1}`}
               </span>
             )}
-            {tarea.subtareas.length > 0 && (
-              <button type="button" onClick={() => setAbierto((v) => !v)} className="inline-flex items-center gap-0.5 text-muted hover:text-text">
-                <ChevronRight size={11} className={abierto ? "rotate-90" : ""} /> {subHechas}/{tarea.subtareas.length}
-              </button>
-            )}
+            {/* Antes esto era una flecha de 11 px con "0/2" al lado, del mismo
+                color que la fecha y el proyecto: no se leía como algo que se
+                pudiera tocar. Ahora es una pastilla con borde, con su barra de
+                avance y con el nombre de lo que abre. */}
+            <ChipSubtareas
+              hechas={subHechas}
+              total={subTotal}
+              abierto={d.abierto}
+              props={d.propsBoton}
+            />
           </div>
 
           {(tarea.etiquetas.length > 0 || bloqueada) && (
@@ -230,15 +255,65 @@ export default function TareaItem({
         </button>
       </div>
 
-      {abierto && tarea.subtareas.length > 0 && (
-        <ul className="mt-2 space-y-1 border-t border-line pt-2 pl-8">
-          {tarea.subtareas.map((s) => (
-            <li key={s.id} className="flex items-center gap-2">
-              <Checkbox small etiqueta={s.estado === "hecha" ? `Marcar "${s.titulo}" como pendiente` : `Completar "${s.titulo}"`} checked={s.estado === "hecha"} onClick={() => startTransition(() => alternarSubtarea(s.id, s.estado !== "hecha"))} />
-              <span className={`text-sm ${s.estado === "hecha" ? "text-muted line-through" : ""}`}>{s.titulo}</span>
-            </li>
-          ))}
-        </ul>
+      {d.abierto && subTotal > 0 && (
+        <div {...d.propsPanel} className="mt-2 ml-2.5 border-l-2 border-line pl-4">
+          <ul className="space-y-0.5">
+            {tarea.subtareas.map((s) => (
+              <li
+                key={s.id}
+                className="group/sub -mx-1 flex items-center gap-2 rounded-app px-1 py-1 transition-colors hover:bg-surface-2"
+              >
+                <Checkbox
+                  small
+                  etiqueta={
+                    s.estado === "hecha"
+                      ? `Marcar "${s.titulo}" como pendiente`
+                      : `Completar "${s.titulo}"`
+                  }
+                  checked={s.estado === "hecha"}
+                  onClick={() => startTransition(() => alternarSubtarea(s.id, s.estado !== "hecha"))}
+                />
+                <span
+                  className={`min-w-0 flex-1 text-sm ${
+                    s.estado === "hecha" ? "text-muted line-through" : ""
+                  }`}
+                >
+                  {s.titulo}
+                </span>
+                {/* Atenuado, no escondido: en el teléfono no hay hover y un
+                    botón que solo aparece al pasar el cursor no existe. */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    confirmar({
+                      mensaje: `¿Borrar la subtarea "${s.titulo}"?`,
+                      peligro: true,
+                      confirmLabel: "Borrar",
+                      onConfirm: () => startTransition(() => borrarTarea(s.id)),
+                    })
+                  }
+                  className="area-toque shrink-0 text-muted opacity-50 transition-opacity hover:text-danger hover:opacity-100 group-hover/sub:opacity-100"
+                  aria-label={`Borrar subtarea ${s.titulo}`}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {/* Agregar una más sin abrir el formulario de edición, que era el
+              único camino que había. */}
+          <form onSubmit={agregarSub} className="mt-1.5 flex items-center gap-1.5">
+            <Plus size={13} className="shrink-0 text-muted" />
+            <input
+              value={nuevaSub}
+              onChange={(e) => setNuevaSub(e.target.value)}
+              placeholder="Agregar subtarea y Enter"
+              aria-label={`Agregar subtarea a ${tarea.titulo}`}
+              className={`${campoClsSm} flex-1`}
+            />
+          </form>
+        </div>
       )}
 
       <Modal open={editar} onClose={() => setEditar(false)} title="Editar pendiente">
