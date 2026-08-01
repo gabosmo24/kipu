@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -36,6 +37,9 @@ type Ctx = {
 };
 
 const OrdenCtx = createContext<Ctx | null>(null);
+
+/** En el servidor no hay layout que medir, y `useLayoutEffect` avisaría por eso. */
+const useLayoutEffectSeguro = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** El asa solo existe donde hay rejilla ordenable; si no, esto devuelve null. */
 export function useOrdenable() {
@@ -191,6 +195,43 @@ export default function RejillaOrdenable({
     };
   }, [arrastrando, orden, ordenAlTomar]);
 
+  /**
+   * Que las demás se hagan a un lado en vez de saltar.
+   *
+   * Cuando el orden cambia, React las repinta ya en su sitio nuevo: aquí se
+   * mide dónde quedó cada una, se la devuelve de un salto a donde estaba —sin
+   * transición, así que no se ve— y se la suelta en el cuadro siguiente para
+   * que viaje sola. Es el truco de siempre: medir, invertir, soltar.
+   *
+   * Se miden posiciones relativas al contenedor (`offsetTop`) y no al hueco de
+   * la ventana: al arrastrar contra el borde la página se desplaza, y con
+   * coordenadas de pantalla toda la rejilla parecería moverse en cada cuadro.
+   *
+   * La que va en el aire se queda fuera: está bajo el dedo, y animarla sería
+   * verla llegar tarde a donde ya está el puntero.
+   */
+  const sitios = useRef(new Map<string, { x: number; y: number }>());
+  useLayoutEffectSeguro(() => {
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const nodo of caja.current?.querySelectorAll<HTMLElement>("[data-orden-id]") ?? []) {
+      const id = nodo.dataset.ordenId;
+      if (!id) continue;
+      const ahora = { x: nodo.offsetLeft, y: nodo.offsetTop };
+      const antes = sitios.current.get(id);
+      sitios.current.set(id, ahora);
+      if (!antes || !suave || id === arrastrando) continue;
+      const dx = antes.x - ahora.x;
+      const dy = antes.y - ahora.y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      nodo.style.transition = "none";
+      nodo.style.transform = `translate(${dx}px, ${dy}px)`;
+      requestAnimationFrame(() => {
+        nodo.style.transition = "";
+        nodo.style.transform = "";
+      });
+    }
+  });
+
   // Indexadas por id, para pintarlas en el orden del estado sin volver a
   // pedirle nada al servidor.
   const porId = new Map(tarjetas.map((t) => [t.id, t.nodo]));
@@ -199,20 +240,29 @@ export default function RejillaOrdenable({
     <OrdenCtx.Provider value={ctx}>
       <div ref={caja} className={className}>
         {orden.map((id) => (
+          // Dos capas a propósito: la de fuera es la que viaja a su nuevo sitio
+          // (y a la que se le pone la transformación del FLIP), la de dentro es
+          // la que se levanta. Juntas se pisarían: `transform` es una sola.
           <div
             key={id}
             data-orden-id={id}
-            className={
-              arrastrando === id
-                ? // En el aire: se levanta y deja pasar el puntero, para que la
-                  // prueba de qué hay debajo encuentre a las vecinas.
-                  "pointer-events-none scale-[1.03] opacity-80"
-                : arrastrando
-                  ? "transition-transform"
-                  : ""
-            }
+            // `transition-transform` tiene que estar en la clase: al soltar, el
+            // FLIP borra la transición en línea y cae en esta.
+            className={`transition-transform duration-200 ${
+              arrastrando === id ? "pointer-events-none" : ""
+            }`}
           >
-            {porId.get(id)}
+            <div
+              className={
+                arrastrando === id
+                  ? // En el aire: se levanta y deja pasar el puntero, para que
+                    // la prueba de qué hay debajo encuentre a las vecinas.
+                    "scale-[1.03] opacity-80 transition-transform"
+                  : ""
+              }
+            >
+              {porId.get(id)}
+            </div>
           </div>
         ))}
       </div>
