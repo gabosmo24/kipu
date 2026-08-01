@@ -281,12 +281,19 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 
 ## Bitácora de avance
 
+Todas las fases están en `main` desde el 2026-08-01. La pila era lineal, así
+que cada mezcla fue un avance directo, en orden, sin commits de mezcla.
+
+Para volver atrás: `git revert` de los commits de una fase, o comparar contra su
+etiqueta (`fase-1` … `fase-5`). `visual-base` sigue marcando el aspecto anterior
+a todo esto.
+
 | Fase | Rama | Estado | Mezclada |
 |---|---|---|---|
-| 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | pendiente |
-| 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | pendiente |
-| 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | pendiente |
-| 3 · Componentes base | `feat/visual-f3-componentes` | **hecha** | pendiente |
-| 4 · Pantallas | `feat/visual-f4-pantallas` | **hecha** | pendiente |
-| 5 · Movimiento | `feat/visual-f5-movimiento` | **hecha** | pendiente |
+| 0 · Red de seguridad | `feat/cambios-visuales` | **hecha** | ✅ en `main` |
+| 1 · Cimientos | `feat/visual-f1-cimientos` | **hecha** | ✅ en `main` |
+| 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | ✅ en `main` |
+| 3 · Componentes base | `feat/visual-f3-componentes` | **hecha** | ✅ en `main` |
+| 4 · Pantallas | `feat/visual-f4-pantallas` | **hecha** | ✅ en `main` |
+| 5 · Movimiento | `feat/visual-f5-movimiento` | **hecha** | ✅ en `main` |
 | 6 · Identidad | — | opcional | — |
