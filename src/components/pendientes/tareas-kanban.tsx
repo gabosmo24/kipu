@@ -15,6 +15,7 @@ import { Tarjeta } from "@/components/ui/paneles";
 import { fechaMxCorta } from "@/lib/fechas";
 import ChipSubtareas from "./chip-subtareas";
 import { Chip, Contador } from "@/components/ui/chip";
+import { alClicDeFila } from "@/components/ui/desplegable";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -86,9 +87,13 @@ export default function TareasKanban({
                     const hecha = t.estado === "hecha";
                     const subHechas = t.subtareas.filter((s) => s.estado === "hecha").length;
                     return (
+                      // La tarjeta se resaltaba entera al pasar el cursor pero
+                      // solo el título respondía; ahora se puede tocar donde sea.
+                      // El título sigue siendo un botón: es el camino del teclado.
                       <li
                         key={t.id}
-                        className="group rounded-app border border-line bg-surface p-2.5 transition-colors hover:border-accent"
+                        onClick={alClicDeFila(() => setEditar(t))}
+                        className="group cursor-pointer rounded-app border border-line bg-surface p-2.5 transition-colors hover:border-accent"
                       >
                         <div className="flex items-start gap-2">
                           <button

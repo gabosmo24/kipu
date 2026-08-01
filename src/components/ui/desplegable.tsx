@@ -17,9 +17,26 @@ import { ChevronRight } from "lucide-react";
  * atajo para el dedo y el ratón, no la única puerta.
  */
 
-/** Lo que ya es clicable por su cuenta: ahí el clic no es del desplegable. */
+/** Lo que ya es clicable por su cuenta: ahí el clic no es de la fila. */
 const CONTROLES =
   "button, a, input, select, textarea, label, summary, [role='checkbox'], [contenteditable='true']";
+
+/**
+ * Convierte una acción en un manejador de clic para toda una fila, ignorando lo
+ * que ya tiene dueño. Se usa suelto cuando la fila no despliega nada sino que
+ * abre algo —la tarjeta del tablero abre la edición—.
+ */
+export function alClicDeFila(accion: () => void) {
+  return (e: React.MouseEvent) => {
+    const destino = e.target as HTMLElement | null;
+    // Un clic sobre un control de la fila le pertenece a ese control.
+    if (destino?.closest(CONTROLES)) return;
+    // Y soltar el botón al terminar de seleccionar texto no es un clic: sin
+    // esto, copiar el nombre de una cuenta cerraba la fila.
+    if (window.getSelection()?.toString()) return;
+    accion();
+  };
+}
 
 export function useDesplegable(inicial = false) {
   const [abierto, setAbierto] = useState(inicial);
@@ -29,18 +46,7 @@ export function useDesplegable(inicial = false) {
   const cerrar = useCallback(() => setAbierto(false), []);
   const abrir = useCallback(() => setAbierto(true), []);
 
-  const alFila = useCallback(
-    (e: React.MouseEvent) => {
-      const destino = e.target as HTMLElement | null;
-      // Un clic sobre un control de la fila le pertenece a ese control.
-      if (destino?.closest(CONTROLES)) return;
-      // Y soltar el botón al terminar de seleccionar texto no es un clic:
-      // sin esto, copiar el nombre de una cuenta cerraba la fila.
-      if (window.getSelection()?.toString()) return;
-      alternar();
-    },
-    [alternar]
-  );
+  const alFila = useCallback((e: React.MouseEvent) => alClicDeFila(alternar)(e), [alternar]);
 
   return {
     abierto,
