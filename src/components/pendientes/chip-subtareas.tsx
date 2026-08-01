@@ -28,7 +28,10 @@ export default function ChipSubtareas({
 }) {
   if (total === 0) return null;
   const completas = hechas === total;
-  const base = `inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-medium ${
+  // `text-micro` va aquí y no heredado: en la lista el renglón de datos ya lo
+  // trae, pero en el kanban cada dato lo lleva por su cuenta y el chip salía
+  // con el tamaño base, del doble y en un renglón para él solo.
+  const base = `inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-micro font-medium ${
     completas
       ? "border-success/40 text-success"
       : `border-line text-muted${props ? " transition-colors hover:border-accent hover:text-accent" : ""}`

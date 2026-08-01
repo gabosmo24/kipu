@@ -29,8 +29,11 @@ export default function PagoButton({
       >
         Pagar <Flecha abierto={d.abierto} size={11} />
       </button>
+      {/* `order-last`: la ficha pone este botón en una fila con otros y el panel
+          ocupa el ancho completo, así que sin esto los que van después
+          —"Alertas"— quedaban debajo del formulario, separados de su grupo. */}
       {d.abierto && (
-        <div {...d.propsPanel} className="w-full">
+        <div {...d.propsPanel} className="order-last w-full">
           <PagoFormInline
             targetId={targetId}
             defaultAmount={defaultAmount}

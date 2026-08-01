@@ -44,9 +44,15 @@ export default function FilaPago({
 
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+      {/* `flex-wrap` con un mínimo en el nombre: sin eso el bloque del nombre es
+          el único que encoge —los demás son `shrink-0`— y en el teléfono el
+          renglón se resolvía dejando "BBVA Oro 1318" en "B…". Ahora el monto y
+          el botón se van al renglón de abajo antes de llegar a eso. */}
       <div
         {...(pagable ? d.propsFila : {})}
-        className={`flex min-w-0 flex-1 items-center gap-3 ${pagable ? d.propsFila.className : ""}`}
+        className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 ${
+          pagable ? d.propsFila.className : ""
+        }`}
       >
         <span
           className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
@@ -55,11 +61,13 @@ export default function FilaPago({
         >
           <Icon size={15} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <div className="truncate text-sm font-medium">{item.name}</div>
           <div className="truncate text-xs text-muted">{item.meta}</div>
         </div>
-        <div className="shrink-0 font-mono text-sm font-semibold">{money(item.amount, base)}</div>
+        <div className="ml-auto shrink-0 font-mono text-sm font-semibold">
+          {money(item.amount, base)}
+        </div>
         {pagable && (
           <button
             {...d.propsBoton}
