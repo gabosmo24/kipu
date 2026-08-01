@@ -279,6 +279,51 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 
 ---
 
+## Reglas del sistema
+
+Lo que hay que saber para no volver a dispersar lo que ya se juntó. Cada pieza
+vive en `src/components/ui/`.
+
+### Cuándo es qué: elegir, filtrar o informar
+
+Tres cosas que se parecen y no son lo mismo. El plan original decía «elegir uno»
+entre los dos lenguajes de filtro; mirándolos de cerca son trabajos distintos y
+lo correcto es nombrar cada uno.
+
+| Si… | Va | Ejemplos |
+|---|---|---|
+| Pocas opciones **fijas** que se excluyen, todas a la vista | `Segmentado` + `clasesSegmento` | Lista/Tablero, Evento/Recordatorio, 3m/6m/12m, Cargo/Pago |
+| Se filtra sobre un conjunto que **crece con los datos** del usuario | `clasesChipFiltro` | proyectos, etiquetas, tipos de alerta |
+| No se toca: **dice algo** del renglón | `Chip` | "Liquidado", el proyecto, la prioridad, el plan |
+| Es un **número** de badge | `Contador` | pendientes sin leer, elementos de un grupo |
+
+Pendientes usa los tres a la vez y está bien: Lista/Tablero es una vista;
+proyecto y etiqueta son filtros; el `0/2` de subtareas informa.
+
+### Paneles, botones y filas
+
+- Un panel es `Tarjeta` (o `clasesTarjeta()` si el panel es un `Link` o un
+  `form`). Variantes: `hundida` para lo que *contiene* tarjetas, `tono="peligro"`
+  cuando el panel **es** la advertencia.
+- Un botón es `Boton` / `clasesBoton()`. `contorno` + `danger` es neutro en
+  reposo y rojo al tocarlo, no rojo desde el principio.
+- Una fila que esconde algo debajo usa `useDesplegable`: el mismo gesto abre y
+  cierra, y la fila entera responde al toque. Si la fila no despliega sino que
+  abre algo, `alClicDeFila`. En los dos casos la flecha o el título siguen siendo
+  un botón de verdad: es el camino del teclado.
+
+### Lo que se deja a mano, y por qué
+
+No todo tiene que entrar al sistema. Lo que se quedó fuera lleva escrito el
+motivo en el propio archivo:
+
+- El «Hoy» del calendario y el «+» de subtareas: su alto está atado al vecino.
+- «Solo desvincular» en pronósticos: es una opción con explicación debajo, no un
+  botón de una línea.
+- Las tarjetas de plástico y la tabla de Flujo: no son paneles.
+
+---
+
 ## Bitácora de avance
 
 Todas las fases están en `main` desde el 2026-08-01. La pila era lineal, así
@@ -297,3 +342,9 @@ a todo esto.
 | 4 · Pantallas | `feat/visual-f4-pantallas` | **hecha** | ✅ en `main` |
 | 5 · Movimiento | `feat/visual-f5-movimiento` | **hecha** | ✅ en `main` |
 | 6 · Identidad | — | opcional | — |
+
+**Después de las fases**, en `feat/paneles-tarjeta` y `feat/chips-y-filtros`:
+los 132 paneles y los botones de contorno que la Fase 3 dejó pendientes, el
+desplegar/contraer tocando la fila, las subtareas, y el segmentado y los chips
+de esta última tanda. Con eso el sistema de diseño queda completo: ya no hay
+paneles, botones, filtros ni chips escritos a mano.
