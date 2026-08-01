@@ -8,6 +8,7 @@ import PreferenciasForm from "@/components/auth/preferencias-form";
 import NotificacionesForm from "@/components/auth/notificaciones-form";
 import SuscripcionPush from "@/components/alertas/suscripcion-push";
 import { query } from "@/lib/db";
+import PageHead from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +31,7 @@ export default async function PerfilPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-6 anim-in">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <UserRound size={24} className="text-accent" /> Perfil
-        </h1>
-        <p className="mt-1 text-sm text-muted">Tu cuenta y seguridad.</p>
-      </header>
+      <PageHead icon={UserRound} title="Perfil" sub="Tu cuenta y seguridad." />
 
       <div className="mb-6 flex items-center gap-4 rounded-panel border border-line bg-surface p-5 anim-in">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent">

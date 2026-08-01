@@ -13,6 +13,7 @@ import { todayMx } from "@/lib/finanzas/dominio";
 import AlertaItem from "@/components/alertas/alerta-item";
 import MarcarTodas from "@/components/alertas/marcar-todas";
 import { EstadoVacio } from "@/components/ui/paneles";
+import PageHead from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 
@@ -48,19 +49,15 @@ export default async function AlertasPage({
 
   return (
     <div className="w-full">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3 anim-in">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <Bell size={24} className="text-accent" /> Alertas
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {sinLeer === 0
-              ? "Todo al día, nada sin leer."
-              : `${sinLeer} sin leer de ${alertas.length}.`}
-          </p>
-        </div>
+      <PageHead
+        icon={Bell}
+        title="Alertas"
+        sub={
+          sinLeer === 0 ? "Todo al día, nada sin leer." : `${sinLeer} sin leer de ${alertas.length}.`
+        }
+      >
         {sinLeer > 0 && <MarcarTodas tipo={tipo} />}
-      </header>
+      </PageHead>
 
       {/* Filtro por tipo */}
       <div className="mb-5 flex flex-wrap items-center gap-2">

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Check, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { cambiarPlanAction } from "./actions";
+import PageHead from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 
@@ -53,15 +54,11 @@ export default async function PlanesPage() {
 
   return (
     <div>
-      <header className="mb-6 anim-in">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Sparkles size={24} className="text-accent" /> Planes
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Elige el plan que se ajuste a ti. El cobro se activará pronto — por ahora puedes
-          probar Pro y Elite.
-        </p>
-      </header>
+      <PageHead
+        icon={Sparkles}
+        title="Planes"
+        sub="Elige el plan que se ajuste a ti. El cobro se activará pronto — por ahora puedes probar Pro y Elite."
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PLANES.map((p) => {

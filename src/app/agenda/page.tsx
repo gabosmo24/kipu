@@ -5,6 +5,7 @@ import AgendarForm from "@/components/agenda/agendar-form";
 import EventoItem from "@/components/agenda/evento-item";
 import BotonModal from "@/components/ui/boton-modal";
 import { EstadoVacio } from "@/components/ui/paneles";
+import PageHead from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 
@@ -29,17 +30,11 @@ export default async function AgendaPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-6 flex items-center justify-between gap-3 anim-in">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <NotebookPen size={24} className="text-accent" /> Agenda
-          </h1>
-          <p className="mt-1 text-sm text-muted">Tus eventos y recordatorios próximos.</p>
-        </div>
+      <PageHead icon={NotebookPen} title="Agenda" sub="Tus eventos y recordatorios próximos.">
         <BotonModal label="Agendar" title="Nuevo en tu agenda" icon="agenda" wide>
           <AgendarForm />
         </BotonModal>
-      </header>
+      </PageHead>
 
       {groups.length === 0 ? (
         <EstadoVacio>

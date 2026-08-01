@@ -125,7 +125,7 @@ export default function PresupuestoForm({
                             setNombre(c.label);
                             setEditando(c.key);
                           }}
-                          className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+                          className="area-toque shrink-0 text-muted opacity-60 transition-opacity hover:text-accent hover:opacity-100 group-hover:opacity-100"
                           aria-label={`Renombrar ${c.label}`}
                         >
                           <Pencil size={14} />
@@ -165,7 +165,7 @@ export default function PresupuestoForm({
                                 startTransition(() => eliminarCategoriaAction(c.key)),
                             })
                           }
-                          className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+                          className="area-toque shrink-0 text-muted opacity-60 transition-opacity hover:text-danger hover:opacity-100 group-hover:opacity-100"
                           aria-label={`Quitar ${c.label}`}
                         >
                           <Trash2 size={14} />

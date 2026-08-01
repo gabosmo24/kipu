@@ -6,6 +6,7 @@ import {
   getMonedaBase,
   getFrentes,
   getResumenPagos,
+  getArchivedAccounts,
 } from "@/lib/finanzas/queries";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import PagoGeneralForm from "@/components/finanzas/pago-general-form";
@@ -24,6 +25,7 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { EstadoVacio } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
+import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 
 export const dynamic = "force-dynamic";
 
@@ -31,12 +33,15 @@ export const dynamic = "force-dynamic";
 const DIAS_PARA_COTEJAR = 35;
 
 export default async function CreditosPage() {
-  const [accounts, base, frentes, resumenPagos] = await Promise.all([
+  const [accounts, base, frentes, resumenPagos, archivadas] = await Promise.all([
     getFinancialAccounts(),
     getMonedaBase(),
     getFrentes(),
     getResumenPagos(),
+    getArchivedAccounts(),
   ]);
+  // Solo lo que pertenece a esta pantalla: aquí no pintan tarjetas ni bienes.
+  const archivados = archivadas.filter((a) => a.kind === "credito" || a.kind === "prestamo");
   // Destinos de pago de esta pantalla: solo créditos y préstamos.
   const destinosPago = resumenPagos.filter((r) => r.kind !== "credit_card");
   const origenesPago = accounts
@@ -47,30 +52,16 @@ export default async function CreditosPage() {
   const prestamos = accounts.filter((a) => esPrestamo(a.kind));
   const total = [...creditos, ...prestamos].reduce((s, a) => s + a.balance_base, 0);
 
-  if (creditos.length === 0 && prestamos.length === 0) {
-    return (
-      <div className="w-full">
-        <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas.">
-          <NuevaCuentaForm
-            frentes={frentes}
-            kindInicial="credito"
-            label="Nuevo crédito o préstamo"
-            kinds={["credito", "prestamo"]}
-          />
-        </PageHead>
-        <EstadoVacio>
-          No tienes créditos ni préstamos. Agrega el primero con “Nuevo crédito o préstamo”.
-        </EstadoVacio>
-      </div>
-    );
-  }
+  const vacio = creditos.length === 0 && prestamos.length === 0;
 
   return (
     <div className="w-full">
       <PageHead icon={Landmark} title="Créditos" sub="Lo que debes a instituciones y a personas.">
-        <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
-          <PagoGeneralForm destinos={destinosPago} origenes={origenesPago} />
-        </BotonModal>
+        {destinosPago.length > 0 && (
+          <BotonModal label="Registrar pago" title="Registrar pago" icon="out" variant="outline" wide>
+            <PagoGeneralForm destinos={destinosPago} origenes={origenesPago} />
+          </BotonModal>
+        )}
         <NuevaCuentaForm
             frentes={frentes}
             kindInicial="credito"
@@ -79,6 +70,12 @@ export default async function CreditosPage() {
           />
       </PageHead>
 
+      {vacio ? (
+        <EstadoVacio>
+          No tienes créditos ni préstamos. Agrega el primero con “Nuevo crédito o préstamo”.
+        </EstadoVacio>
+      ) : (
+        <>
       <div className="mb-5 rounded-panel border border-line bg-surface p-4">
         <div className="text-xs text-muted">Deuda en créditos y préstamos</div>
         <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(total, base)}</div>
@@ -129,6 +126,12 @@ export default async function CreditosPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Faltaba: un crédito archivado desaparecía de su propia pantalla.
+          Cuentas y Tarjetas ya tenían su sección; esta no. */}
+      {archivados.length > 0 && <CuentasArchivadas cuentas={archivados} />}
+        </>
       )}
     </div>
   );

@@ -259,7 +259,7 @@ export default function MovimientoItem({
             setTipo(mov.event_type);
             setEditando(true);
           }}
-          className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-accent group-hover:opacity-100"
+          className="area-toque shrink-0 text-muted opacity-60 transition-opacity hover:text-accent hover:opacity-100 group-hover:opacity-100"
           aria-label="Editar movimiento"
         >
           <Pencil size={15} />
@@ -275,7 +275,7 @@ export default function MovimientoItem({
             onConfirm: () => startTransition(() => deleteMovimientoAction(mov.id)),
           })
         }
-        className="area-toque shrink-0 text-muted opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
+        className="area-toque shrink-0 text-muted opacity-60 transition-opacity hover:text-danger hover:opacity-100 group-hover:opacity-100"
         aria-label="Borrar movimiento"
       >
         <Trash2 size={15} />

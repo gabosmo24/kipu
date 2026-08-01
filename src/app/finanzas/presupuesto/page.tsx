@@ -67,7 +67,7 @@ export default async function PresupuestoPage({
   return (
     <div>
       <PageHead icon={PiggyBank} title="Presupuesto" sub="Presupuesto vs pronóstico vs real, y tus objetivos." />
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex gap-1 rounded-app bg-surface-2 p-1">
           {tabs.map((t) => (
             <Link
@@ -194,7 +194,11 @@ async function ComparativoView({ month }: { month: string }) {
           .
         </EstadoVacio>
       ) : (
-        <div className="space-y-2">
+        /* Tres columnas de 80 px fijas comprimían la de categoría en pantalla
+           angosta, en vez de dejar desplazar. Se resuelve como en Flujo, que es
+           la única tabla de la app que ya lo tenía bien. */
+        <div className="scroll-estable -mx-1 overflow-x-auto px-1">
+          <div className="min-w-[34rem] space-y-2">
           <div className="flex px-3 text-micro font-medium uppercase tracking-wide text-muted">
             <span className="flex-1">Categoría</span>
             <span className="w-20 text-right">Presup.</span>
@@ -245,6 +249,7 @@ async function ComparativoView({ month }: { month: string }) {
             <span className="w-20 text-right font-mono text-muted">{mxn(cmp.totals.presupuesto)}</span>
             <span className="w-20 text-right font-mono">{mxn(cmp.totals.pronostico)}</span>
             <span className="w-20 text-right font-mono">{mxn(cmp.totals.real)}</span>
+          </div>
           </div>
         </div>
       )}

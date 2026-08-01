@@ -8,6 +8,7 @@ import TareaForm from "@/components/pendientes/tarea-form";
 import TareasKanban from "@/components/pendientes/tareas-kanban";
 import BotonModal from "@/components/ui/boton-modal";
 import { EstadoVacio } from "@/components/ui/paneles";
+import PageHead from "@/components/ui/page-head";
 
 export const dynamic = "force-dynamic";
 
@@ -58,15 +59,11 @@ export default async function PendientesPage({
 
   return (
     <div className="w-full">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <ListTodo size={24} className="text-accent" /> Pendientes
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {abiertas.length === 0 ? "Sin pendientes abiertos." : `${abiertas.length} por hacer.`}
-          </p>
-        </div>
+      <PageHead
+        icon={ListTodo}
+        title="Pendientes"
+        sub={abiertas.length === 0 ? "Sin pendientes abiertos." : `${abiertas.length} por hacer.`}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-app bg-surface-2 p-1">
             <Link
@@ -95,7 +92,7 @@ export default async function PendientesPage({
             />
           </BotonModal>
         </div>
-      </header>
+      </PageHead>
 
       {/* Filtro por proyecto */}
       <div className="mb-5 flex flex-wrap items-center gap-2">

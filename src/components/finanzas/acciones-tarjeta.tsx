@@ -47,7 +47,7 @@ export default function AccionesTarjeta({
 
   return (
     <div
-      className={`pointer-events-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${
+      className={`pointer-events-auto flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${
         pending ? "opacity-50" : ""
       }`}
     >
