@@ -48,10 +48,10 @@ export function Kpi({
 /** Un bloque con su pregunta arriba: "Este mes", "Balance". */
 export function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-panel border border-line bg-surface p-4">
+    <Tarjeta>
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{titulo}</h2>
       {children}
-    </div>
+    </Tarjeta>
   );
 }
 

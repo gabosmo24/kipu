@@ -17,7 +17,7 @@ import { mxn } from "@/lib/finanzas/dominio";
 import { estiloChip } from "@/lib/agenda-ui";
 import AgendarForm from "@/components/agenda/agendar-form";
 import Modal from "@/components/ui/modal";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
@@ -232,7 +232,7 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
   const dia = DIAS[d.getUTCDay()];
   const titulo = `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()].toLowerCase()}`;
   return (
-    <div className="rounded-panel border border-line bg-surface p-4">
+    <Tarjeta>
       <h3 className="mb-2 text-sm font-semibold">
         {fecha === hoy ? "Hoy · " : ""}
         {titulo}
@@ -270,7 +270,7 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
           ))}
         </ul>
       )}
-    </div>
+    </Tarjeta>
   );
 }
 
@@ -460,7 +460,7 @@ function VistaAnio({
         const dias = new Date(Date.UTC(anio, mi + 1, 0)).getUTCDate();
         const celdas = Math.ceil((firstWeekday + dias) / 7) * 7;
         return (
-          <div key={mi} className="rounded-panel border border-line bg-surface p-3">
+          <Tarjeta key={mi} padding="sm">
             <button type="button" onClick={() => onPickMonth(mi)} className="mb-2 text-sm font-semibold capitalize hover:text-accent">
               {MESES[mi]}
             </button>
@@ -486,7 +486,7 @@ function VistaAnio({
                 );
               })}
             </div>
-          </div>
+          </Tarjeta>
         );
       })}
     </div>

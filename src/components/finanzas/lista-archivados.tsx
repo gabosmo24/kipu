@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Archive, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm";
+import { Tarjeta } from "@/components/ui/paneles";
 
 export type ItemArchivado = {
   id: string;
@@ -45,7 +46,7 @@ export default function ListaArchivados({
   if (items.length === 0) return null;
 
   return (
-    <div className="rounded-panel border border-line bg-surface">
+    <Tarjeta padding="none">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
@@ -102,6 +103,6 @@ export default function ListaArchivados({
           ))}
         </ul>
       )}
-    </div>
+    </Tarjeta>
   );
 }

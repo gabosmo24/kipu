@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
 import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
+import { Tarjeta } from "@/components/ui/paneles";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -63,7 +64,7 @@ export default function TareasKanban({
           const items = porColumna.get(col.id)!;
           const Icon = col.icon;
           return (
-            <section key={col.id} className="rounded-panel border border-line bg-surface-2/40 p-3">
+            <Tarjeta as="section" key={col.id} padding="sm" hundida>
               <header className="mb-2 flex items-center gap-2 px-1">
                 <Icon size={14} className={col.tono} />
                 <h2 className="text-sm font-semibold">{col.label}</h2>
@@ -182,7 +183,7 @@ export default function TareasKanban({
                   })}
                 </ul>
               )}
-            </section>
+            </Tarjeta>
           );
         })}
       </div>

@@ -10,7 +10,7 @@ import {
 import { useCategorias, useCategoriaMap } from "./categorias-context";
 import type { Subcategory } from "@/lib/finanzas/types";
 import { campoCls } from "@/components/ui/campo";
-import { MensajeError } from "@/components/ui/paneles";
+import { MensajeError, Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 
 const initial: SubcatState = { ok: false, errors: [] };
@@ -26,7 +26,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
   const outCats = useCategorias().filter((c) => c.tone === "out" && c.key !== "traspaso");
 
   return (
-    <div className="mt-8 rounded-panel border border-line bg-surface p-4">
+    <Tarjeta className="mt-8">
       <h2 className="mb-1 text-sm font-semibold">Subcategorías</h2>
       <p className="mb-3 text-xs text-muted">
         Desglosa una categoría (ej. Comida → Súper, Restaurantes) para etiquetar y presupuestar más fino.
@@ -69,6 +69,6 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
           ))}
         </div>
       )}
-    </div>
+    </Tarjeta>
   );
 }

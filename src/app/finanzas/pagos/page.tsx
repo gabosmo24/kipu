@@ -117,12 +117,12 @@ export default async function PagosPage() {
         <Kpi label="Por pagar (30 días)" value={money(total, base)} tone="danger" />
         <Kpi label="Disponible en débito" value={money(agenda.saldo_hoy, base)} tone="success" />
         {vencidos.length > 0 && (
-          <div className="rounded-panel border border-danger bg-danger/5 p-4">
+          <Tarjeta tono="peligro">
             <div className="text-xs text-danger">Vencidos</div>
             <div className="mt-1 font-mono text-lg font-semibold text-danger">
               {vencidos.length} · {money(vencidos.reduce((s, i) => s + i.amount, 0), base)}
             </div>
-          </div>
+          </Tarjeta>
         )}
       </div>
 

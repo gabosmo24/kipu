@@ -8,6 +8,7 @@ import { deleteGoalAction } from "@/app/finanzas/presupuesto/actions";
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import ObjetivoForm from "./objetivo-form";
+import { Tarjeta } from "@/components/ui/paneles";
 
 export default function ObjetivoItem({
   goal,
@@ -22,11 +23,7 @@ export default function ObjetivoItem({
   const pct = Math.round(goal.pct * 100);
 
   return (
-    <div
-      className={`rounded-panel border border-line bg-surface p-4 transition-opacity ${
-        pending ? "opacity-50" : ""
-      }`}
-    >
+    <Tarjeta className={`transition-opacity ${pending ? "opacity-50" : ""}`}>
       <div className="flex items-start gap-3">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
           <Target size={16} />
@@ -100,6 +97,6 @@ export default function ObjetivoItem({
       >
         <ObjetivoForm accounts={accounts} goal={goal} onDone={() => setEditar(false)} />
       </Modal>
-    </div>
+    </Tarjeta>
   );
 }

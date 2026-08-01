@@ -20,6 +20,14 @@ export type TarjetaOpts = {
   hover?: boolean;
   /** Entrada suave. Se usa en las tarjetas que ya están al cargar la pantalla. */
   anim?: boolean;
+  /**
+   * Fondo hundido, un escalón por detrás de la superficie. Es para lo que
+   * *contiene* tarjetas —una columna del kanban, el apartado de divisas— y no
+   * debe competir con ellas.
+   */
+  hundida?: boolean;
+  /** En rojo: el panel *es* la advertencia, no solo la contiene. */
+  tono?: "linea" | "peligro";
 };
 
 /**
@@ -27,9 +35,18 @@ export type TarjetaOpts = {
  * envuelve toda la ficha o un `form`. Así esos casos no vuelven a escribir el
  * borde y el radio a mano, que es justo como se desperdigaron las 13 variantes.
  */
-export function clasesTarjeta({ padding = "md", hover = false, anim = false }: TarjetaOpts = {}): string {
+export function clasesTarjeta({
+  padding = "md",
+  hover = false,
+  anim = false,
+  hundida = false,
+  tono = "linea",
+}: TarjetaOpts = {}): string {
   return [
-    "rounded-panel border border-line bg-surface",
+    "rounded-panel border",
+    tono === "peligro"
+      ? "border-danger bg-danger/5"
+      : `border-line ${hundida ? "bg-surface-2/40" : "bg-surface"}`,
     PADDING[padding],
     hover ? "transition-colors hover:border-accent" : "",
     anim ? "anim-in" : "",
@@ -43,6 +60,8 @@ export function Tarjeta({
   padding,
   hover,
   anim,
+  hundida,
+  tono,
   className = "",
   children,
   ...resto
@@ -53,7 +72,7 @@ export function Tarjeta({
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <Tag className={`${clasesTarjeta({ padding, hover, anim })} ${className}`.trim()} {...resto}>
+    <Tag className={`${clasesTarjeta({ padding, hover, anim, hundida, tono })} ${className}`.trim()} {...resto}>
       {children}
     </Tag>
   );

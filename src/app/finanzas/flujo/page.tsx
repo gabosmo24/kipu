@@ -31,14 +31,14 @@ export default async function FlujoPage() {
       </div>
 
       {runwayWeek ? (
-        <div className="mb-4 flex items-start gap-2 rounded-panel border border-danger bg-danger/5 p-3 text-sm">
+        <Tarjeta tono="peligro" padding="sm" className="mb-4 flex items-start gap-2 text-sm">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-danger" />
           <span>
             El saldo se vuelve <strong>negativo</strong> en la semana del{" "}
             <strong>{runwayWeek.label}</strong> ({mxn(runwayWeek.saldo_final)}). Ajusta gastos o
             adelanta ingresos antes de esa fecha.
           </span>
-        </div>
+        </Tarjeta>
       ) : (
         <Tarjeta padding="sm" className="mb-4 text-sm text-muted">
           El saldo se mantiene positivo en todo el horizonte proyectado. 👍

@@ -6,7 +6,7 @@ import { todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
-import { MensajeError } from "@/components/ui/paneles";
+import { MensajeError, clasesTarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 
 const initial: CardTxnState = { ok: false, errors: [] };
@@ -20,7 +20,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="rounded-panel border border-line bg-surface p-4">
+    <form ref={formRef} action={formAction} className={clasesTarjeta()}>
       <input type="hidden" name="account_id" value={accountId} />
       <input type="hidden" name="kind" value={kind} />
       <div className="mb-3 flex gap-1 rounded-app bg-surface-2 p-1">

@@ -27,6 +27,7 @@ import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
 import AgregarPendienteBoton from "@/components/pendientes/agregar-pendiente-boton";
 import AgendarBoton from "@/components/agenda/agendar-boton";
 import { getCurrentUser } from "@/lib/auth";
+import { Tarjeta, clasesTarjeta } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
 
@@ -152,7 +153,7 @@ export default async function Home() {
       {/* Hoy: agenda de hoy, lo que sigue y pendientes */}
       <section className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Agenda de hoy */}
-        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
+        <Tarjeta padding="lg" anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Sun size={16} className="text-accent" /> Hoy en tu agenda
@@ -177,10 +178,10 @@ export default async function Home() {
               ))}
             </ul>
           )}
-        </div>
+        </Tarjeta>
 
         {/* Lo que viene después de hoy */}
-        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
+        <Tarjeta padding="lg" anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximo en tu agenda
@@ -207,10 +208,10 @@ export default async function Home() {
               ))}
             </ul>
           )}
-        </div>
+        </Tarjeta>
 
         {/* Pendientes abiertos */}
-        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
+        <Tarjeta padding="lg" anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ListTodo size={16} className="text-accent" /> Pendientes abiertos
@@ -234,7 +235,7 @@ export default async function Home() {
               ))}
             </ul>
           )}
-        </div>
+        </Tarjeta>
       </section>
 
       {/* La franja que hace que la pantalla no sea la misma todos los días:
@@ -262,7 +263,7 @@ export default async function Home() {
           separados —una tarjeta de KPI con el disponible y, cuatro secciones
           más abajo, la proyección—, así que el dato y su tendencia no se leían
           juntos. Es el único momento grande de la pantalla. */}
-      <section className="mb-4 overflow-hidden rounded-panel border border-line bg-surface anim-in">
+      <Tarjeta as="section" padding="none" anim className="mb-4 overflow-hidden">
         <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
           <div>
             <div className="text-xs text-muted">Disponible hoy</div>
@@ -327,12 +328,12 @@ export default async function Home() {
             )}
           </div>
         </div>
-      </section>
+      </Tarjeta>
 
       {/* Dos columnas */}
       <section className="mb-6 grid gap-4 md:grid-cols-2">
         {/* Próximos pagos */}
-        <div className="min-w-0 rounded-panel border border-line bg-surface p-4 anim-in">
+        <Tarjeta anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximos pagos
@@ -354,10 +355,10 @@ export default async function Home() {
               ))}
             </ul>
           )}
-        </div>
+        </Tarjeta>
 
         {/* Movimientos recientes */}
-        <div className="min-w-0 rounded-panel border border-line bg-surface p-4 anim-in">
+        <Tarjeta anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Movimientos recientes</h2>
             <Link href="/finanzas/movimientos" className="text-xs text-accent">
@@ -389,7 +390,7 @@ export default async function Home() {
               })}
             </ul>
           )}
-        </div>
+        </Tarjeta>
       </section>
 
       {/* Shortcuts */}
@@ -403,7 +404,7 @@ export default async function Home() {
             <Link
               key={href}
               href={href}
-              className="group flex items-center gap-2.5 rounded-panel border border-line bg-surface p-3 transition-colors hover:border-accent"
+              className={`group flex items-center gap-2.5 ${clasesTarjeta({ padding: "sm", hover: true })}`}
             >
               <Icon size={18} className="shrink-0 text-accent" />
               <span className="min-w-0 truncate text-sm font-medium">{label}</span>

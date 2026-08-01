@@ -29,7 +29,7 @@ import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
@@ -210,7 +210,7 @@ export default async function FinanzasPage() {
           <h2 className="mb-2 text-sm font-semibold text-muted">Flujo por divisa</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {divisas.map(([cur, v]) => (
-              <div key={cur} className="rounded-panel border border-line bg-surface p-4">
+              <Tarjeta key={cur}>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted">{cur}</span>
                   {cur !== base && (
@@ -222,14 +222,14 @@ export default async function FinanzasPage() {
                 <div className={`mt-1 font-mono text-lg font-semibold ${v.nativo >= 0 ? "text-text" : "text-danger"}`}>
                   {money(v.nativo, cur)}
                 </div>
-              </div>
+              </Tarjeta>
             ))}
           </div>
         </section>
       )}
 
       {proximos.length > 0 && (
-        <section className="mb-8 rounded-panel border border-line bg-surface p-4">
+        <Tarjeta as="section" className="mb-8">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximos pagos (30 días)
@@ -252,7 +252,7 @@ export default async function FinanzasPage() {
               );
             })}
           </ul>
-        </section>
+        </Tarjeta>
       )}
 
       {accounts.length === 0 ? (
@@ -286,7 +286,7 @@ export default async function FinanzasPage() {
 
           {/* Cuentas en otra divisa, aparte para no mezclarlas con las de {base} */}
           {groupedFx.length > 0 && (
-            <div className="space-y-4 rounded-panel border border-line bg-surface-2/40 p-4">
+            <Tarjeta hundida className="space-y-4">
               <div className="flex items-center gap-2">
                 <Globe size={16} className="text-accent" />
                 <h2 className="text-sm font-semibold">Divisas extranjeras</h2>
@@ -317,7 +317,7 @@ export default async function FinanzasPage() {
                   </div>
                 </GrupoColapsable>
               ))}
-            </div>
+            </Tarjeta>
           )}
         </div>
       )}
