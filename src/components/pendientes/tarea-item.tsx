@@ -25,6 +25,7 @@ import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
 import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { money } from "@/lib/finanzas/dominio";
+import { fechaMxCorta } from "@/lib/fechas";
 
 const PRIO: Record<string, { label: string; cls: string }> = {
   alta: { label: "Alta", cls: "text-danger" },
@@ -161,13 +162,13 @@ export default function TareaItem({
             {tarea.prioridad !== "media" && <span className={prio.cls}>{prio.label}</span>}
             {tarea.fecha_limite && (
               <span className={`inline-flex items-center gap-0.5 ${vencida ? "text-danger" : "text-muted"}`}>
-                <CalendarClock size={11} /> {tarea.fecha_limite === hoy ? "Hoy" : tarea.fecha_limite.slice(5)}
+                <CalendarClock size={11} /> {tarea.fecha_limite === hoy ? "Hoy" : fechaMxCorta(tarea.fecha_limite)}
               </span>
             )}
             {proximoBloque && (
               <span className="inline-flex items-center gap-0.5 text-accent">
                 <CalendarClock size={11} />
-                {proximoBloque.fecha === hoy ? "Hoy" : proximoBloque.fecha.slice(5)}{" "}
+                {proximoBloque.fecha === hoy ? "Hoy" : fechaMxCorta(proximoBloque.fecha)}{" "}
                 {proximoBloque.hora_inicio}
                 {tarea.bloques.length > 1 && ` +${tarea.bloques.length - 1}`}
               </span>

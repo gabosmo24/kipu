@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Bell, BellOff, BellRing, Loader2 } from "lucide-react";
+import { clasesBoton } from "@/components/ui/boton";
 import {
   guardarSuscripcionPushAction,
   apagarPushAction,
@@ -154,7 +155,7 @@ export default function SuscripcionPush({
             type="button"
             onClick={apagar}
             disabled={trabajando}
-            className="rounded-app border border-line px-3 py-1.5 text-xs text-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-50"
+            className={clasesBoton("contorno", "danger", "sm")}
           >
             Desactivar aquí
           </button>
@@ -165,7 +166,7 @@ export default function SuscripcionPush({
             type="button"
             onClick={prender}
             disabled={trabajando}
-            className="flex items-center gap-1.5 rounded-app border border-line px-3 py-2 text-sm font-medium transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+            className={clasesBoton("contorno")}
           >
             {trabajando ? <Loader2 size={14} className="animate-spin" /> : <Bell size={14} />}
             {trabajando ? "Activando…" : "Activar en este dispositivo"}

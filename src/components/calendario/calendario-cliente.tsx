@@ -121,6 +121,9 @@ export default function CalendarioCliente({
           ))}
         </div>
 
+        {/* A mano y no con `clasesBoton`: su alto está atado al grupo de
+            pestañas de al lado (px-3 py-1 dentro de un p-1), y el tamaño `md`
+            del sistema lo dejaría más alto que sus vecinos. */}
         <button
           type="button"
           onClick={irHoy}

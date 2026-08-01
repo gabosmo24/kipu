@@ -94,7 +94,7 @@ export default function CobrarItem({
             <button
               type="button"
               onClick={() => startTransition(() => archiveReceivableAction(receivable.id))}
-              className="shrink-0 rounded-app border border-line px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-accent"
+              className={`shrink-0 ${clasesBoton("contorno", "accent", "sm")}`}
             >
               <Archive size={12} className="mr-1 inline" /> Archivar
             </button>

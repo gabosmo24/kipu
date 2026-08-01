@@ -116,7 +116,7 @@ export default function PronosticoItem({
               <button
                 type="button"
                 onClick={() => setMode((m) => (m === "link" ? "none" : "link"))}
-                className="rounded-app border border-line px-2.5 py-1 text-xs font-medium text-muted hover:text-text"
+                className={clasesBoton("contorno", "accent", "sm")}
               >
                 Enlazar
               </button>
@@ -189,6 +189,9 @@ export default function PronosticoItem({
                 setDesvincular(false);
               })
             }
+            // A mano y no con `clasesBoton`: esto no es un botón de una línea
+            // sino una opción con su explicación debajo, y el `items-center` del
+            // sistema centraría el título contra el párrafo.
             className="rounded-app border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-accent"
           >
             Solo desvincular

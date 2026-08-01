@@ -25,7 +25,11 @@ const PRIMARIO: Record<BotonTono, string> = {
 const CONTORNO: Record<BotonTono, string> = {
   accent: "border border-line text-muted hover:border-accent hover:text-text",
   success: "border border-success/40 text-success hover:bg-success/10",
-  danger: "border border-danger/40 text-danger hover:bg-danger/10",
+  // Neutro en reposo y rojo al tocarlo, no rojo desde el principio: cerrar
+  // sesión, desactivar avisos y borrar un proyecto son acciones secundarias que
+  // no deben gritar desde que entras a la pantalla. Es el mismo criterio que ya
+  // seguía `TEXTO.danger`. (La versión roja en reposo no la usaba nadie.)
+  danger: "border border-line text-muted hover:border-danger hover:text-danger",
 };
 
 const TEXTO: Record<BotonTono, string> = {

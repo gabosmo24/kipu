@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { TriangleAlert } from "lucide-react";
+import { clasesBoton } from "./boton";
 
 type Opts = {
   mensaje: string;
@@ -97,7 +98,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={cerrar}
-                className="rounded-app px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2"
+                className={clasesBoton("texto")}
               >
                 Cancelar
               </button>
@@ -108,7 +109,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     opts.alterno?.onClick();
                     cerrar();
                   }}
-                  className="rounded-app border border-line px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-2"
+                  className={clasesBoton("contorno")}
                 >
                   {opts.alterno.label}
                 </button>
@@ -119,9 +120,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                   opts.onConfirm();
                   cerrar();
                 }}
-                className={`rounded-app px-4 py-2 text-sm font-medium text-white transition-colors ${
-                  opts.peligro ? "bg-danger hover:opacity-90" : "bg-accent text-accent-fg hover:bg-accent-hover"
-                }`}
+                className={clasesBoton("primario", opts.peligro ? "danger" : "accent")}
               >
                 {opts.confirmLabel ?? "Confirmar"}
               </button>

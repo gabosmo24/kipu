@@ -275,6 +275,8 @@ export default function TareaForm({
                 placeholder="Agregar subtarea y Enter"
                 className={campoCls}
               />
+              {/* Sin `py`: se estira al alto del campo de al lado, que es de
+                  lo que depende. Con el padding del sistema dejaría de calzar. */}
               <button type="button" onClick={addSub} className="rounded-app border border-line px-3 text-sm text-muted hover:text-text">
                 +
               </button>

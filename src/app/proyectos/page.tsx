@@ -9,7 +9,7 @@ import BorrarProyectoBoton from "@/components/pendientes/borrar-proyecto-boton";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
-import { fechaMx } from "@/lib/fechas";
+import { fechaMx, fechaMxCorta } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +74,7 @@ export default async function ProyectosPage() {
                       </div>
                     </div>
                   </div>
-                  <BorrarProyectoBoton id={p.id} nombre={p.nombre} compacto />
+                  <BorrarProyectoBoton id={p.id} nombre={p.nombre} />
                 </div>
 
                 {s.total > 0 && (
@@ -143,7 +143,7 @@ export default async function ProyectosPage() {
                             style={{ background: e.color.startsWith("#") ? e.color : undefined }}
                           />
                           <span className="w-14 shrink-0 text-micro text-muted">
-                            {e.fecha === hoy ? "Hoy" : e.fecha.slice(5)}
+                            {e.fecha === hoy ? "Hoy" : fechaMxCorta(e.fecha)}
                           </span>
                           <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
                           {!e.todo_el_dia && e.hora && (

@@ -31,6 +31,7 @@ import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
+import { fechaMxCorta } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -244,7 +245,7 @@ export default async function FinanzasPage() {
               return (
                 <li key={it.id} className="flex items-center gap-2 text-sm">
                   <span className={`w-16 shrink-0 text-xs ${vencido ? "text-danger" : "text-muted"}`}>
-                    {it.date === agenda.today ? "Hoy" : it.date.slice(5)}
+                    {it.date === agenda.today ? "Hoy" : fechaMxCorta(it.date)}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{it.name}</span>
                   <span className="shrink-0 font-mono text-xs font-medium">{money(it.amount, base)}</span>

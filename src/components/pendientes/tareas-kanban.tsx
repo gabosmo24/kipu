@@ -12,6 +12,7 @@ import Modal from "@/components/ui/modal";
 import TareaForm from "./tarea-form";
 import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { Tarjeta } from "@/components/ui/paneles";
+import { fechaMxCorta } from "@/lib/fechas";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -169,7 +170,7 @@ export default function TareasKanban({
                               }`}
                             >
                               <CalendarClock size={10} />
-                              {t.fecha_limite === hoy ? "Hoy" : t.fecha_limite.slice(5)}
+                              {t.fecha_limite === hoy ? "Hoy" : fechaMxCorta(t.fecha_limite)}
                             </span>
                           )}
                           {t.subtareas.length > 0 && (

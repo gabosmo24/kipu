@@ -10,6 +10,7 @@ import SuscripcionPush from "@/components/alertas/suscripcion-push";
 import { query } from "@/lib/db";
 import PageHead from "@/components/ui/page-head";
 import { Tarjeta } from "@/components/ui/paneles";
+import { clasesBoton } from "@/components/ui/boton";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export default async function PerfilPage() {
         <form action={logoutAction} className="ml-auto">
           <button
             type="submit"
-            className="flex items-center gap-2 rounded-app border border-line px-3 py-2 text-sm text-muted transition-colors hover:border-danger hover:text-danger"
+            className={clasesBoton("contorno", "danger")}
           >
             <LogOut size={15} /> Cerrar sesión
           </button>
