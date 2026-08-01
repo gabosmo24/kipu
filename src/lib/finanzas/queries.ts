@@ -1358,8 +1358,15 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
   const comprometido = rows
     .filter((r) => r.spend_class === "fijo" || r.spend_class === "deuda")
     .reduce((s, r) => s + r.pronostico, 0);
+  // Para la capacidad de ahorro no cuentan ni el ahorro (no es un gasto) ni el
+  // gasto ESPEJO: ese lo pagas tú pero lo debe otra persona, y ya está contado
+  // como "por cobrar". Restarlo aquí lo cobraba dos veces —hundía la capacidad
+  // de ahorro por un gasto que no es tuyo— y además contradecía al resto de la
+  // app, que sí lo excluye: la tarjeta de Pasivos dice "sin contar lo que paga
+  // alguien más". Se filtra por grupo y no por la clave suelta, para que
+  // cualquier categoría espejo que se agregue después quede cubierta.
   const pronNoAhorro = rows
-    .filter((r) => r.spend_class !== "ahorro")
+    .filter((r) => r.spend_class !== "ahorro" && catMap.get(r.category)?.grupo !== "espejo")
     .reduce((s, r) => s + r.pronostico, 0);
 
   const clases: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
