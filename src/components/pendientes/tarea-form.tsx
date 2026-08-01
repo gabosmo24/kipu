@@ -15,6 +15,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { Chip } from "@/components/ui/chip";
 
 const initial: TareaState = { ok: false, errors: [] };
 export default function TareaForm({
@@ -152,10 +153,7 @@ export default function TareaForm({
           {etiquetas.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {etiquetas.map((e) => (
-                <span
-                  key={e}
-                  className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-xs text-accent"
-                >
+                <Chip key={e} tono="accent" tamano="md">
                   <input type="hidden" name="etiqueta" value={e} />
                   {e}
                   <button
@@ -166,7 +164,7 @@ export default function TareaForm({
                   >
                     <X size={12} />
                   </button>
-                </span>
+                </Chip>
               ))}
             </div>
           )}
@@ -195,10 +193,7 @@ export default function TareaForm({
             {depende.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {depende.map((id) => (
-                  <span
-                    key={id}
-                    className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs"
-                  >
+                  <Chip key={id} tamano="md">
                     <input type="hidden" name="depende_de" value={id} />
                     {tituloDe(id)}
                     <button
@@ -209,7 +204,7 @@ export default function TareaForm({
                     >
                       <X size={12} />
                     </button>
-                  </span>
+                  </Chip>
                 ))}
               </div>
             )}
@@ -284,13 +279,13 @@ export default function TareaForm({
             {subtareas.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {subtareas.map((s, i) => (
-                  <span key={i} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs">
+                  <Chip key={i} tamano="md">
                     <input type="hidden" name="subtarea" value={s} />
                     {s}
                     <button type="button" onClick={() => setSubtareas((arr) => arr.filter((_, j) => j !== i))} className="area-toque text-muted hover:text-danger">
                       <X size={12} />
                     </button>
-                  </span>
+                  </Chip>
                 ))}
               </div>
             )}

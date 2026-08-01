@@ -9,6 +9,8 @@ import TareasKanban from "@/components/pendientes/tareas-kanban";
 import BotonModal from "@/components/ui/boton-modal";
 import { EstadoVacio } from "@/components/ui/paneles";
 import PageHead from "@/components/ui/page-head";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { clasesChipFiltro, estiloChipColor } from "@/components/ui/chip";
 
 export const dynamic = "force-dynamic";
 
@@ -65,24 +67,20 @@ export default async function PendientesPage({
         sub={abiertas.length === 0 ? "Sin pendientes abiertos." : `${abiertas.length} por hacer.`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+          <Segmentado>
             <Link
               href={hrefVista("lista")}
-              className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-sm font-medium transition-colors ${
-                !kanban ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(!kanban)}
             >
               <List size={14} /> Lista
             </Link>
             <Link
               href={hrefVista("kanban")}
-              className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-sm font-medium transition-colors ${
-                kanban ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(kanban)}
             >
               <LayoutGrid size={14} /> Tablero
             </Link>
-          </div>
+          </Segmentado>
           <BotonModal label="Nuevo pendiente" title="Nuevo pendiente" wide>
             <TareaForm
               proyectos={proyectos}
@@ -98,9 +96,7 @@ export default async function PendientesPage({
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
           href={hrefProyecto()}
-          className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-            !proyectoSel ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
-          }`}
+          className={clasesChipFiltro(!proyectoSel)}
         >
           Todos
         </Link>
@@ -108,9 +104,7 @@ export default async function PendientesPage({
           <Link
             key={p.id}
             href={hrefProyecto(p.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
-              proyectoSel === p.id ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
-            }`}
+            className={clasesChipFiltro(proyectoSel === p.id)}
           >
             <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
             {p.nombre}
@@ -129,13 +123,8 @@ export default async function PendientesPage({
               <Link
                 key={e.id}
                 href={href({ etiqueta: activa ? undefined : e.id })}
-                className="rounded-full px-2 py-0.5 text-xs font-medium transition-opacity hover:opacity-100"
-                style={{
-                  backgroundColor: `${e.color}${activa ? "33" : "14"}`,
-                  color: e.color,
-                  opacity: activa ? 1 : 0.75,
-                  outline: activa ? `1px solid ${e.color}` : undefined,
-                }}
+                className={clasesChipFiltro(activa, { color: e.color })}
+                style={estiloChipColor(e.color, activa)}
               >
                 {e.nombre}
                 {e.abiertas > 0 && <span className="ml-1 opacity-70">{e.abiertas}</span>}

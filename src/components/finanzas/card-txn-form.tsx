@@ -8,6 +8,7 @@ import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError, clasesTarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 const initial: CardTxnState = { ok: false, errors: [] };
 export default function CardTxnForm({ accountId }: { accountId: string }) {
@@ -23,20 +24,18 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
     <form ref={formRef} action={formAction} className={clasesTarjeta()}>
       <input type="hidden" name="account_id" value={accountId} />
       <input type="hidden" name="kind" value={kind} />
-      <div className="mb-3 flex gap-1 rounded-app bg-surface-2 p-1">
+      <Segmentado className="mb-3">
         {(["charge", "payment"] as const).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setKind(k)}
-            className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
-              kind === k ? "bg-surface text-text shadow-reposo" : "text-muted"
-            }`}
+            className={clasesSegmento(kind === k, { tamano: "sm", lleno: true })}
           >
             {k === "charge" ? "Cargo" : "Pago"}
           </button>
         ))}
-      </div>
+      </Segmentado>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className={etiquetaCls}>Comercio / concepto</label>

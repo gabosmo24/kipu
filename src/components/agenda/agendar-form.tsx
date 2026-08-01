@@ -21,6 +21,8 @@ import { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { clasesChipFiltro } from "@/components/ui/chip";
 
 const initial: EventoState = { ok: false, errors: [] };
 // Alertas fijas + "Personalizada"; el valor viaja en minutos.
@@ -133,7 +135,7 @@ export default function AgendarForm({
       <input type="hidden" name="alerta_minutos" value={alertaMinutos} />
 
       {/* Doble opción, como en el calendario del teléfono */}
-      <div className="mb-4 flex gap-1 rounded-app bg-surface-2 p-1">
+      <Segmentado className="mb-4">
         {(
           [
             ["evento", "Evento", CalendarDays],
@@ -144,14 +146,12 @@ export default function AgendarForm({
             key={k}
             type="button"
             onClick={() => setTipo(k)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-chip px-3 py-1.5 text-sm font-medium transition-colors ${
-              tipo === k ? "bg-surface text-text shadow-reposo" : "text-muted hover:text-text"
-            }`}
+            className={clasesSegmento(tipo === k, { lleno: true })}
           >
             <Icon size={14} /> {label}
           </button>
         ))}
-      </div>
+      </Segmentado>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
@@ -366,11 +366,7 @@ export default function AgendarForm({
               {DIAS_SEMANA.map((d, i) => (
                 <label
                   key={i}
-                  className={`grid h-8 w-8 cursor-pointer place-items-center rounded-full border text-xs font-medium transition-colors ${
-                    dias.includes(d.n)
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line text-muted hover:text-text"
-                  }`}
+                  className={`${clasesChipFiltro(dias.includes(d.n), { circulo: true })} cursor-pointer`}
                 >
                   <input
                     type="checkbox"

@@ -17,6 +17,8 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { Chip } from "@/components/ui/chip";
 
 export default function MovimientoItem({
   mov,
@@ -147,20 +149,18 @@ export default function MovimientoItem({
         <form ref={formRef} onSubmit={guardar}>
           <input type="hidden" name="id" value={mov.id} />
           <input type="hidden" name="event_type" value={tipo} />
-          <div className="mb-2 flex gap-1 rounded-app bg-surface-2 p-1">
+          <Segmentado className="mb-2">
             {(["outflow", "inflow"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTipo(t)}
-                className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium ${
-                  tipo === t ? "bg-surface text-text shadow-reposo" : "text-muted"
-                }`}
+                className={clasesSegmento(tipo === t, { tamano: "sm", lleno: true })}
               >
                 {t === "outflow" ? "Egreso" : "Ingreso"}
               </button>
             ))}
-          </div>
+          </Segmentado>
           <div className="grid grid-cols-2 gap-2">
             <input name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
             <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={campoClsSm} />
@@ -233,9 +233,9 @@ export default function MovimientoItem({
         <div className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{mov.name}</span>
           {mov.proyecto_nombre && (
-            <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-micro font-medium text-accent">
+            <Chip tono="accent" className="shrink-0">
               {mov.proyecto_nombre}
-            </span>
+            </Chip>
           )}
         </div>
         <div className="truncate text-xs text-muted">

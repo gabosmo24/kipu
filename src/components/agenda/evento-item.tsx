@@ -14,6 +14,7 @@ import {
 import { useConfirm } from "@/components/ui/confirm";
 import Modal from "@/components/ui/modal";
 import AgendarForm from "./agendar-form";
+import { Chip } from "@/components/ui/chip";
 
 export default function EventoItem({ evento }: { evento: AgendaEvento }) {
   const [pending, startTransition] = useTransition();
@@ -71,9 +72,9 @@ export default function EventoItem({ evento }: { evento: AgendaEvento }) {
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">{evento.titulo}</span>
           {esRecordatorio && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-micro font-medium text-muted">
+            <Chip className="shrink-0">
               <Bell size={10} /> Recordatorio
-            </span>
+            </Chip>
           )}
         </div>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">

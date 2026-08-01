@@ -3,6 +3,7 @@ import { Check, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { cambiarPlanAction } from "./actions";
 import PageHead from "@/components/ui/page-head";
+import { Chip } from "@/components/ui/chip";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +74,9 @@ export default async function PlanesPage() {
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold">{p.nombre}</h2>
                 {p.destacado && (
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium text-accent">
+                  <Chip tono="accent">
                     Recomendado
-                  </span>
+                  </Chip>
                 )}
               </div>
               <div className="mt-2">

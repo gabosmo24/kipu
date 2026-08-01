@@ -14,6 +14,7 @@ import AlertaItem from "@/components/alertas/alerta-item";
 import MarcarTodas from "@/components/alertas/marcar-todas";
 import { EstadoVacio } from "@/components/ui/paneles";
 import PageHead from "@/components/ui/page-head";
+import { clasesChipFiltro } from "@/components/ui/chip";
 
 export const dynamic = "force-dynamic";
 
@@ -63,9 +64,7 @@ export default async function AlertasPage({
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <Link
           href={href()}
-          className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-            !tipo ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
-          }`}
+          className={clasesChipFiltro(!tipo)}
         >
           Todas {total > 0 && <span className="text-xs opacity-70">{total}</span>}
         </Link>
@@ -77,9 +76,7 @@ export default async function AlertasPage({
             <Link
               key={t.key}
               href={href(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
-                activo ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-text"
-              }`}
+              className={clasesChipFiltro(activo)}
             >
               {t.label}
               <span className="text-xs opacity-70">{c.total}</span>

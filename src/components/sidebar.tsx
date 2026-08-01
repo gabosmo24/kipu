@@ -8,6 +8,7 @@ import { NAV_LINKS, NAV_GROUPS, type NavLink } from "@/lib/nav";
 import { textoBadge } from "@/lib/alertas-ui";
 import { logoutAction } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
+import { Contador, Chip } from "@/components/ui/chip";
 
 type Badges = { pendientes: number; agendaHoy: number; alertas: number };
 
@@ -117,24 +118,14 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         <span className={`flex-1 truncate ${soloAnchaInline}`}>{label}</span>
         {badge !== null &&
           (abierta ? (
-            <span
-              className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-micro font-semibold ${
-                on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
-              }`}
-            >
-              {href === "/alertas" ? textoBadge(badge) : badge}
-            </span>
+            <Contador activo={on}>{href === "/alertas" ? textoBadge(badge) : badge}</Contador>
           ) : (
             <>
               {/* Colapsada no cabe el número: un punto avisa que hay algo. */}
               <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-accent lg:hidden" />
-              <span
-                className={`hidden lg:grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-micro font-semibold ${
-                  on ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted"
-                }`}
-              >
+              <Contador activo={on} className="hidden lg:grid">
                 {href === "/alertas" ? textoBadge(badge) : badge}
-              </span>
+              </Contador>
             </>
           ))}
       </Link>
@@ -278,11 +269,9 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             <span className="block truncate text-sm font-medium text-text">{user.nombre}</span>
             <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
-          <span
-            className={`rounded-full bg-accent-soft px-1.5 py-0.5 text-micro font-medium uppercase text-accent ${soloAncha}`}
-          >
+          <Chip tono="accent" className={`uppercase ${soloAncha}`}>
             {user.plan}
-          </span>
+          </Chip>
         </button>
         </div>
       </aside>

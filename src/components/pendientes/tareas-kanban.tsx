@@ -14,6 +14,7 @@ import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { Tarjeta } from "@/components/ui/paneles";
 import { fechaMxCorta } from "@/lib/fechas";
 import ChipSubtareas from "./chip-subtareas";
+import { Chip, Contador } from "@/components/ui/chip";
 
 type ColId = "organizar" | "hoy" | "proximas" | "hechas";
 
@@ -70,9 +71,9 @@ export default function TareasKanban({
               <header className="mb-2 flex items-center gap-2 px-1">
                 <Icon size={14} className={col.tono} />
                 <h2 className="text-sm font-semibold">{col.label}</h2>
-                <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface px-1 text-micro font-semibold text-muted">
+                <Contador className="bg-surface">
                   {items.length}
-                </span>
+                </Contador>
               </header>
 
               {items.length === 0 ? (
@@ -131,13 +132,9 @@ export default function TareasKanban({
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-6">
                           {t.etiquetas.map((e) => (
-                            <span
-                              key={e.id}
-                              className="rounded-full px-1.5 py-0.5 text-micro font-medium"
-                              style={{ backgroundColor: `${e.color}1f`, color: e.color }}
-                            >
+                            <Chip key={e.id} color={e.color}>
                               {e.nombre}
-                            </span>
+                            </Chip>
                           ))}
                           {t.bloques.length > 0 && (
                             <span className="inline-flex items-center gap-0.5 text-micro text-accent">
@@ -146,23 +143,23 @@ export default function TareasKanban({
                             </span>
                           )}
                           {t.proyecto_nombre && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-1.5 py-0.5 text-micro text-muted">
+                            <Chip>
                               <span
                                 className="h-1.5 w-1.5 rounded-full"
                                 style={{ background: t.proyecto_color ?? "var(--accent)" }}
                               />
                               {t.proyecto_nombre}
-                            </span>
+                            </Chip>
                           )}
                           {t.monto != null && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-micro text-accent">
+                            <Chip tono="accent" className="font-mono">
                               {money(t.monto)}
-                            </span>
+                            </Chip>
                           )}
                           {t.prioridad !== "media" && (
-                            <span className={`rounded-full px-1.5 py-0.5 text-micro font-medium ${PRIO[t.prioridad].cls}`}>
+                            <Chip className={PRIO[t.prioridad].cls}>
                               {PRIO[t.prioridad].label}
-                            </span>
+                            </Chip>
                           )}
                           {t.fecha_limite && (
                             <span

@@ -30,6 +30,7 @@ import TareaForm from "./tarea-form";
 import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { money } from "@/lib/finanzas/dominio";
 import { fechaMxCorta } from "@/lib/fechas";
+import { Chip } from "@/components/ui/chip";
 
 const PRIO: Record<string, { label: string; cls: string }> = {
   alta: { label: "Alta", cls: "text-danger" },
@@ -208,13 +209,9 @@ export default function TareaItem({
           {(tarea.etiquetas.length > 0 || bloqueada) && (
             <div className="mt-1 flex flex-wrap items-center gap-1">
               {tarea.etiquetas.map((e) => (
-                <span
-                  key={e.id}
-                  className="rounded-full px-1.5 py-0.5 text-micro font-medium"
-                  style={{ backgroundColor: `${e.color}1f`, color: e.color }}
-                >
+                <Chip key={e.id} color={e.color}>
                   {e.nombre}
-                </span>
+                </Chip>
               ))}
               {bloqueada && (
                 <span className="text-micro text-warning">

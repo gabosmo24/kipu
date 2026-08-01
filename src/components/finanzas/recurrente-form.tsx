@@ -13,6 +13,7 @@ import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 const initial: RecurringState = { ok: false, errors: [] };
 export default function RecurrenteForm({
@@ -56,35 +57,31 @@ export default function RecurrenteForm({
 
       <div className={`mb-3 grid gap-2 ${flowFijo ? "grid-cols-1" : "grid-cols-2"}`}>
         {!flowFijo && (
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {(["outflow", "inflow"] as const).map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFlow(f)}
-              className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
-                flow === f ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(flow === f, { tamano: "sm", lleno: true })}
             >
               {f === "outflow" ? "Egreso" : "Ingreso"}
             </button>
           ))}
-        </div>
+        </Segmentado>
         )}
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {(["monthly", "biweekly"] as const).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCadence(c)}
-              className={`flex-1 rounded-chip px-2 py-1 text-xs font-medium transition-colors ${
-                cadence === c ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(cadence === c, { tamano: "sm", lleno: true })}
             >
               {c === "monthly" ? "Mensual" : "Quincenal"}
             </button>
           ))}
-        </div>
+        </Segmentado>
       </div>
 
       <div className="grid grid-cols-2 gap-3">

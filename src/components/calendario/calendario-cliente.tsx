@@ -19,6 +19,8 @@ import AgendarForm from "@/components/agenda/agendar-form";
 import Modal from "@/components/ui/modal";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { Chip, clasesTonoChip, type ChipTono } from "@/components/ui/chip";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -30,12 +32,14 @@ type Vista = "mes" | "dia" | "lista" | "anio";
 const pad = (n: number) => String(n).padStart(2, "0");
 // Movimientos: verde/rojo por clase. Agenda: el color que eligió el usuario,
 // en línea (puede ser un hex arbitrario).
-const chipCls = (it: CalendarItem) =>
-  it.kind === "inflow"
-    ? "bg-success/10 text-success"
-    : it.kind === "outflow"
-      ? "bg-danger/10 text-danger"
-      : "";
+const tonoDe = (it: CalendarItem): ChipTono =>
+  it.kind === "inflow" ? "success" : it.kind === "outflow" ? "danger" : "neutro";
+// El color propio del evento; los movimientos van con el tono de la paleta.
+const colorDe = (it: CalendarItem) => chipStyle(it)?.color;
+// El círculo del ícono toma el mismo tono que el chip, salvo cuando el color lo
+// pone el usuario: ahí lo pinta el `style` y no debe llevar clase que compita.
+const claseCirculo = (it: CalendarItem) =>
+  colorDe(it) ? "" : clasesTonoChip(tonoDe(it));
 
 const chipStyle = (it: CalendarItem) =>
   it.kind === "inflow" || it.kind === "outflow" ? undefined : estiloChip(it.color);
@@ -106,20 +110,18 @@ export default function CalendarioCliente({
     <div>
       {/* Controles */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {(["dia", "mes", "anio", "lista"] as Vista[]).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setVista(v)}
-              className={`rounded-chip px-3 py-1 text-sm font-medium capitalize transition-colors ${
-                vista === v ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={`${clasesSegmento(vista === v)} capitalize`}
             >
               {v === "anio" ? "Año" : v}
             </button>
           ))}
-        </div>
+        </Segmentado>
 
         {/* A mano y no con `clasesBoton`: su alto está atado al grupo de
             pestañas de al lado (px-3 py-1 dentro de un p-1), y el tamaño `md`
@@ -247,7 +249,7 @@ function DiaEventos({ fecha, byDay, hoy }: { fecha: string; byDay: Map<string, C
           {list.map((it, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
               <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${chipCls(it)}`}
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${claseCirculo(it)}`}
                 style={chipStyle(it)}
               >
                 {it.kind === "recordatorio" ? (
@@ -359,21 +361,21 @@ function VistaMes({
               </span>
               <div className="mt-1.5 flex w-full min-h-0 flex-1 flex-col items-start gap-0.5 overflow-hidden">
                 {list.slice(0, 2).map((it, i) => (
-                  <span
+                  <Chip
                     key={i}
-                    title={it.label}
-                    style={chipStyle(it)}
-                    className={`max-w-full truncate rounded-full px-1.5 py-0.5 text-micro font-medium ${chipCls(
-                      it
-                    )} ${enMes ? "" : "opacity-70"}`}
+                    tono={tonoDe(it)}
+                    color={colorDe(it)}
+                    className={`max-w-full truncate ${enMes ? "" : "opacity-70"}`}
                   >
-                    {it.label}
-                  </span>
+                    <span className="truncate" title={it.label}>
+                      {it.label}
+                    </span>
+                  </Chip>
                 ))}
                 {list.length > 2 && (
-                  <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-micro font-medium text-muted">
+                  <Chip>
                     +{list.length - 2}
-                  </span>
+                  </Chip>
                 )}
               </div>
             </button>

@@ -22,6 +22,7 @@ import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
 import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
 import { EstadoVacio } from "@/components/ui/paneles";
 import { Kpi } from "@/components/ui/bloque-datos";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 export const dynamic = "force-dynamic";
 
@@ -51,19 +52,17 @@ export default async function PresupuestoPage({
     <div>
       <PageHead icon={PiggyBank} title="Presupuesto" sub="Presupuesto vs pronóstico vs real, y tus objetivos." />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={t.href}
-              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
-                vista === t.key ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(vista === t.key)}
             >
               {t.label}
             </Link>
           ))}
-        </div>
+        </Segmentado>
         <span className="text-sm text-muted">{month}</span>
       </div>
 

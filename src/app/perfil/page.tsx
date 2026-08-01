@@ -11,6 +11,7 @@ import { query } from "@/lib/db";
 import PageHead from "@/components/ui/page-head";
 import { Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { clasesChip } from "@/components/ui/chip";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function PerfilPage() {
             <span className="text-lg font-semibold">{user.nombre}</span>
             <Link
               href="/planes"
-              className="rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium uppercase text-accent transition-opacity hover:opacity-80"
+              className={`${clasesChip("accent")} uppercase transition-opacity hover:opacity-80`}
             >
               {user.plan}
             </Link>

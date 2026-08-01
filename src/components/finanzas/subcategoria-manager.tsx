@@ -12,6 +12,7 @@ import type { Subcategory } from "@/lib/finanzas/types";
 import { campoCls } from "@/components/ui/campo";
 import { MensajeError, Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { Chip } from "@/components/ui/chip";
 
 const initial: SubcatState = { ok: false, errors: [] };
 export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[] }) {
@@ -54,7 +55,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
       {subcats.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">
           {subcats.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-1 text-xs">
+            <Chip key={s.id} tamano="md" className="border border-line">
               <span className="text-muted">{catMap.get(s.category)?.label ?? s.category}:</span>
               {s.label}
               <button
@@ -65,7 +66,7 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
               >
                 <X size={12} />
               </button>
-            </span>
+            </Chip>
           ))}
         </div>
       )}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { mxn } from "@/lib/finanzas/dominio";
 import { campoCls } from "@/components/ui/campo";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 /** Selector "una sola exhibición" vs "a meses". Emite los campos `plan` y
  *  `installments_total` para el server action. Lo usan Por cobrar y el
@@ -31,7 +32,7 @@ export default function PlanCobro({
     <>
       <input type="hidden" name="plan" value={plan} />
       <div className="col-span-2">
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {(
             [
               ["single", "Una sola exhibición"],
@@ -45,14 +46,12 @@ export default function PlanCobro({
                 setPlan(k);
                 onPlanChange?.(k);
               }}
-              className={`flex-1 rounded-chip px-2 py-1.5 text-xs font-medium transition-colors ${
-                plan === k ? "bg-surface text-text shadow-reposo" : "text-muted hover:text-text"
-              }`}
+              className={clasesSegmento(plan === k, { tamano: "sm", lleno: true })}
             >
               {label}
             </button>
           ))}
-        </div>
+        </Segmentado>
       </div>
       {plan === "msi" && (
         <div className="col-span-2 grid grid-cols-2 items-center gap-3">

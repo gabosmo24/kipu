@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Archive, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Tarjeta } from "@/components/ui/paneles";
+import { Contador } from "@/components/ui/chip";
 
 export type ItemArchivado = {
   id: string;
@@ -59,9 +60,9 @@ export default function ListaArchivados({
         />
         <Archive size={15} className="text-muted" />
         <span className="text-sm font-medium">{titulo}</span>
-        <span className="rounded-full bg-surface-2 px-1.5 text-micro font-semibold text-muted">
+        <Contador>
           {items.length}
-        </span>
+        </Contador>
         <span className="ml-auto hidden text-xs text-muted sm:block">{ayuda}</span>
       </button>
 

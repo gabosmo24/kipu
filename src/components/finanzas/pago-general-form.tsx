@@ -9,6 +9,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { useModalClose } from "@/components/ui/modal";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { clasesChip } from "@/components/ui/chip";
 
 const initial: PayState = { ok: false, errors: [] };
 type Origen = { id: string; name: string; balance: number };
@@ -174,7 +175,7 @@ export default function PagoGeneralForm({
                     key={s.label}
                     type="button"
                     onClick={() => setMonto(s.valor.toFixed(2))}
-                    className="rounded-full border border-line px-2 py-0.5 text-micro text-muted transition-colors hover:border-accent hover:text-accent"
+                    className={`${clasesChip()} border border-line transition-colors hover:border-accent hover:text-accent`}
                   >
                     {s.label} · {mxn(s.valor)}
                   </button>

@@ -5,6 +5,7 @@ import { getAnalytics } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
 import { EstadoVacio } from "@/components/ui/paneles";
 import { Kpi } from "@/components/ui/bloque-datos";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 export const dynamic = "force-dynamic";
 
@@ -35,19 +36,17 @@ export default async function AnalisisPage({
     <div className="w-full">
       <PageHead icon={BarChart3} title="Análisis" sub="Histórico de ingresos y egresos." />
       <div className="mb-5 flex items-center justify-between">
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {[3, 6, 12].map((m) => (
             <Link
               key={m}
               href={`/finanzas/analisis?months=${m}`}
-              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
-                months === m ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(months === m)}
             >
               {m}m
             </Link>
           ))}
-        </div>
+        </Segmentado>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">

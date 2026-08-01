@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import type { CashflowMatrix, MatrixWeek } from "@/lib/finanzas/types";
 import { GRUPOS, type Grupo } from "@/lib/finanzas/dominio";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 const GRUPO_ORDER: Grupo[] = ["ingresos", "fijos", "variables", "espejo", "otros"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -138,20 +139,18 @@ export default function FlujoMatriz({ matrix }: { matrix: CashflowMatrix }) {
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex gap-1 rounded-app bg-surface-2 p-1">
+        <Segmentado>
           {(["w", "m"] as Gran[]).map((g) => (
             <button
               key={g}
               type="button"
               onClick={() => setGran(g)}
-              className={`rounded-chip px-3 py-1 text-sm font-medium transition-colors ${
-                gran === g ? "bg-surface text-text shadow-reposo" : "text-muted"
-              }`}
+              className={clasesSegmento(gran === g)}
             >
               {g === "w" ? "Semanas" : "Meses"}
             </button>
           ))}
-        </div>
+        </Segmentado>
         <span className="text-xs text-muted">Desliza horizontalmente →</span>
       </div>
 

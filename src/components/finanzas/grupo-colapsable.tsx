@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { Contador } from "@/components/ui/chip";
 
 // Grupo de cuentas que se puede minimizar. Recuerda su estado por `id`.
 export default function GrupoColapsable({
@@ -72,9 +73,9 @@ export default function GrupoColapsable({
           className={`text-muted transition-transform ${abierto ? "rotate-90" : ""}`}
         />
         <h2 className="text-sm font-semibold text-muted">{titulo}</h2>
-        <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-surface-2 px-1 text-micro font-semibold text-muted">
+        <Contador>
           {cantidad}
-        </span>
+        </Contador>
         {total && (
           <span
             className={`ml-auto font-mono text-xs font-medium ${

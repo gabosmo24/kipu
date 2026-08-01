@@ -20,6 +20,7 @@ import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
 import { useDesplegable, Flecha } from "@/components/ui/desplegable";
+import { Chip } from "@/components/ui/chip";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -92,9 +93,9 @@ export default function CobrarItem({
         </div>
         {liquidado ? (
           <>
-            <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-micro font-medium text-success">
+            <Chip tono="success" className="shrink-0">
               <Check size={11} className="mr-0.5 inline" /> Liquidado
-            </span>
+            </Chip>
             <button
               type="button"
               onClick={() => startTransition(() => archiveReceivableAction(receivable.id))}
