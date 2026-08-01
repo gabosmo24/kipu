@@ -43,6 +43,7 @@ import ListaVerMas from "@/components/ui/lista-ver-mas";
 import { resumenReglas } from "@/lib/alertas-ui";
 import { EstadoVacio } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
+import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -653,51 +654,65 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
         </section>
       )}
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Dato
-          label="Próxima mensualidad"
-          valor={proxima > 0 ? mxn(proxima) : "—"}
-          sub={cuenta.next_due_date ? fechaMx(cuenta.next_due_date) : undefined}
-        />
-        <Dato
-          label="Tasa anual"
-          valor={cuenta.interest_rate_tia != null ? `${cuenta.interest_rate_tia}%` : "—"}
-          sub={
-            cuenta.interest_rate_cat != null ? `CAT ${cuenta.interest_rate_cat}%` : "informativa"
-          }
-        />
-        <Dato
-          label="Avance"
-          valor={
-            cuenta.installments_total
-              ? `${cuenta.installments_paid ?? 0}/${cuenta.installments_total}`
-              : "—"
-          }
-          barra={
-            cuenta.installments_total
-              ? (cuenta.installments_paid ?? 0) / cuenta.installments_total
-              : undefined
-          }
-          sub={
-            cuenta.installments_total
-              ? `${Math.round(((cuenta.installments_paid ?? 0) / cuenta.installments_total) * 100)}% pagado`
-              : undefined
-          }
-        />
-        <Dato label="Pagos registrados" valor={String(detalle.pagos.length)} />
-      </section>
+      {/* Dos preguntas, dos bloques, con la misma jerarquía que Cuentas: qué
+          debes pagar y qué llevas pagado. Antes eran siete recuadros del mismo
+          tamaño seguidos, y el que importa —la próxima mensualidad— pesaba
+          igual que "Pagos registrados". */}
+      <section className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Bloque titulo="El crédito">
+          <Cifra
+            label="Próxima mensualidad"
+            value={proxima > 0 ? mxn(proxima) : "—"}
+            sub={cuenta.next_due_date ? `Vence el ${fechaMx(cuenta.next_due_date)}` : undefined}
+          />
+          <Renglones>
+            <Renglon
+              label="Avance"
+              value={
+                cuenta.installments_total
+                  ? `${cuenta.installments_paid ?? 0}/${cuenta.installments_total}`
+                  : "—"
+              }
+              barra={
+                cuenta.installments_total
+                  ? (cuenta.installments_paid ?? 0) / cuenta.installments_total
+                  : undefined
+              }
+              sub={
+                cuenta.installments_total
+                  ? `${Math.round(((cuenta.installments_paid ?? 0) / cuenta.installments_total) * 100)}% pagado`
+                  : undefined
+              }
+            />
+            <Renglon
+              label="Tasa anual"
+              value={cuenta.interest_rate_tia != null ? `${cuenta.interest_rate_tia}%` : "—"}
+              sub={
+                cuenta.interest_rate_cat != null
+                  ? `CAT ${cuenta.interest_rate_cat}% · informativa`
+                  : "informativa"
+              }
+            />
+            <Renglon label="Pagos registrados" value={String(detalle.pagos.length)} />
+          </Renglones>
+        </Bloque>
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-muted">Lo que llevas pagado</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Dato label="A capital" valor={mxn(detalle.capitalPagado)} tono="text-success" />
-          <Dato label="En intereses" valor={mxn(detalle.interesesPagados)} tono="text-danger" />
-          <Dato label="En seguros y otros" valor={mxn(detalle.extrasPagados)} />
-        </div>
-        <p className="mt-2 text-micro leading-snug text-muted">
-          Solo cuenta los pagos registrados en Kipu
-          {corte ? `, a partir del corte del ${fechaMx(corte.as_of)}` : ""}.
-        </p>
+        <Bloque titulo="Lo que llevas pagado">
+          <Cifra
+            label="Total pagado"
+            value={mxn(detalle.capitalPagado + detalle.interesesPagados + detalle.extrasPagados)}
+            sub={
+              corte
+                ? `Solo los pagos registrados en Kipu, desde el corte del ${fechaMx(corte.as_of)}`
+                : "Solo los pagos registrados en Kipu"
+            }
+          />
+          <Renglones>
+            <Renglon label="A capital" value={mxn(detalle.capitalPagado)} tone="success" sub="Lo que baja la deuda" />
+            <Renglon label="En intereses" value={mxn(detalle.interesesPagados)} tone="danger" sub="El costo del crédito" />
+            <Renglon label="En seguros y otros" value={mxn(detalle.extrasPagados)} />
+          </Renglones>
+        </Bloque>
       </section>
 
       {corte && (

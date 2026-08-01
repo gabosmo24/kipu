@@ -30,6 +30,7 @@ import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -43,85 +44,6 @@ const KIND_ORDER: FinancialAccount["kind"][] = [
   "prestamo",
   "bien",
 ];
-
-/** Un bloque con su pregunta arriba: "Este mes", "Balance". */
-function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-panel border border-line bg-surface p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{titulo}</h2>
-      {children}
-    </div>
-  );
-}
-
-/** La cifra que contesta el bloque. Es la única grande: si hubiera dos, no
- *  habría ninguna. */
-function Cifra({
-  label,
-  value,
-  tone = "text",
-  sub,
-}: {
-  label: string;
-  value: string;
-  tone?: "text" | "success" | "danger";
-  sub?: string;
-}) {
-  const toneCls =
-    tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
-  return (
-    <div className="mt-2">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`font-mono text-2xl font-semibold ${toneCls}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-micro text-muted">{sub}</div>}
-    </div>
-  );
-}
-
-function Renglones({ children }: { children: React.ReactNode }) {
-  return <div className="mt-3 divide-y divide-line border-t border-line">{children}</div>;
-}
-
-/** Dato de apoyo: mismo bloque, jerarquía menor. Nombre a la izquierda, cifra a
- *  la derecha, como se lee un estado de cuenta. */
-function Renglon({
-  label,
-  value,
-  tone = "text",
-  sub,
-  barra,
-}: {
-  label: string;
-  value: string;
-  tone?: "text" | "success" | "danger";
-  sub?: string;
-  barra?: number;
-}) {
-  const toneCls =
-    tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
-  const pct = barra != null ? Math.min(1, Math.max(0, barra)) : null;
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-2">
-      <div className="min-w-0">
-        <div className="text-sm">{label}</div>
-        {sub && <div className="text-micro leading-snug text-muted">{sub}</div>}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {pct !== null && (
-          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
-            <div
-              className={`h-full rounded-full ${
-                pct > 0.8 ? "bg-danger" : pct > 0.5 ? "bg-warning" : "bg-accent"
-              }`}
-              style={{ width: `${pct * 100}%` }}
-            />
-          </div>
-        )}
-        <span className={`font-mono text-sm font-semibold ${toneCls}`}>{value}</span>
-      </div>
-    </div>
-  );
-}
 
 /** Los que se pintan como plástico caben de a tres; el resto, de a dos. */
 const esPlasticoKind = (k: string) => k === "debit" || k === "credit_card";
