@@ -102,7 +102,7 @@ export default async function PlanesPage() {
                     <input type="hidden" name="plan" value={p.id} />
                     <button
                       type="submit"
-                      className={`w-full rounded-app px-4 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${
+                      className={`w-full rounded-app px-4 py-2 text-sm font-medium transition-colors ${
                         p.destacado
                           ? "bg-accent text-accent-fg hover:bg-accent-hover"
                           : "border border-line text-text hover:bg-surface-2"

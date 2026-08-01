@@ -87,7 +87,7 @@ export default async function MsiPage() {
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-2">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-500"
+            className="h-full rounded-full bg-accent transition-[width] duration-300"
             style={{ width: `${Math.round(avanceTotal * 100)}%` }}
           />
         </div>

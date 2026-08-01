@@ -200,7 +200,7 @@ export default function CuentaCard({
     </TarjetaPlastico>
   ) : (
     <div
-      className={`group relative overflow-hidden rounded-panel p-4 transition-all duration-300 ease-[var(--ease-out)] ${cls.caja}`}
+      className={`group relative overflow-hidden rounded-panel p-4 transition-colors ${cls.caja}`}
     >
       {cuerpo}
     </div>

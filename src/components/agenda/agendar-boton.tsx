@@ -26,7 +26,7 @@ export default function AgendarBoton({
         onClick={() => setAbierto(true)}
         className={
           variant === "button"
-            ? "inline-flex items-center gap-1.5 rounded-app border border-accent px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft active:scale-[0.98]"
+            ? "inline-flex items-center gap-1.5 rounded-app border border-accent px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
             : "inline-flex items-center gap-1 text-xs text-accent hover:opacity-80"
         }
       >

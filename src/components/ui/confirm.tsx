@@ -80,7 +80,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={tituloId}
-            className="anim-in relative w-full max-w-sm rounded-grande border border-line bg-surface p-5 shadow-modal"
+            className="modal-entra relative w-full max-w-sm rounded-grande border border-line bg-surface p-5 shadow-modal"
           >
             <div className="flex items-start gap-3">
               {opts.peligro && (

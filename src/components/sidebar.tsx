@@ -233,7 +233,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               onClick={() => setMenuPerfil(false)}
               className="fixed inset-0 z-10 cursor-default"
             />
-            <div className="anim-in absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante">
+            <div className="menu-arriba absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante">
               <Link
                 href="/perfil"
                 onClick={() => setMenuPerfil(false)}

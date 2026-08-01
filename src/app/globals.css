@@ -227,6 +227,51 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* MENÚS FLOTANTES. Escalan desde su disparador —arriba si cuelgan hacia abajo,
+   abajo si suben—, no desde el centro. Y arrancan en 0.97, nunca en 0: nada en
+   el mundo real aparece de la nada, y una caja que crece desde un punto se ve
+   artificial. 180 ms: un menú es de lo que más se abre y cierra. */
+@keyframes kipu-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.menu-abajo,
+.menu-arriba {
+  animation: kipu-menu 0.18s var(--ease-out);
+}
+.menu-abajo {
+  transform-origin: top center;
+}
+.menu-arriba {
+  transform-origin: bottom center;
+}
+
+/* El modal SÍ nace del centro: no cuelga de ningún botón, aparece en medio de
+   la pantalla. Y va más corto que una entrada normal porque tapa el contenido:
+   mientras se anima, no se puede hacer nada. */
+@keyframes kipu-modal {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal-entra {
+  animation: kipu-modal 0.2s var(--ease-out);
+  transform-origin: center;
+}
+
 /* ---------------------------------------------------------------------------
    FOCO DE TECLADO. No existía ninguno: 42 controles apagaban el `outline` del
    navegador y lo cambiaban por un borde de 1 px que se pierde, y uno lo apagaba
@@ -308,19 +353,28 @@ summary:focus-visible,
   }
 }
 
-/* Entrada simple de una sección/tarjeta.
+/* DURACIONES. La regla: nada de interfaz pasa de 300 ms. Una entrada de 420 ms
+   no se percibe como elegante sino como lenta, sobre todo en pantallas que se
+   abren muchas veces al día. Lo único que dura más es el trazo del gráfico del
+   tablero, que es un momento de una vez por carga y no bloquea nada.
+     press          140 ms
+     menús          180 ms
+     entradas       260 ms
+     modales        200 ms
+
+   Entrada simple de una sección/tarjeta.
    `backwards` y no `both` a propósito: con `both` la animación sigue "puesta"
    al terminar, y una animación gana a cualquier regla normal —incluido
    `:hover`—, así que el elemento se queda clavado en `translateY(0)` y ya no
    se levanta al pasar el cursor. Con `backwards` solo manda antes de arrancar
    (lo que hace falta para el retraso) y suelta el control al acabar. */
 .anim-in {
-  animation: kipu-in 0.42s var(--ease-out) backwards;
+  animation: kipu-in 0.26s var(--ease-out) backwards;
 }
 
 /* Entrada escalonada de los hijos directos de un contenedor. */
 .stagger > * {
-  animation: kipu-in 0.42s var(--ease-out) backwards;
+  animation: kipu-in 0.26s var(--ease-out) backwards;
 }
 .stagger > *:nth-child(1) { animation-delay: 0ms; }
 .stagger > *:nth-child(2) { animation-delay: 40ms; }
@@ -473,17 +527,29 @@ button:not(:disabled):active {
   gap: 0.75rem;
 }
 
+/* Base: la luz responde en cualquier dispositivo. */
 .tarjeta-plastico:hover {
-  transform: translateY(-4px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(15, 23, 42, 0.08),
     0 14px 30px rgba(15, 23, 42, 0.2);
 }
 
+/* El levantón, solo con puntero de verdad. En pantalla táctil el `hover` se
+   dispara al tocar y se queda pegado hasta que tocas otra cosa, así que la
+   tarjeta se quedaba levantada sin motivo después de abrirla. */
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-plastico:hover {
+    transform: translateY(-4px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-in,
-  .stagger > * {
+  .stagger > *,
+  .menu-abajo,
+  .menu-arriba,
+  .modal-entra {
     animation: none;
   }
   button:not(:disabled):active {

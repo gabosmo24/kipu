@@ -134,7 +134,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={tituloId}
         tabIndex={-1}
-        className={`anim-in relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-grande border border-line bg-surface p-5 shadow-modal`}
+        className={`modal-entra relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-grande border border-line bg-surface p-5 shadow-modal`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id={tituloId} className="flex items-center gap-2.5 text-base font-semibold">
