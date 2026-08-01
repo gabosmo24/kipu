@@ -21,6 +21,7 @@ import BotonModal from "@/components/ui/boton-modal";
 import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
 import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -30,24 +31,6 @@ const STATUS: Record<BudgetStatus, { label: string; cls: string; bar: string }> 
   riesgo: { label: "Riesgo", cls: "text-warning", bar: "bg-warning" },
   excedido: { label: "Excedido", cls: "text-danger", bar: "bg-danger" },
 };
-
-function Stat({
-  label,
-  value,
-  tone = "text",
-}: {
-  label: string;
-  value: string;
-  tone?: "text" | "success" | "danger";
-}) {
-  const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
-  return (
-    <div className="rounded-panel border border-line bg-surface p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`mt-1 font-mono text-base font-semibold ${cls}`}>{value}</div>
-    </div>
-  );
-}
 
 export default async function PresupuestoPage({
   searchParams,
@@ -153,10 +136,11 @@ async function ComparativoView({ month }: { month: string }) {
   return (
     <div>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Ingreso proyectado" value={mxn(inc.ing_proyectado)} tone="success" />
-        <Stat label="Comprometido" value={mxn(inc.comprometido)} tone="text" />
-        <Stat label="Cap. de ahorro" value={mxn(inc.cap_ahorro)} tone={inc.cap_ahorro >= 0 ? "success" : "danger"} />
-        <Stat
+        <Kpi tamano="md" label="Ingreso proyectado" value={mxn(inc.ing_proyectado)} tone="success" />
+        <Kpi tamano="md" label="Comprometido" value={mxn(inc.comprometido)} tone="text" />
+        <Kpi tamano="md" label="Cap. de ahorro" value={mxn(inc.cap_ahorro)} tone={inc.cap_ahorro >= 0 ? "success" : "danger"} />
+        <Kpi
+          tamano="md"
           label="Saldo al cierre"
           value={inc.saldo_cierre != null ? mxn(inc.saldo_cierre) : "—"}
           tone={inc.saldo_cierre != null && inc.saldo_cierre < 0 ? "danger" : "text"}

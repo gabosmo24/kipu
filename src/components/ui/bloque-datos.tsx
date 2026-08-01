@@ -7,6 +7,44 @@
  * parecida de lo mismo.
  */
 
+import { Tarjeta } from "./paneles";
+
+/**
+ * La tirita de cifras que encabeza casi cada pantalla de finanzas: un rótulo
+ * chico y su número. Estaba escrita dos veces como componente local —idéntica en
+ * Flujo y en Presupuesto, salvo el tamaño— y a mano en otras cuatro pantallas.
+ */
+export function Kpi({
+  label,
+  value,
+  tone = "text",
+  tamano = "lg",
+  mono = true,
+}: {
+  label: string;
+  value: React.ReactNode;
+  tone?: "text" | "success" | "danger";
+  /** El tamaño de la cifra. Lo hereda de dónde estaba: no todas medían igual. */
+  tamano?: "lg" | "md";
+  /** Los números van en mono para que alineen; un mes o un conteo, no. */
+  mono?: boolean;
+}) {
+  const toneCls =
+    tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
+  return (
+    <Tarjeta>
+      <div className="text-xs text-muted">{label}</div>
+      <div
+        className={`mt-1 font-semibold ${mono ? "font-mono" : ""} ${
+          tamano === "lg" ? "text-lg" : "text-base"
+        } ${toneCls}`}
+      >
+        {value}
+      </div>
+    </Tarjeta>
+  );
+}
+
 /** Un bloque con su pregunta arriba: "Este mes", "Balance". */
 export function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (

@@ -6,7 +6,8 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import MsiForm from "@/components/finanzas/msi-form";
 import MsiEditar from "@/components/finanzas/msi-editar";
 import BotonModal from "@/components/ui/boton-modal";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -57,26 +58,14 @@ export default async function MsiPage() {
         </BotonModal>
       </PageHead>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Deuda MSI</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-danger">{mxn(deudaTotal)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Mensualidad total</div>
-          <div className="mt-1 font-mono text-lg font-semibold">{mxn(mensualTotal)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Ya pagado</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-success">{mxn(pagadoTotal)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Planes activos</div>
-          <div className="mt-1 font-mono text-lg font-semibold">{activos.length}</div>
-        </div>
+        <Kpi label="Deuda MSI" value={mxn(deudaTotal)} tone="danger" />
+        <Kpi label="Mensualidad total" value={mxn(mensualTotal)} />
+        <Kpi label="Ya pagado" value={mxn(pagadoTotal)} tone="success" />
+        <Kpi label="Planes activos" value={activos.length} />
       </div>
 
       {/* Avance global: cuánto llevas pagado de todo lo contratado a meses */}
-      <div className="mb-5 rounded-panel border border-line bg-surface p-4">
+      <Tarjeta className="mb-5">
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
           <span className="text-muted">
             Pagado <span className="font-mono text-success">{mxn(pagadoTotal)}</span> de{" "}
@@ -91,13 +80,13 @@ export default async function MsiPage() {
             style={{ width: `${Math.round(avanceTotal * 100)}%` }}
           />
         </div>
-      </div>
+      </Tarjeta>
 
       <ul className="flex flex-col gap-2">
         {activos.map((p) => {
           const avance = p.installments_paid / p.installments_total;
           return (
-            <li key={p.id} className="rounded-panel border border-line bg-surface p-4">
+            <Tarjeta as="li" key={p.id}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <CalendarClock size={18} className="text-accent" />
@@ -127,7 +116,7 @@ export default async function MsiPage() {
                 </div>
                 <SegmentedBar total={p.installments_total} paid={p.installments_paid} />
               </div>
-            </li>
+            </Tarjeta>
           );
         })}
       </ul>

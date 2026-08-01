@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getAnalytics } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -50,24 +51,20 @@ export default async function AnalisisPage({
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Ingresos</div>
-          <div className="mt-1 font-mono text-base font-semibold text-success">{mxn(a.total_in)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Egresos</div>
-          <div className="mt-1 font-mono text-base font-semibold text-danger">{mxn(a.total_out)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Tasa de ahorro</div>
-          <div className={`mt-1 font-mono text-base font-semibold ${tasaAhorro >= 0 ? "text-success" : "text-danger"}`}>
-            {Math.round(tasaAhorro * 100)}%
-          </div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Mejor mes</div>
-          <div className="mt-1 text-base font-semibold">{mejorMes ? monthLabel(mejorMes.month) : "—"}</div>
-        </div>
+        <Kpi label="Ingresos" value={mxn(a.total_in)} tone="success" tamano="md" />
+        <Kpi label="Egresos" value={mxn(a.total_out)} tone="danger" tamano="md" />
+        <Kpi
+          label="Tasa de ahorro"
+          value={`${Math.round(tasaAhorro * 100)}%`}
+          tone={tasaAhorro >= 0 ? "success" : "danger"}
+          tamano="md"
+        />
+        <Kpi
+          label="Mejor mes"
+          value={mejorMes ? monthLabel(mejorMes.month) : "—"}
+          tamano="md"
+          mono={false}
+        />
       </div>
 
       {a.months.length === 0 ? (

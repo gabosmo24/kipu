@@ -9,31 +9,53 @@
  * texto suelto.
  */
 
-const PADDING = { sm: "p-3", md: "p-4", lg: "p-5" } as const;
+/** `none` es para las tarjetas que traen su propio encabezado a sangre. */
+const PADDING = { none: "", sm: "p-3", md: "p-4", lg: "p-5" } as const;
 
-export function Tarjeta({
-  padding = "md",
-  hover = false,
-  anim = false,
-  className = "",
-  children,
-}: {
-  padding?: keyof typeof PADDING;
+export type TarjetaPadding = keyof typeof PADDING;
+
+export type TarjetaOpts = {
+  padding?: TarjetaPadding;
   /** Resalta el borde al pasar el cursor: solo si la tarjeta entera es un enlace. */
   hover?: boolean;
   /** Entrada suave. Se usa en las tarjetas que ya están al cargar la pantalla. */
   anim?: boolean;
+};
+
+/**
+ * Las clases sueltas, para cuando la tarjeta no es un contenedor: un `Link` que
+ * envuelve toda la ficha o un `form`. Así esos casos no vuelven a escribir el
+ * borde y el radio a mano, que es justo como se desperdigaron las 13 variantes.
+ */
+export function clasesTarjeta({ padding = "md", hover = false, anim = false }: TarjetaOpts = {}): string {
+  return [
+    "rounded-panel border border-line bg-surface",
+    PADDING[padding],
+    hover ? "transition-colors hover:border-accent" : "",
+    anim ? "anim-in" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function Tarjeta({
+  as: Tag = "div",
+  padding,
+  hover,
+  anim,
+  className = "",
+  children,
+  ...resto
+}: TarjetaOpts & {
+  /** El elemento que se pinta. `section`/`li`/`article` cuando el marcado lo pide. */
+  as?: "div" | "section" | "article" | "li";
   className?: string;
   children: React.ReactNode;
-}) {
+} & React.HTMLAttributes<HTMLElement>) {
   return (
-    <div
-      className={`rounded-panel border border-line bg-surface ${PADDING[padding]} ${
-        hover ? "transition-colors hover:border-accent" : ""
-      } ${anim ? "anim-in" : ""} ${className}`}
-    >
+    <Tag className={`${clasesTarjeta({ padding, hover, anim })} ${className}`.trim()} {...resto}>
       {children}
-    </div>
+    </Tag>
   );
 }
 

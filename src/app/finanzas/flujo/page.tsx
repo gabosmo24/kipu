@@ -3,26 +3,10 @@ import { TrendingUp, TriangleAlert } from "lucide-react";
 import { getCashflowMatrix } from "@/lib/finanzas/queries";
 import { mxn } from "@/lib/finanzas/dominio";
 import FlujoMatriz from "@/components/finanzas/flujo-matriz";
+import { Kpi } from "@/components/ui/bloque-datos";
+import { Tarjeta } from "@/components/ui/paneles";
 
 export const dynamic = "force-dynamic";
-
-function Kpi({
-  label,
-  value,
-  tone = "text",
-}: {
-  label: string;
-  value: string;
-  tone?: "text" | "success" | "danger";
-}) {
-  const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
-  return (
-    <div className="rounded-panel border border-line bg-surface p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`mt-1 font-mono text-lg font-semibold ${cls}`}>{value}</div>
-    </div>
-  );
-}
 
 export default async function FlujoPage() {
   const m = await getCashflowMatrix();
@@ -56,9 +40,9 @@ export default async function FlujoPage() {
           </span>
         </div>
       ) : (
-        <div className="mb-4 rounded-panel border border-line bg-surface p-3 text-sm text-muted">
+        <Tarjeta padding="sm" className="mb-4 text-sm text-muted">
           El saldo se mantiene positivo en todo el horizonte proyectado. 👍
-        </div>
+        </Tarjeta>
       )}
 
       {m.deuda_msi_inicial > 0 && (

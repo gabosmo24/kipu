@@ -22,7 +22,8 @@ import BotonModal from "@/components/ui/boton-modal";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
 import { resumenReglas } from "@/lib/alertas-ui";
-import { EstadoVacio } from "@/components/ui/paneles";
+import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
+import { Kpi } from "@/components/ui/bloque-datos";
 
 export const dynamic = "force-dynamic";
 
@@ -113,16 +114,8 @@ export default async function PagosPage() {
       </PageHead>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Por pagar (30 días)</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-danger">{money(total, base)}</div>
-        </div>
-        <div className="rounded-panel border border-line bg-surface p-4">
-          <div className="text-xs text-muted">Disponible en débito</div>
-          <div className="mt-1 font-mono text-lg font-semibold text-success">
-            {money(agenda.saldo_hoy, base)}
-          </div>
-        </div>
+        <Kpi label="Por pagar (30 días)" value={money(total, base)} tone="danger" />
+        <Kpi label="Disponible en débito" value={money(agenda.saldo_hoy, base)} tone="success" />
         {vencidos.length > 0 && (
           <div className="rounded-panel border border-danger bg-danger/5 p-4">
             <div className="text-xs text-danger">Vencidos</div>
@@ -143,7 +136,7 @@ export default async function PagosPage() {
             const e = etiquetaDia(g.date, agenda.today);
             const subtotal = g.items.reduce((s, i) => s + i.amount, 0);
             return (
-              <section key={g.date} className="overflow-hidden rounded-panel border border-line bg-surface">
+              <Tarjeta as="section" key={g.date} padding="none" className="overflow-hidden">
                 <div className="flex items-center justify-between border-b border-line bg-surface-2/50 px-4 py-2">
                   <div className="flex items-baseline gap-2">
                     <span className={`text-sm font-semibold ${e.tono}`}>{e.titulo}</span>
@@ -184,7 +177,7 @@ export default async function PagosPage() {
                     );
                   })}
                 </ul>
-              </section>
+              </Tarjeta>
             );
           })}
         </div>
