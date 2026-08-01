@@ -158,6 +158,8 @@ export default function SaldoSparkline({
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
+            pathLength={1}
+            className="trazo-entra"
           />
 
           {xRunway != null && (

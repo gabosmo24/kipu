@@ -332,6 +332,26 @@ summary:focus-visible,
 .stagger > *:nth-child(8) { animation-delay: 280ms; }
 .stagger > *:nth-child(n + 9) { animation-delay: 300ms; }
 
+/* La línea de la proyección se dibuja sola al cargar el tablero. Es el único
+   momento animado de la pantalla y ocurre una vez por carga, no en cada
+   interacción: el tablero se ve varias veces al día, y una animación que se
+   repite a cada rato deja de ser un detalle y se vuelve una espera.
+   El trazo va con `pathLength=1`, así que el guion mide lo mismo sin importar
+   lo larga que sea la línea. */
+@keyframes kipu-trazo {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.trazo-entra {
+  stroke-dasharray: 1;
+  animation: kipu-trazo 0.9s var(--ease-out) backwards;
+}
+
 /* Feedback de press uniforme en todos los botones (regla sin capa: gana a las
    utilidades de Tailwind, e incluye colores para no perder los hover). */
 button:not(:disabled) {
@@ -479,7 +499,8 @@ button:not(:disabled):active {
      mueva o escale. El color y la opacidad se conservan: ayudan a entender qué
      cambió y no marean. Se apaga por defecto todo lo que desplace, para que una
      animación nueva no se cuele por olvido. */
-  .animate-spin {
+  .animate-spin,
+  .trazo-entra {
     animation: none;
   }
   .transition-transform,

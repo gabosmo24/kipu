@@ -26,8 +26,23 @@ import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
 import AgregarPendienteBoton from "@/components/pendientes/agregar-pendiente-boton";
 import AgendarBoton from "@/components/agenda/agendar-boton";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
+
+/** "Buenos días" / "Buenas tardes" / "Buenas noches", en hora de México. */
+function saludo(): string {
+  const h = Number(
+    new Intl.DateTimeFormat("es-MX", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "America/Mexico_City",
+    }).format(new Date())
+  );
+  if (h < 12) return "Buenos días";
+  if (h < 19) return "Buenas tardes";
+  return "Buenas noches";
+}
 
 function hoyLabel(): string {
   const s = new Intl.DateTimeFormat("es-MX", {
@@ -46,28 +61,8 @@ function fechaCorta(iso: string, today: string): string {
   return `${d.getUTCDate()} ${meses[d.getUTCMonth()]}`;
 }
 
-function Kpi({
-  label,
-  value,
-  tone = "text",
-  href,
-}: {
-  label: string;
-  value: string;
-  tone?: "text" | "success" | "danger";
-  href?: string;
-}) {
-  const cls = tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text";
-  const inner = (
-    <div className="rounded-panel border border-line bg-surface p-4 transition-colors hover:border-accent">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={`mt-1 font-mono text-lg font-semibold ${cls}`}>{value}</div>
-    </div>
-  );
-  return href ? <Link href={href}>{inner}</Link> : inner;
-}
-
 export default async function Home() {
+  const user = await getCurrentUser();
   const hoy = todayMx();
   const month = hoy.slice(0, 7);
   const [accounts, agenda, matrix, movimientos, cmp, eventos, pendientes, catMap] = await Promise.all([
@@ -77,8 +72,10 @@ export default async function Home() {
     getMovements({ fromDays: 40, toDays: 0 }),
     getBudgetComparison(month),
     getProximosEventos(),
-    query<{ id: number; titulo: string }>(
-      "SELECT id, titulo FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL ORDER BY creado_en DESC LIMIT 4"
+    query<{ id: number; titulo: string; fecha_limite: string | null }>(
+      `SELECT id, titulo, to_char(fecha_limite, 'YYYY-MM-DD') AS fecha_limite
+         FROM tareas WHERE estado = 'abierta' AND tarea_padre_id IS NULL
+        ORDER BY creado_en DESC LIMIT 4`
     ),
     getCategoriaMap(),
   ]);
@@ -103,17 +100,59 @@ export default async function Home() {
   const runwayPunto = matrix.runway_week_index == null ? null : matrix.runway_week_index + 1;
   const shortcuts = NAV_LINKS.filter((l) => l.href !== "/");
 
+  // Lo que pide atención HOY y vive en OTRA pantalla. Cada renglón solo aparece
+  // si de verdad pasa algo, así que en un día limpio esta franja no existe: eso
+  // es lo que hace que la pantalla cambie con el día en vez de ser un tablero
+  // fijo. El quiebre de saldo no entra aquí: ya se dice arriba, junto a la
+  // línea que lo muestra.
+  const vencidos = agenda.items.filter((i) => i.date < hoy);
+  const venceHoy = agenda.items.filter((i) => i.date === hoy);
+  const pendientesVencidos = pendientes.filter(
+    (t) => t.fecha_limite != null && t.fecha_limite < hoy
+  );
+  const atencion: Array<{ texto: string; href: string; tono: "danger" | "warning" }> = [
+    ...(vencidos.length > 0
+      ? [
+          {
+            texto: `${vencidos.length} pago${vencidos.length === 1 ? "" : "s"} vencido${vencidos.length === 1 ? "" : "s"} · ${mxn(vencidos.reduce((s2, i) => s2 + i.amount, 0))}`,
+            href: "/finanzas/pagos",
+            tono: "danger" as const,
+          },
+        ]
+      : []),
+    ...(venceHoy.length > 0
+      ? [
+          {
+            texto: `${venceHoy.length} pago${venceHoy.length === 1 ? "" : "s"} vence${venceHoy.length === 1 ? "" : "n"} hoy`,
+            href: "/finanzas/pagos",
+            tono: "warning" as const,
+          },
+        ]
+      : []),
+    ...(pendientesVencidos.length > 0
+      ? [
+          {
+            texto: `${pendientesVencidos.length} pendiente${pendientesVencidos.length === 1 ? "" : "s"} fuera de fecha`,
+            href: "/pendientes",
+            tono: "warning" as const,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="w-full">
-      <header className="mb-6 anim-in">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <header className="mb-5 anim-in">
+        <h1 className="text-2xl font-semibold">
+          {saludo()}{user ? `, ${user.nombre.split(" ")[0]}` : ""}
+        </h1>
         <p className="mt-1 text-sm text-muted">{hoyLabel()}</p>
       </header>
 
       {/* Hoy: agenda de hoy, lo que sigue y pendientes */}
       <section className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Agenda de hoy */}
-        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
+        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Sun size={16} className="text-accent" /> Hoy en tu agenda
@@ -141,7 +180,7 @@ export default async function Home() {
         </div>
 
         {/* Lo que viene después de hoy */}
-        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
+        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximo en tu agenda
@@ -171,7 +210,7 @@ export default async function Home() {
         </div>
 
         {/* Pendientes abiertos */}
-        <div className="rounded-panel border border-line bg-surface p-5 anim-in">
+        <div className="min-w-0 rounded-panel border border-line bg-surface p-5 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ListTodo size={16} className="text-accent" /> Pendientes abiertos
@@ -198,62 +237,102 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* KPIs */}
-      <section className="mb-6 grid grid-cols-2 gap-3 stagger sm:grid-cols-4">
-        <Kpi label="Patrimonio neto" value={mxn(ov.neto)} tone={ov.neto >= 0 ? "success" : "danger"} href="/finanzas" />
-        <Kpi label="Disponible" value={mxn(agenda.saldo_hoy)} tone="success" href="/finanzas/saldos" />
-        <Kpi
-          label="Cap. de ahorro"
-          value={mxn(cmp.income.cap_ahorro)}
-          tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
-          href="/finanzas/presupuesto"
-        />
-        <Kpi
-          label={`Por pagar (${nombreMes(hoy)})`}
-          value={mxn(porPagar)}
-          tone="danger"
-          href="/finanzas/pagos"
-        />
-      </section>
-
-      {/* Proyección de saldo */}
-      <section className="mb-6 rounded-panel border border-line bg-surface p-5 anim-in">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <TrendingUp size={16} className="text-accent" /> Proyección de saldo
-          </h2>
-          <Link href="/finanzas/flujo" className="text-xs text-accent">
-            Ver flujo →
-          </Link>
-        </div>
-        <SaldoSparkline
-          values={saldoValues}
-          labels={saldoLabels}
-          fechas={saldoFechas}
-          runwayIndex={runwayPunto}
-        />
-        {runwayWeek ? (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
-            <TriangleAlert size={13} /> Saldo negativo hacia la semana del {runwayWeek.label}.
-          </p>
-        ) : (
-          <p className="mt-2 text-xs text-muted">
-            Cierre proyectado:{" "}
-            <span
-              className={`font-mono ${
-                matrix.totales.saldo_final_last < 0 ? "text-danger" : "text-text"
+      {/* La franja que hace que la pantalla no sea la misma todos los días:
+          solo existe si hay algo que atender. En un día limpio, no ocupa nada. */}
+      {atencion.length > 0 && (
+        <section className="mb-5 flex flex-wrap gap-2 anim-in">
+          {atencion.map((a) => (
+            <Link
+              key={a.href + a.texto}
+              href={a.href}
+              className={`inline-flex items-center gap-2 rounded-app border px-3 py-2 text-xs font-medium transition-colors ${
+                a.tono === "danger"
+                  ? "border-danger/40 bg-danger/10 text-danger hover:bg-danger/15"
+                  : "border-warning/40 bg-warning/10 text-warning hover:bg-warning/15"
               }`}
             >
-              {mxn(matrix.totales.saldo_final_last)}
-            </span>
-          </p>
-        )}
+              <TriangleAlert size={14} className="shrink-0" />
+              {a.texto}
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {/* El dinero: cuánto tienes y hacia dónde va. Antes eran dos bloques
+          separados —una tarjeta de KPI con el disponible y, cuatro secciones
+          más abajo, la proyección—, así que el dato y su tendencia no se leían
+          juntos. Es el único momento grande de la pantalla. */}
+      <section className="mb-4 overflow-hidden rounded-panel border border-line bg-surface anim-in">
+        <div className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-center">
+          <div>
+            <div className="text-xs text-muted">Disponible hoy</div>
+            <div className="font-mono text-4xl font-semibold tracking-tight text-success">
+              {mxn(agenda.saldo_hoy)}
+            </div>
+            <div className="mt-1 text-micro text-muted">Débito y efectivo</div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <span className="text-muted">
+                Patrimonio{" "}
+                <span className={`font-mono ${ov.neto >= 0 ? "text-success" : "text-danger"}`}>
+                  {mxn(ov.neto)}
+                </span>
+              </span>
+              <span className="text-muted">
+                Por pagar en {nombreMes(hoy)}{" "}
+                <span className="font-mono text-danger">{mxn(porPagar)}</span>
+              </span>
+              <span className="text-muted">
+                Capacidad de ahorro{" "}
+                <span
+                  className={`font-mono ${
+                    cmp.income.cap_ahorro >= 0 ? "text-success" : "text-danger"
+                  }`}
+                >
+                  {mxn(cmp.income.cap_ahorro)}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                <TrendingUp size={14} className="text-accent" /> Proyección hasta fin de año
+              </span>
+              <Link href="/finanzas/flujo" className="text-xs text-accent">
+                Ver flujo →
+              </Link>
+            </div>
+            <SaldoSparkline
+              values={saldoValues}
+              labels={saldoLabels}
+              fechas={saldoFechas}
+              runwayIndex={runwayPunto}
+            />
+            {runwayWeek ? (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-danger">
+                <TriangleAlert size={13} /> Saldo negativo hacia la semana del {runwayWeek.label}.
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-muted">
+                Cierre proyectado:{" "}
+                <span
+                  className={`font-mono ${
+                    matrix.totales.saldo_final_last < 0 ? "text-danger" : "text-text"
+                  }`}
+                >
+                  {mxn(matrix.totales.saldo_final_last)}
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* Dos columnas */}
       <section className="mb-6 grid gap-4 md:grid-cols-2">
         {/* Próximos pagos */}
-        <div className="rounded-panel border border-line bg-surface p-4 anim-in">
+        <div className="min-w-0 rounded-panel border border-line bg-surface p-4 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <CalendarClock size={16} className="text-accent" /> Próximos pagos
@@ -278,7 +357,7 @@ export default async function Home() {
         </div>
 
         {/* Movimientos recientes */}
-        <div className="rounded-panel border border-line bg-surface p-4 anim-in">
+        <div className="min-w-0 rounded-panel border border-line bg-surface p-4 anim-in">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Movimientos recientes</h2>
             <Link href="/finanzas/movimientos" className="text-xs text-accent">
@@ -318,7 +397,7 @@ export default async function Home() {
         <h2 className="mb-3 text-sm font-semibold text-muted">Accesos</h2>
         {/* Una columna por acceso: los 5 caben en la misma fila en pantalla amplia. */}
         <div
-          className="grid grid-cols-2 gap-3 stagger sm:grid-cols-3 lg:grid-cols-5"
+          className="grid grid-cols-2 gap-3 stagger sm:grid-cols-3 lg:grid-cols-6"
         >
           {shortcuts.map(({ href, label, icon: Icon }) => (
             <Link
