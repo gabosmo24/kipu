@@ -2,13 +2,14 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { pagarCreditoAction, type CreditoState } from "@/app/finanzas/creditos/actions";
+import { editarPagoCreditoAction, pagarCreditoAction, type CreditoState } from "@/app/finanzas/creditos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import type { PagoCredito } from "@/lib/finanzas/types";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -35,6 +36,7 @@ export default function CreditoPagoForm({
   conceptosPrevios = [],
   onDone,
   modo = "credito",
+  pago,
 }: {
   accountId: string;
   saldo: number;
@@ -46,20 +48,34 @@ export default function CreditoPagoForm({
   onDone?: () => void;
   /** Un préstamo no lleva desglose: el abono baja completo. */
   modo?: "credito" | "prestamo";
+  /** Con esto el formulario EDITA ese pago en vez de crear uno nuevo. */
+  pago?: PagoCredito;
 }) {
   const esPrestamoModo = modo === "prestamo";
   const cerrarModal = useModalClose();
-  const [state, formAction, pending] = useActionState(pagarCreditoAction, inicial);
+  // Editar reusa este mismo formulario: cambia la acción y se prellena. Un
+  // formulario aparte para editar se despegaría del de crear en dos cambios.
+  const [state, formAction, pending] = useActionState(
+    pago ? editarPagoCreditoAction : pagarCreditoAction,
+    inicial
+  );
 
-  const [monto, setMonto] = useState(mensualidad ? mensualidad.toFixed(2) : "");
-  const [capital, setCapital] = useState("");
-  const [interes, setInteres] = useState("");
+  const [monto, setMonto] = useState(
+    pago ? pago.amount.toFixed(2) : mensualidad ? mensualidad.toFixed(2) : ""
+  );
+  const [capital, setCapital] = useState(pago && pago.capital !== 0 ? pago.capital.toFixed(2) : "");
+  const [interes, setInteres] = useState(pago && pago.interes !== 0 ? pago.interes.toFixed(2) : "");
   const [filas, setFilas] = useState<Fila[]>(() =>
-    conceptosPrevios
+    (pago ? pago.conceptos : conceptosPrevios)
       .filter((c) => c.label !== "Sin desglosar")
       .map((c) => ({ id: siguienteId++, label: c.label, monto: c.monto.toFixed(2) }))
   );
-  const [mensual, setMensual] = useState(true);
+  // Al editar, la casilla arranca como estaba el pago. Se deduce igual que al
+  // deshacerlo —un pago solo de capital no cuenta como mensualidad—, así que
+  // editar sin tocarla deja el contador de mensualidades donde estaba: deshacer
+  // resta uno y volver a aplicar suma uno. Con la casilla siempre marcada, cada
+  // edición de un pago a capital avanzaba el avance del crédito.
+  const [mensual, setMensual] = useState(pago ? pago.interes !== 0 || pago.extras !== 0 : true);
 
   useEffect(() => {
     if (state.ok) {
@@ -94,6 +110,7 @@ export default function CreditoPagoForm({
   return (
     <form action={formAction}>
       <input type="hidden" name="account_id" value={accountId} />
+      {pago && <input type="hidden" name="pago_id" value={pago.id} />}
       <input type="hidden" name="mensualidad" value={mensual ? "on" : "off"} />
 
       <div className="grid grid-cols-2 gap-3">
@@ -103,12 +120,21 @@ export default function CreditoPagoForm({
         </div>
         <div>
           <label className={etiquetaCls}>Fecha</label>
-          <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
+          <input
+            name="date"
+            type="date"
+            defaultValue={pago ? pago.paid_on.slice(0, 10) : todayMx()}
+            className={campoCls}
+          />
         </div>
 
         <div className="col-span-2">
           <label className={etiquetaCls}>Sale de</label>
-          <select name="source_id" defaultValue={origenes[0]?.id ?? ""} className={campoCls}>
+          <select
+            name="source_id"
+            defaultValue={pago ? (pago.source_account_id ?? "") : (origenes[0]?.id ?? "")}
+            className={campoCls}
+          >
             <option value="">Sin afectar cuentas (domiciliado o pago en efectivo)</option>
             {origenes.map((o) => (
               <option key={o.id} value={o.id}>
@@ -247,6 +273,7 @@ export default function CreditoPagoForm({
           <label className={etiquetaCls}>Nota (opcional)</label>
           <input
             name="nota"
+            defaultValue={pago?.nota ?? ""}
             placeholder="Ej. mensualidad de julio"
             className={campoCls}
             autoComplete="off"

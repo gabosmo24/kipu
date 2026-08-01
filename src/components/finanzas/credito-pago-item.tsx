@@ -1,22 +1,32 @@
 "use client";
 
-import { useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { borrarPagoCreditoAction } from "@/app/finanzas/creditos/actions";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
 import type { PagoCredito } from "@/lib/finanzas/types";
 import { fechaMx } from "@/lib/fechas";
+import Modal from "@/components/ui/modal";
+import CreditoPagoForm, { type CuentaOrigen } from "./credito-pago-form";
 
-/** Un pago del crédito con su desglose; se puede deshacer. */
+/** Un pago del crédito con su desglose; se puede corregir o deshacer. */
 export default function CreditoPagoItem({
   accountId,
   pago,
+  saldo,
+  origenes = [],
+  modo = "credito",
 }: {
   accountId: string;
   pago: PagoCredito;
+  /** Saldo actual del crédito, para el formulario. */
+  saldo?: number;
+  origenes?: CuentaOrigen[];
+  modo?: "credito" | "prestamo";
 }) {
   const confirmar = useConfirm();
+  const [editar, setEditar] = useState(false);
   const [pending, startTransition] = useTransition();
   const extra = pago.interes === 0 && pago.extras === 0;
 
@@ -57,6 +67,16 @@ export default function CreditoPagoItem({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="font-mono text-sm font-semibold">{mxn(pago.amount)}</div>
+        {saldo != null && (
+          <button
+            type="button"
+            onClick={() => setEditar(true)}
+            className="area-toque rounded-app p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-accent"
+            aria-label={`Editar el pago del ${fechaMx(pago.paid_on)}`}
+          >
+            <Pencil size={14} />
+          </button>
+        )}
         <button
           type="button"
           disabled={pending}
@@ -76,6 +96,28 @@ export default function CreditoPagoItem({
           <Trash2 size={14} />
         </button>
       </div>
+
+      {saldo != null && (
+        <Modal
+          open={editar}
+          onClose={() => setEditar(false)}
+          title={`Editar el pago del ${fechaMx(pago.paid_on)}`}
+          icon="editar"
+          wide
+        >
+          {/* El saldo que se le pasa es el de AHORA; al guardar, la acción
+              deshace este pago primero y vuelve a leerlo ya corregido. */}
+          <CreditoPagoForm
+            accountId={accountId}
+            saldo={saldo}
+            mensualidad={null}
+            origenes={origenes}
+            modo={modo}
+            pago={pago}
+            onDone={() => setEditar(false)}
+          />
+        </Modal>
+      )}
     </li>
   );
 }

@@ -46,9 +46,30 @@ function revalidar(accountId: string) {
  * Registra un pago del crédito. El monto se reparte en interés, capital y
  * otros conceptos (seguros/comisión); solo el capital baja la deuda.
  */
-export async function pagarCreditoAction(
+/**
+ * Editar un pago = deshacerlo y volverlo a aplicar, en la MISMA transacción.
+ *
+ * No hay un camino de "actualizar" aparte a propósito: registrar un pago mueve
+ * el saldo del crédito, crea el egreso en la cuenta de origen y avanza la
+ * mensualidad. Un segundo camino que replicara todo eso se despegaría del
+ * original al primer cambio. Así, editar reusa exactamente la lógica que ya
+ * está probada, y si algo falla la transacción deshace todo: el pago original
+ * se queda como estaba.
+ */
+export async function editarPagoCreditoAction(
   _prev: CreditoState,
   fd: FormData
+): Promise<CreditoState> {
+  const pagoId = String(fd.get("pago_id") ?? "").trim();
+  if (!pagoId) return { ok: false, errors: ["Pago no identificado"] };
+  return pagarCreditoAction(_prev, fd, pagoId);
+}
+
+export async function pagarCreditoAction(
+  _prev: CreditoState,
+  fd: FormData,
+  /** Al editar: el pago que se deshace justo antes de aplicar el nuevo. */
+  reemplazaPagoId?: string
 ): Promise<CreditoState> {
   const accountId = String(fd.get("account_id") ?? "").trim();
   const sourceId = String(fd.get("source_id") ?? "").trim();
@@ -91,21 +112,32 @@ export async function pagarCreditoAction(
   const origen = sourceId ? cuentas.find((a) => a.id === sourceId) : null;
   if (sourceId && (!origen || !esLiquida(origen.kind)))
     return { ok: false, errors: ["El pago sale de una cuenta de débito o efectivo"] };
-  if (origen) {
-    const disponible = Math.round(Number(origen.balance) * 100);
-    if (monto > disponible)
-      return {
-        ok: false,
-        errors: [`Saldo insuficiente en ${origen.name}: disponible ${mxn(disponible / 100)}`],
-      };
-  }
-
-  const saldo = Math.round(Number(credito.balance) * 100);
-  if (saldo <= 0) return { ok: false, errors: ["Esta deuda ya está liquidada"] };
-
   let aviso: string | undefined;
   try {
     await withTx(async (q) => {
+      // Deshacer primero: devuelve el capital al saldo y el dinero a la cuenta.
+      if (reemplazaPagoId) await revertirPagoCredito(q, reemplazaPagoId);
+
+      // Los saldos se leen AQUÍ, ya deshecho lo anterior.
+      const [dc] = await q<{ balance_centavos: string }>(
+        `SELECT balance_centavos FROM financial_accounts WHERE id = $1`,
+        [accountId]
+      );
+      const saldo = Math.round(Number(dc?.balance_centavos ?? 0));
+      if (saldo <= 0) throw new Error("Esta deuda ya está liquidada");
+
+      if (origen) {
+        const [do_] = await q<{ balance_centavos: string }>(
+          `SELECT balance_centavos FROM financial_accounts WHERE id = $1`,
+          [origen.id]
+        );
+        const disponible = Math.round(Number(do_?.balance_centavos ?? 0));
+        if (monto > disponible)
+          throw new Error(
+            `Saldo insuficiente en ${origen.name}: disponible ${mxn(disponible / 100)}`
+          );
+      }
+
       let eventId: string | null = null;
       if (origen) {
         const ev = await q<{ id: string }>(

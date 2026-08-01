@@ -584,7 +584,14 @@ async function BienBody({ cuenta }: { cuenta: FinancialAccount }) {
 
 /** Préstamo informal: solo abonos, sin tabla ni intereses. */
 async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
-  const detalle = await getCreditoDetalle(cuenta.id);
+  const [detalle, cuentas] = await Promise.all([
+    getCreditoDetalle(cuenta.id),
+    getFinancialAccounts(),
+  ]);
+  const origenes = cuentas
+    .filter((a) => esLiquida(a.kind))
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }))
+    .sort((x, y) => y.balance - x.balance);
   return (
     <div className="mt-6 space-y-6">
       <p className="rounded-app border border-line bg-surface-2 px-3 py-2.5 text-xs leading-snug text-muted">
@@ -601,7 +608,14 @@ async function PrestamoBody({ cuenta }: { cuenta: FinancialAccount }) {
           <ListaVerMas
             etiqueta="abonos"
             items={detalle.pagos.map((p) => (
-              <CreditoPagoItem key={p.id} accountId={cuenta.id} pago={p} />
+              <CreditoPagoItem
+                key={p.id}
+                accountId={cuenta.id}
+                pago={p}
+                saldo={cuenta.balance}
+                origenes={origenes}
+                modo="prestamo"
+              />
             ))}
           />
         )}
@@ -622,6 +636,10 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
   ]);
   // Si un bien apunta a este crédito, se muestra el capital ya cubierto.
   const bien = cuentas.find((a) => a.bien_credito_id === cuenta.id) ?? null;
+  const origenes = cuentas
+    .filter((a) => esLiquida(a.kind))
+    .map((a) => ({ id: a.id, name: a.name, balance: a.balance }))
+    .sort((x, y) => y.balance - x.balance);
   // Todo lo que se muestra es dato capturado: la próxima mensualidad la dice el
   // banco (o el último pago registrado), no una fórmula.
   const proxima = cuenta.next_due_amount ?? cuenta.installment_amount ?? 0;
@@ -745,7 +763,13 @@ async function CreditoBody({ cuenta }: { cuenta: FinancialAccount }) {
           <ListaVerMas
             etiqueta="pagos"
             items={detalle.pagos.map((p) => (
-              <CreditoPagoItem key={p.id} accountId={cuenta.id} pago={p} />
+              <CreditoPagoItem
+                key={p.id}
+                accountId={cuenta.id}
+                pago={p}
+                saldo={cuenta.balance}
+                origenes={origenes}
+              />
             ))}
           />
         )}
