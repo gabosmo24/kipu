@@ -241,6 +241,16 @@ hoy esos botones son inalcanzables en el teléfono—, pero es decisión de dise
 
 ## Fase 5 · Movimiento y detalle
 
+**Estado: hecha** (2026-08-01), en `feat/visual-f5-movimiento`.
+
+Parte ya había caído antes: la curva propia en todas las transiciones (Fase 1) y
+`prefers-reduced-motion` completo (Fase 2). Aquí entraron las duraciones (nada
+de interfaz por encima de 300 ms), el origen de los menús, el hover acotado a
+punteros finos y los restos de `active:scale`.
+
+Regla que queda escrita: **animar es para explicar un cambio, no para
+adornar**. Lo que se ve muchas veces al día se anima menos, no más.
+
 Según la guía de diseño de interacción (Emil Kowalski):
 
 - Aplicar la curva fuerte a las 168 transiciones que hoy usan la de fábrica.
@@ -278,5 +288,5 @@ como protagonista— al resto, en vez de inventar una dirección nueva.
 | 2 · Foco y teclado | `feat/visual-f2-foco` | **hecha** | pendiente |
 | 3 · Componentes base | `feat/visual-f3-componentes` | **hecha** | pendiente |
 | 4 · Pantallas | `feat/visual-f4-pantallas` | **hecha** | pendiente |
-| 5 · Movimiento | — | pendiente | — |
+| 5 · Movimiento | `feat/visual-f5-movimiento` | **hecha** | pendiente |
 | 6 · Identidad | — | opcional | — |
