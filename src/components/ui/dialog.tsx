@@ -66,10 +66,22 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  alCerrar,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  /**
+   * Cerrar al tocar fuera. Va como prop y no lo resuelve Base UI por su cuenta
+   * —de ahí el `disablePointerDismissal` de `Modal`— por lo que se explica
+   * abajo.
+   */
+  alCerrar?: () => void;
 }) {
+  // Dónde empezó el gesto. Si arrancó DENTRO de la caja no cierra, aunque el
+  // dedo se levante fuera: seleccionar el texto de un campo y soltar en el
+  // margen es un gesto normal, y cerraría el formulario con todo lo escrito.
+  const empezoFuera = React.useRef(false);
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -77,7 +89,21 @@ function DialogContent({
           es lo que deja recorrer un formulario más alto que la pantalla. En
           móvil se pega arriba (`items-start`) porque centrado quedaría con el
           teclado encima. */}
-      <div className="scroll-estable fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center">
+      <div
+        className="scroll-estable fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center"
+        onPointerDown={(e) => {
+          empezoFuera.current = e.target === e.currentTarget;
+        }}
+        // Cierra con el `click` completo y no en `pointerdown`, que es cuando
+        // lo haría Base UI. La diferencia importa: al desmontarse en
+        // `pointerdown`, el `click` que viene después aterriza en lo que quedó
+        // destapado, y en Cuentas y Tarjetas eso es un enlace que cubre la
+        // ficha entera — cerrar el modal te metía a la cuenta. Esperando al
+        // clic completo, el gesto muere aquí.
+        onClick={(e) => {
+          if (e.target === e.currentTarget && empezoFuera.current) alCerrar?.();
+        }}
+      >
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={cn(

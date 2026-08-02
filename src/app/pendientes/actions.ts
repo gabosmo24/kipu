@@ -122,14 +122,6 @@ export async function editarTareaAction(_prev: TareaState, fd: FormData): Promis
   return { ok: true, errors: [] };
 }
 
-// Alta rápida (solo título) — para el botón del dashboard.
-export async function agregarTareaRapida(fd: FormData) {
-  const titulo = String(fd.get("titulo") ?? "").trim();
-  if (!titulo) return;
-  await query(`INSERT INTO tareas (titulo) VALUES ($1)`, [titulo]);
-  revalidar();
-}
-
 export async function alternarTarea(id: number, hecha: boolean) {
   await query(
     `UPDATE tareas SET estado = $1, completada_en = $2 WHERE id = $3 OR tarea_padre_id = $3`,

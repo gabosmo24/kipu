@@ -24,7 +24,9 @@ import { getCategoriaMap } from "@/lib/finanzas/categorias";
 import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
 import SaldoSparkline from "@/components/finanzas/saldo-sparkline";
-import AgregarPendienteBoton from "@/components/pendientes/agregar-pendiente-boton";
+import { getEtiquetas, getProyectos } from "@/lib/tareas";
+import TareaForm from "@/components/pendientes/tarea-form";
+import BotonModal from "@/components/ui/boton-modal";
 import AgendarBoton from "@/components/agenda/agendar-boton";
 import { getCurrentUser } from "@/lib/auth";
 import { Tarjeta, clasesTarjeta } from "@/components/ui/paneles";
@@ -80,6 +82,15 @@ export default async function Home() {
     ),
     getCategoriaMap(),
   ]);
+
+  // El alta de pendientes es la MISMA de la pantalla de Pendientes, así que
+  // necesita su catálogo de proyectos y etiquetas. Se pide solo cuando el
+  // bloque vacío se va a pintar: en el caso normal —tener pendientes— el
+  // dashboard no paga esas dos consultas.
+  const sinPendientes = pendientes.length === 0;
+  const [proyectosTarea, etiquetasTarea] = sinPendientes
+    ? await Promise.all([getProyectos(), getEtiquetas()])
+    : [[], []];
 
   const eventosHoy = eventos.filter((e) => e.fecha === hoy);
   const proximosEventos = eventos.filter((e) => e.fecha > hoy).slice(0, 4);
@@ -220,10 +231,15 @@ export default async function Home() {
               Ver →
             </Link>
           </div>
-          {pendientes.length === 0 ? (
+          {sinPendientes ? (
             <div className="flex flex-col items-center gap-2 py-2 text-center">
               <p className="text-sm text-muted">Sin pendientes. 🎉</p>
-              <AgregarPendienteBoton label="Agrega un pendiente" variant="button" />
+              {/* `candidatas` va vacío y no es un olvido: este bloque solo
+                  aparece cuando no hay pendientes abiertos, y las candidatas a
+                  bloquear son justamente esos. */}
+              <BotonModal label="Agrega un pendiente" title="Nuevo pendiente" wide>
+                <TareaForm proyectos={proyectosTarea} etiquetasDisponibles={etiquetasTarea} />
+              </BotonModal>
             </div>
           ) : (
             <ul className="flex flex-col gap-2">

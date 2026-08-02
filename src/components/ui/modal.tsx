@@ -98,10 +98,15 @@ export default function Modal({
       onOpenChange={(abierto) => {
         if (!abierto) onClose();
       }}
+      // Base UI cierra en `pointerdown`, y eso desmontaba el velo antes de que
+      // llegara el `click`: el clic terminaba en lo que quedaba debajo. Cerrar
+      // fuera lo maneja `DialogContent` con `alCerrar`, ya con el clic entero.
+      disablePointerDismissal
     >
       <DialogContent
         // La cruz va en el renglón del título, no flotando en la esquina.
         showCloseButton={false}
+        alCerrar={onClose}
         className={wide ? "max-w-lg" : "max-w-md"}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
