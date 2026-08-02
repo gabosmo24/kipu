@@ -119,6 +119,19 @@ export default async function TarjetasPage() {
             <Kpi label="En débito" value={money(enDebito, base)} tone="success" />
           </div>
 
+          {debitos.length > 0 && (
+            <section className="mb-8">
+              <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
+              <RejillaOrdenable
+                className="rejilla-tarjetas"
+                tarjetas={debitos.map((a) => ({
+                  id: a.id,
+                  nodo: <Plastico account={a} base={base} frentes={frentes} de="tarjetas" />,
+                }))}
+              />
+            </section>
+          )}
+
           {tarjetas.length > 0 && (
             <section className="mb-8">
               <h2 className="mb-2 text-sm font-semibold text-muted">Tarjetas de crédito</h2>
@@ -135,19 +148,6 @@ export default async function TarjetasPage() {
                       de="tarjetas"
                     />
                   ),
-                }))}
-              />
-            </section>
-          )}
-
-          {debitos.length > 0 && (
-            <section className="mb-8">
-              <h2 className="mb-2 text-sm font-semibold text-muted">Débito</h2>
-              <RejillaOrdenable
-                className="rejilla-tarjetas"
-                tarjetas={debitos.map((a) => ({
-                  id: a.id,
-                  nodo: <Plastico account={a} base={base} frentes={frentes} de="tarjetas" />,
                 }))}
               />
             </section>

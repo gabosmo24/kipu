@@ -108,7 +108,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         href={href}
         onClick={alTocarItem}
         title={label}
-        className={`relative flex items-center gap-2 rounded-app py-1 text-xs transition-colors ${
+        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-sm transition-colors ${
           abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
         } ${
           on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
@@ -159,10 +159,10 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             onClick={alTocarItem}
             className={`flex items-center gap-2 ${abierta ? "" : "justify-center lg:justify-start"}`}
           >
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-chip bg-accent text-sm font-bold text-accent-fg">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-chip bg-accent font-bold text-accent-fg">
               K
             </span>
-            <span className={`text-base font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
+            <span className={`text-lg font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
           </Link>
         </div>
 
@@ -228,14 +228,14 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               <Link
                 href="/perfil"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <UserRound size={14} /> Mi perfil
               </Link>
               <Link
                 href="/perfil#notificaciones"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <Bell size={14} /> Notificaciones
               </Link>
@@ -243,7 +243,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 type="button"
                 onClick={() => startTransition(() => logoutAction())}
                 disabled={pending}
-                className="flex w-full items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
+                className="flex w-full items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
               >
                 <LogOut size={14} /> {pending ? "Saliendo…" : "Cerrar sesión"}
               </button>
@@ -252,9 +252,18 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         )}
         <button
           type="button"
-          onClick={() => setMenuPerfil((v) => !v)}
+          // En el riel el menú no cabe —mediría 32 px de ancho—, así que el
+          // primer toque despliega la barra, igual que en los demás ítems. El
+          // segundo ya abre el menú.
+          onClick={() => {
+            if (enPantallaChica() && !abierta) {
+              setAbierta(true);
+              return;
+            }
+            setMenuPerfil((v) => !v);
+          }}
           aria-expanded={menuPerfil}
-          className={`flex w-full items-center gap-2.5 rounded-app py-1.5 text-left text-xs transition-colors ${
+          className={`flex w-full items-center gap-2.5 rounded-app py-1.5 text-left text-sm transition-colors ${
             abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
           } ${
             pathname.startsWith("/perfil") || menuPerfil
@@ -262,16 +271,21 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
         >
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-micro font-semibold">
-            {iniciales || <UserRound size={13} />}
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
+            {iniciales || <UserRound size={14} />}
           </span>
           <span className={`min-w-0 flex-1 ${soloAncha}`}>
-            <span className="block truncate text-xs font-medium text-text">{user.nombre}</span>
-            <span className="block truncate text-micro text-muted">@{user.usuario}</span>
+            <span className="block truncate text-sm font-medium text-text">{user.nombre}</span>
+            <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
-          <Chip tono="accent" className={`px-1 py-0 uppercase ${soloAncha}`}>
-            {user.plan}
-          </Chip>
+          {/* Envuelto y no con la clase encima del chip: `Chip` ya trae
+              `inline-flex`, y en Tailwind esa utilidad le gana a `hidden`. El
+              chip se quedaba visible en el riel y empujaba al avatar fuera. */}
+          <span className={soloAnchaInline}>
+            <Chip tono="accent" className="px-1 py-0 uppercase">
+              {user.plan}
+            </Chip>
+          </span>
         </button>
         </div>
       </aside>
