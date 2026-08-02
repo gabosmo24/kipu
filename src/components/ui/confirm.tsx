@@ -1,15 +1,18 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { TriangleAlert } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { clasesBoton } from "./boton";
 
 type Opts = {
@@ -28,80 +31,47 @@ export function useConfirm() {
   return useContext(Ctx);
 }
 
+/**
+ * El "¿seguro?" de toda la app. `useConfirm()` no cambió.
+ *
+ * El manejo del foco lo pone Base UI. Antes estaba escrito aquí a mano y era
+ * **una copia** de la trampa de foco de `modal.tsx`, ya divergida: allá buscaba
+ * enlaces, inputs y `[tabindex]`, y aquí solo `button:not([disabled])`. Dos
+ * copias de lo más delicado de la app, con reglas distintas.
+ *
+ * Sigue arrancando en Cancelar y no en el botón que ejecuta —un Enter de más no
+ * debe borrar nada—, ahora sin pedirlo: Cancelar es el primer enfocable del
+ * diálogo y Base UI entra por ahí.
+ */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [opts, setOpts] = useState<Opts | null>(null);
   const pedir = useCallback((o: Opts) => setOpts(o), []);
   const cerrar = useCallback(() => setOpts(null), []);
 
-  const caja = useRef<HTMLDivElement>(null);
-  const tituloId = useId();
-
-  useEffect(() => {
-    if (!opts) return;
-    // Este diálogo borra cosas: el foco tiene que estar dentro, no en el fondo,
-    // y volver a su sitio al cerrar.
-    const previo = document.activeElement as HTMLElement | null;
-    const enfocables = () =>
-      Array.from(caja.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []);
-    // Arranca en Cancelar —el primero— y no en el botón destructivo: un Enter
-    // de más no debe borrar nada.
-    enfocables()[0]?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return cerrar();
-      if (e.key !== "Tab") return;
-      const items = enfocables();
-      if (items.length === 0) return;
-      const [ini, fin] = [items[0], items[items.length - 1]];
-      const activo = document.activeElement;
-      if (e.shiftKey && (activo === ini || !caja.current?.contains(activo))) {
-        e.preventDefault();
-        fin.focus();
-      } else if (!e.shiftKey && activo === fin) {
-        e.preventDefault();
-        ini.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      previo?.focus?.();
-    };
-  }, [opts, cerrar]);
-
   return (
     <Ctx.Provider value={pedir}>
       {children}
-      {opts && (
-        // Por encima de modales (60) y avisos (70): confirmar siempre gana.
-        <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-black/40" onClick={cerrar} aria-hidden />
-          <div
-            ref={caja}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={tituloId}
-            className="modal-entra relative w-full max-w-sm rounded-grande border border-line bg-surface p-5 shadow-modal"
-          >
-            <div className="flex items-start gap-3">
+      <AlertDialog
+        open={opts !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto) cerrar();
+        }}
+      >
+        {opts && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
               {opts.peligro && (
-                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-danger/10 text-danger">
+                <AlertDialogMedia className="bg-danger/10 text-danger">
                   <TriangleAlert size={16} />
-                </span>
+                </AlertDialogMedia>
               )}
               <div>
-                <h2 id={tituloId} className="text-sm font-semibold">{opts.titulo ?? "Confirmar"}</h2>
-                <p className="mt-1 text-sm text-muted">{opts.mensaje}</p>
+                <AlertDialogTitle>{opts.titulo ?? "Confirmar"}</AlertDialogTitle>
+                <AlertDialogDescription>{opts.mensaje}</AlertDialogDescription>
               </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={cerrar}
-                className={clasesBoton("texto")}
-              >
-                Cancelar
-              </button>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
               {opts.alterno && (
                 <button
                   type="button"
@@ -114,20 +84,19 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                   {opts.alterno.label}
                 </button>
               )}
-              <button
-                type="button"
+              <AlertDialogAction
+                tono={opts.peligro ? "danger" : "accent"}
                 onClick={() => {
                   opts.onConfirm();
                   cerrar();
                 }}
-                className={clasesBoton("primario", opts.peligro ? "danger" : "accent")}
               >
                 {opts.confirmLabel ?? "Confirmar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </Ctx.Provider>
   );
 }
