@@ -52,7 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/finanzas/creditos", label: "Créditos", icon: Landmark, description: "Préstamos" },
       { href: "/finanzas/msi", label: "MSI", icon: CalendarClock, description: "Compras a meses" },
       { href: "/finanzas/ingresos", label: "Ingresos", icon: ArrowDownLeft, description: "Fuentes de ingreso" },
-      { href: "/finanzas/movimientos", label: "Egresos", icon: ArrowUpRight, description: "Movimientos" },
+      { href: "/finanzas/egresos", label: "Egresos", icon: ArrowUpRight, description: "Gastos, recurrentes y pronóstico" },
       { href: "/finanzas/cobrar", label: "Por cobrar", icon: HandCoins, description: "Lo que te deben" },
     ],
   },

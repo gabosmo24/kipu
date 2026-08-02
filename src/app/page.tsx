@@ -377,7 +377,7 @@ export default async function Home() {
         <Tarjeta anim className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Movimientos recientes</h2>
-            <Link href="/finanzas/movimientos" className="text-xs text-accent">
+            <Link href="/finanzas/egresos" className="text-xs text-accent">
               Todos →
             </Link>
           </div>

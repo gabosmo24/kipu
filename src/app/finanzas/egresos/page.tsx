@@ -24,7 +24,7 @@ import { clasesBoton } from "@/components/ui/boton";
 
 export const dynamic = "force-dynamic";
 
-export default async function MovimientosPage({
+export default async function EgresosPage({
   searchParams,
 }: {
   searchParams: Promise<{ proyecto?: string }>;
@@ -82,7 +82,7 @@ export default async function MovimientosPage({
         </BotonModal>
         {proyectoFiltrado && (
           <Link
-            href="/finanzas/movimientos"
+            href="/finanzas/egresos"
             className={clasesBoton("contorno")}
           >
             <X size={14} /> Quitar filtro

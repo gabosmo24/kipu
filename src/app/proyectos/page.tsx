@@ -102,7 +102,7 @@ export default async function ProyectosPage() {
                   if (!f) return null;
                   return (
                     <Link
-                      href={`/finanzas/movimientos?proyecto=${p.id}`}
+                      href={`/finanzas/egresos?proyecto=${p.id}`}
                       className="mt-3 block rounded-app border border-line px-2.5 py-2 transition-colors hover:border-accent"
                     >
                       <div className="flex items-center justify-between text-micro text-muted">

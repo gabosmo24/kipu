@@ -38,7 +38,7 @@ function revalidar(accountId: string) {
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/creditos");
   revalidatePath("/finanzas/pagos");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath(`/finanzas/cuenta/${accountId}`);
 }
 

@@ -362,7 +362,7 @@ que ya provee el layout, así que no hay props que pasar).
   de deuda, no gasto nuevo).
 - El pago de un pendiente **hereda el proyecto de su tarea**; la migración
   rescató los que ya existían leyendo `metadata->>'tarea_id'`.
-- `/finanzas/movimientos?proyecto=<id>` filtra, y ahí la ventana de fechas se
+- `/finanzas/egresos?proyecto=<id>` filtra, y ahí la ventana de fechas se
   abre a 10 años: un proyecto puede haber empezado hace mucho.
 - Al borrar un proyecto el movimiento se queda (`ON DELETE SET NULL`): es dinero
   que sí salió, solo pierde la etiqueta.

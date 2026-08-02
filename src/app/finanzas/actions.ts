@@ -295,7 +295,7 @@ export async function createMovimientoAction(
     });
     if (!res.ok) return res;
     revalidatePath("/finanzas");
-    revalidatePath("/finanzas/movimientos");
+    revalidatePath("/finanzas/egresos");
     revalidatePath("/finanzas/ingresos");
     revalidatePath("/finanzas/cobrar");
     if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
@@ -326,7 +326,7 @@ export async function createMovimientoAction(
       return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
     }
     revalidatePath("/finanzas");
-    revalidatePath("/finanzas/movimientos");
+    revalidatePath("/finanzas/egresos");
     revalidatePath("/finanzas/cobrar");
     if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
     return { ok: true, errors: [] };
@@ -370,7 +370,7 @@ export async function createMovimientoAction(
   }
 
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath("/proyectos");
   if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
   return { ok: true, errors: [] };
@@ -389,7 +389,7 @@ export async function deleteMovimientoAction(id: string) {
     await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
   }
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/ingresos");
 }
 
@@ -444,7 +444,7 @@ export async function updateTraspasoAction(
   }
 
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/ingresos");
   return { ok: true, errors: [] };
 }
@@ -504,7 +504,7 @@ export async function transferAction(
   }
 
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   return { ok: true, errors: [] };
 }
 

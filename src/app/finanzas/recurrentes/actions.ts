@@ -58,7 +58,7 @@ export async function saveRecurringAction(
 
   revalidatePath("/finanzas/recurrentes");
   revalidatePath("/finanzas/ingresos");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/flujo");
   return { ok: true, errors: [] };
 }

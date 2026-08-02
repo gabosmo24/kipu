@@ -153,7 +153,7 @@ function revalidarPresupuesto() {
   revalidatePath("/", "layout");
   revalidatePath("/finanzas/presupuesto");
   revalidatePath("/finanzas/flujo");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/analisis");
 }
 
