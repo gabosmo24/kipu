@@ -9,6 +9,7 @@ import { textoBadge } from "@/lib/alertas-ui";
 import { logoutAction } from "@/app/perfil/actions";
 import type { Usuario } from "@/lib/auth";
 import { Contador, Chip } from "@/components/ui/chip";
+import SelectorTema from "@/components/ui/selector-tema";
 
 type Badges = { pendientes: number; agendaHoy: number; alertas: number };
 
@@ -260,6 +261,11 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               >
                 <LogOut size={14} /> {pending ? "Saliendo…" : "Cerrar sesión"}
               </button>
+              {/* Al final y separado por la línea: no es un destino como los
+                  de arriba —no lleva a ninguna pantalla— sino un ajuste que se
+                  cambia aquí mismo. Tocarlo no cierra el menú, a propósito:
+                  así se ven los tres temas sin tener que volver a abrirlo. */}
+              <SelectorTema />
             </div>
           </>
         )}
