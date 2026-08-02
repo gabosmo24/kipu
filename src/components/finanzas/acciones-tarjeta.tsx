@@ -44,8 +44,6 @@ export default function AccionesTarjeta({
 
   return (
     <div className="pointer-events-auto flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100">
-      {/* Solo aparece dentro de una rejilla ordenable; en el resto no se pinta. */}
-      <AsaOrden id={account.id} oscuro={plastico} />
       {plastico && (
         <EstiloTarjeta
           accountId={account.id}
@@ -64,6 +62,10 @@ export default function AccionesTarjeta({
       >
         <Pencil size={15} />
       </button>
+      {/* Al final del renglón: es lo primero que se encuentra la mano viniendo
+          del borde derecho de la tarjeta. Solo aparece dentro de una rejilla
+          ordenable; en el resto no se pinta. */}
+      <AsaOrden id={account.id} oscuro={plastico} />
       <Modal
         open={editar}
         onClose={() => setEditar(false)}

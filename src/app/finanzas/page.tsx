@@ -10,6 +10,7 @@ import {
   getArchivedAccounts,
   getFrentes,
   getBudgetComparison,
+  getInstallmentPlans,
 } from "@/lib/finanzas/queries";
 import {
   money,
@@ -30,6 +31,7 @@ import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import GrupoColapsable from "@/components/finanzas/grupo-colapsable";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
+import RejillaOrdenable from "@/components/finanzas/rejilla-ordenable";
 import { Bloque, Cifra, Renglones, Renglon } from "@/components/ui/bloque-datos";
 import { fechaMxCorta } from "@/lib/fechas";
 
@@ -50,7 +52,7 @@ const KIND_ORDER: FinancialAccount["kind"][] = [
 const esPlasticoKind = (k: string) => k === "debit" || k === "credit_card";
 
 export default async function FinanzasPage() {
-  const [accounts, kpis, base, agenda, archivadas, frentes, cmp] = await Promise.all([
+  const [accounts, kpis, base, agenda, archivadas, frentes, cmp, planes] = await Promise.all([
     getFinancialAccounts(),
     getFinancialKpis(),
     getMonedaBase(),
@@ -58,7 +60,23 @@ export default async function FinanzasPage() {
     getArchivedAccounts(),
     getFrentes(),
     getBudgetComparison(todayMx().slice(0, 7)),
+    getInstallmentPlans(),
   ]);
+  // MSI activos por tarjeta: es lo que hace que el pie del plástico diga lo
+  // mismo aquí que en la pantalla de Tarjetas.
+  const msiPorCuenta = new Map<string, number>();
+  for (const p of planes) {
+    if (!p.account_id) continue;
+    if (p.installments_total - p.installments_paid > 0) {
+      msiPorCuenta.set(p.account_id, (msiPorCuenta.get(p.account_id) ?? 0) + 1);
+    }
+  }
+  // Un grupo se puede reordenar solo si tiene TODAS las cuentas de su tipo: el
+  // orden se guarda numerando del 0 en adelante, así que reordenar media lista
+  // dejaría dos numeraciones encimadas. Pasa con las divisas extranjeras, que
+  // se muestran aparte; ésas se acomodan desde Tarjetas, donde van juntas.
+  const completoPorTipo = (kind: string, cuantos: number) =>
+    accounts.filter((a) => a.kind === kind).length === cuantos;
   // "Por pagar" va por mes calendario: si fuera una ventana de 30 días nunca
   // llegaría a cero, porque siempre entran compromisos nuevos por delante.
   const hoy = todayMx();
@@ -271,17 +289,42 @@ export default async function FinanzasPage() {
               total={fmt(g.items.reduce((s, a) => s + a.balance_base, 0))}
               tono={esDeuda(g.kind) ? "negativo" : "positivo"}
             >
-              <div
-                className={
-                  esPlasticoKind(g.kind)
-                    ? "rejilla-tarjetas stagger"
-                    : "grid grid-cols-1 gap-3 stagger sm:grid-cols-2"
-                }
-              >
-                {g.items.map((a) => (
-                  <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
-                ))}
-              </div>
+              {esPlasticoKind(g.kind) && completoPorTipo(g.kind, g.items.length) ? (
+                <RejillaOrdenable
+                  className="rejilla-tarjetas stagger"
+                  tarjetas={g.items.map((a) => ({
+                    id: a.id,
+                    nodo: (
+                      <CuentaCard
+                        account={a}
+                        base={base}
+                        msi={msiPorCuenta.get(a.id)}
+                        frentes={frentes}
+                        creditos={creditosOpc}
+                      />
+                    ),
+                  }))}
+                />
+              ) : (
+                <div
+                  className={
+                    esPlasticoKind(g.kind)
+                      ? "rejilla-tarjetas stagger"
+                      : "grid grid-cols-1 gap-3 stagger sm:grid-cols-2"
+                  }
+                >
+                  {g.items.map((a) => (
+                    <CuentaCard
+                      key={a.id}
+                      account={a}
+                      base={base}
+                      msi={msiPorCuenta.get(a.id)}
+                      frentes={frentes}
+                      creditos={creditosOpc}
+                    />
+                  ))}
+                </div>
+              )}
             </GrupoColapsable>
           ))}
 
@@ -313,7 +356,14 @@ export default async function FinanzasPage() {
                     }
                   >
                     {g.items.map((a) => (
-                      <CuentaCard key={a.id} account={a} base={base} frentes={frentes} creditos={creditosOpc} />
+                      <CuentaCard
+                        key={a.id}
+                        account={a}
+                        base={base}
+                        msi={msiPorCuenta.get(a.id)}
+                        frentes={frentes}
+                        creditos={creditosOpc}
+                      />
                     ))}
                   </div>
                 </GrupoColapsable>

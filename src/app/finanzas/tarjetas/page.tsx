@@ -1,6 +1,5 @@
 import PageHead from "@/components/ui/page-head";
-import Link from "next/link";
-import { CreditCard, Wallet } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import {
   getFinancialAccounts,
   getInstallmentPlans,
@@ -10,129 +9,16 @@ import {
   getArchivedAccounts,
 } from "@/lib/finanzas/queries";
 import { money, esLiquida } from "@/lib/finanzas/dominio";
-import type { FinancialAccount } from "@/lib/finanzas/types";
-import type { Frente } from "@/components/finanzas/frente-select";
-import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import PagoGeneralForm from "@/components/finanzas/pago-general-form";
-import TarjetaPlastico from "@/components/finanzas/tarjeta-plastico";
-import AccionesTarjeta from "@/components/finanzas/acciones-tarjeta";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
 import BotonModal from "@/components/ui/boton-modal";
 import { EstadoVacio, Tarjeta } from "@/components/ui/paneles";
 import { Kpi } from "@/components/ui/bloque-datos";
 import RejillaOrdenable from "@/components/finanzas/rejilla-ordenable";
+import Plastico from "@/components/finanzas/plastico";
 
 export const dynamic = "force-dynamic";
-
-/** Una tarjeta (de crédito o de débito) pintada como el plástico que es. */
-function Plastico({
-  a,
-  base,
-  msi,
-  frentes,
-}: {
-  a: FinancialAccount;
-  base: string;
-  msi?: number;
-  frentes: Frente[];
-}) {
-  const esCredito = a.kind === "credit_card";
-  const uso = esCredito && a.credit_limit ? Math.min(1, a.balance / a.credit_limit) : null;
-
-  return (
-    <TarjetaPlastico kind={a.kind} colorA={a.color_a} colorB={a.color_b} metalico={a.metalico}>
-      {/* Toda la tarjeta lleva al detalle; la paleta va por encima. */}
-      <Link
-        href={`/finanzas/cuenta/${a.id}?de=tarjetas`}
-        aria-label={`Ver ${a.name}`}
-        // Un enlace es arrastrable por defecto: sin esto, tirar de la tarjeta
-        // arranca el arrastre del navegador y se lleva la URL en vez de mover
-        // la tarjeta.
-        draggable={false}
-        className="absolute inset-0 rounded-panel"
-      />
-
-      <div className="pointer-events-none relative flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {esCredito ? (
-            <CreditCard size={18} className="shrink-0 text-slate-700" />
-          ) : (
-            <Wallet size={18} className="shrink-0 text-slate-700" />
-          )}
-          <div className="min-w-0">
-            {/* Sin los últimos dígitos aquí: ya van al centro, en el número.
-                Repetirlos le comía al nombre justo el ancho que le hacía falta
-                en pantalla angosta, donde la tarjeta mide 302 px. Es lo que ya
-                hacía `cuenta-card`, que sí distingue el plástico. */}
-            <div className="truncate font-medium text-slate-900">{a.name}</div>
-            <div className="truncate text-xs text-slate-600">{a.institution ?? ""}</div>
-          </div>
-        </div>
-        <AccionesTarjeta account={a} frentes={frentes} />
-      </div>
-
-      {/* El número, como en la tarjeta física. */}
-      <div className="pointer-events-none relative mt-4 font-mono text-base tracking-[0.18em] text-slate-700">
-        {numeroTarjeta(a.account_mask)}
-      </div>
-
-      {uso !== null && (
-        <div className="pointer-events-none relative mt-auto">
-          {/* Versión corta: el ancho de la tarjeta es fijo y el saldo ya va
-              abajo, así que el detalle largo solo se cortaría. */}
-          <div className="mb-1 flex items-baseline justify-between gap-2 text-micro text-slate-600">
-            <span className="shrink-0">Uso {Math.round(uso * 100)}%</span>
-            <span className="truncate">
-              Disponible{" "}
-              <span className="font-mono">
-                {money((a.credit_limit ?? 0) - a.balance, a.currency)}
-              </span>
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-black/10">
-            <div
-              className={`h-full rounded-full ${
-                uso > 0.8 ? "bg-rose-700" : uso > 0.5 ? "bg-amber-600" : "bg-slate-700"
-              }`}
-              style={{ width: `${uso * 100}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      <div
-        className={`pointer-events-none relative flex items-end justify-between gap-2 ${
-          uso === null ? "mt-auto" : "mt-2"
-        }`}
-      >
-        <div className="min-w-0 truncate text-micro text-slate-600">
-          {[
-            a.cut_day ? `Corte ${a.cut_day}` : null,
-            a.due_day ? `Pago ${a.due_day}` : null,
-            (msi ?? 0) > 0 ? `${msi} MSI` : null,
-            !esCredito ? (a.derived ? "Saldo derivado" : "Saldo capturado") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-        <div className="shrink-0 text-right">
-          <div
-            className={`font-mono text-sm font-semibold ${
-              esCredito ? "text-rose-700" : "text-slate-900"
-            }`}
-          >
-            {esCredito ? "−" : ""}
-            {money(a.balance, a.currency)}
-          </div>
-          {a.currency !== base && (
-            <div className="text-micro text-slate-600">≈ {money(a.balance_base, base)}</div>
-          )}
-        </div>
-      </div>
-    </TarjetaPlastico>
-  );
-}
 
 export default async function TarjetasPage() {
   const [accounts, plans, base, frentes, resumenPagos, archivadas] = await Promise.all([
@@ -240,7 +126,15 @@ export default async function TarjetasPage() {
                 className="rejilla-tarjetas"
                 tarjetas={tarjetas.map((a) => ({
                   id: a.id,
-                  nodo: <Plastico a={a} base={base} msi={msiPorCuenta.get(a.id)} frentes={frentes} />,
+                  nodo: (
+                    <Plastico
+                      account={a}
+                      base={base}
+                      msi={msiPorCuenta.get(a.id)}
+                      frentes={frentes}
+                      de="tarjetas"
+                    />
+                  ),
                 }))}
               />
             </section>
@@ -253,7 +147,7 @@ export default async function TarjetasPage() {
                 className="rejilla-tarjetas"
                 tarjetas={debitos.map((a) => ({
                   id: a.id,
-                  nodo: <Plastico a={a} base={base} frentes={frentes} />,
+                  nodo: <Plastico account={a} base={base} frentes={frentes} de="tarjetas" />,
                 }))}
               />
             </section>
