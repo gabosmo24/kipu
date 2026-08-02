@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Bell, ChevronRight, LogOut, UserRound } from "lucide-react";
+import { Bell, LogOut, UserRound } from "lucide-react";
 import { NAV_LINKS, NAV_GROUPS, type NavLink } from "@/lib/nav";
 import { textoBadge } from "@/lib/alertas-ui";
 import { logoutAction } from "@/app/perfil/actions";
@@ -18,7 +18,6 @@ const SUELTOS = ["/", "/alertas", "/agenda", "/pendientes", "/proyectos", "/cale
 export default function Sidebar({ user, badges }: { user: Usuario; badges: Badges }) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const [cerrados, setCerrados] = useState<Set<string>>(new Set());
   const [menuPerfil, setMenuPerfil] = useState(false);
   // En pantalla chica la barra vive como riel de íconos y se abre al tocar uno.
   // Arranca cerrada en servidor y cliente, así que no hay desajuste al hidratar;
@@ -45,31 +44,17 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
   const soloAncha = abierta ? "" : "hidden lg:block";
   const soloAnchaInline = abierta ? "" : "hidden lg:inline";
 
-  // Estado de los grupos colapsados (persistido, como en hermes).
+  // Con la barra desplegada sobre el contenido, Escape la cierra: es la salida
+  // que uno espera de cualquier cosa que se abre encima.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("kipu.sidebar.grupos");
-      // Hidratación desde localStorage al montar: caso legítimo de setState en efecto.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setCerrados(new Set(JSON.parse(raw) as string[]));
-    } catch {
-      /* noop */
-    }
-  }, []);
+    if (!abierta) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAbierta(false);
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [abierta]);
 
-  function toggleGrupo(id: string) {
-    setCerrados((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem("kipu.sidebar.grupos", JSON.stringify([...next]));
-      } catch {
-        /* noop */
-      }
-      return next;
-    });
-  }
 
   const iniciales = user.nombre
     .split(" ")
@@ -174,53 +159,28 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           ))}
         </div>
 
-        {/* Grupos de finanzas */}
+        {/* Grupos de finanzas. Los títulos ya no se colapsan: eran tres
+            clics para esconder lo que igual se ve de un vistazo, y en el riel
+            no había forma de volver a abrirlos. */}
         {conFinanzas &&
-          NAV_GROUPS.map((g) => {
-            const abierto = !cerrados.has(g.id);
-            return (
-              <div key={g.id}>
-                <button
-                  type="button"
-                  onClick={() => toggleGrupo(g.id)}
-                  aria-expanded={abierto}
-                  className={`w-full items-center gap-1 px-3 pb-1 text-micro font-semibold uppercase tracking-wide text-muted transition-colors hover:text-text ${
-                    abierta ? "flex" : "hidden lg:flex"
-                  }`}
-                >
-                  <ChevronRight size={12} className={`transition-transform ${abierto ? "rotate-90" : ""}`} />
-                  {g.label}
-                </button>
-                {/* En el riel, una línea ocupa el lugar exacto del encabezado.
-                    Sin ella los íconos subían al minimizar y la barra parecía
-                    reacomodarse entera; con ella se quedan clavados donde
-                    estaban y solo cambia el ancho. Mismo alto y mismo `pb` que
-                    el botón de arriba, para que midan igual. */}
-                {!abierta && (
-                  <div aria-hidden className="flex h-5 items-center pb-1 lg:hidden">
-                    <span className="h-px w-full bg-line" />
-                  </div>
-                )}
-                {/* En el riel no se ve el encabezado del grupo, así que
-                    tampoco hay cómo desplegarlo: ahí se muestran todos los
-                    íconos aunque el grupo esté cerrado. Con la barra ancha
-                    —desktop o desplegada— sí manda el colapso. */}
-                <div
-                  className={
-                    abierto
-                      ? "flex flex-col gap-0.5"
-                      : abierta
-                        ? "hidden"
-                        : "flex flex-col gap-0.5 lg:hidden"
-                  }
-                >
-                  {g.items.map((l) => (
-                    <Item key={l.href} link={l} />
-                  ))}
-                </div>
+          NAV_GROUPS.map((g) => (
+            <div key={g.id}>
+              {/* Un solo encabezado para los dos anchos, y de ahí sale la
+                  animación: en el riel el rótulo mide cero y la línea ocupa
+                  todo; al desplegarse la línea primero se estira con la barra y
+                  después cede sitio por la izquierda mientras entran las
+                  letras. Ver `.grupo-*` en globals.css. */}
+              <div className={`grupo-cabecera ${abierta ? "ancha" : "lg:ancha"}`}>
+                <span className="grupo-rotulo">{g.label}</span>
+                <span aria-hidden className="grupo-linea" />
               </div>
-            );
-          })}
+              <div className="flex flex-col gap-0.5">
+                {g.items.map((l) => (
+                  <Item key={l.href} link={l} />
+                ))}
+              </div>
+            </div>
+          ))}
         </nav>
 
         {/* Perfil: al hacer clic se abren las opciones */}
@@ -284,8 +244,14 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
         >
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
-            {iniciales || <UserRound size={14} />}
+          {/* La caja mide lo que un ícono de la lista (14 px) y el círculo se
+              centra en ella desbordando por igual a los dos lados: así el
+              avatar comparte eje con los íconos de arriba, y al minimizar se
+              corre lo mismo que ellos en vez de dar un brinco propio. */}
+          <span className="grid w-3.5 shrink-0 place-items-center">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
+              {iniciales || <UserRound size={14} />}
+            </span>
           </span>
           <span className={`min-w-0 flex-1 ${soloAncha}`}>
             <span className="block truncate text-nav font-medium text-text">{user.nombre}</span>

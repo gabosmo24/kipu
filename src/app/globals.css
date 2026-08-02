@@ -201,6 +201,70 @@ html {
   min-height: calc(var(--text-nav--line-height) + 0.5rem);
 }
 
+/* Encabezado de grupo de la barra lateral (FINANZAS, PLANEACIÓN, GESTIÓN).
+   Es el MISMO elemento en los dos anchos, y de ahí sale la animación: en el
+   riel el rótulo mide cero y la línea ocupa todo el ancho; al desplegarse, la
+   línea primero se estira sola —porque la barra crece— y después cede sitio
+   por la izquierda mientras el rótulo se abre y aparece.
+
+   El orden lo dan los retardos: el rótulo espera a que la barra termine de
+   ensancharse (0.2 s) y solo entonces empuja la línea. Al revés no hace falta
+   coreografía: al cerrar, todo se va a la vez. */
+.grupo-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* Mismo alto que un renglón de rótulo con su `pb`, para que los íconos de
+     abajo no se muevan al cambiar de ancho. */
+  height: 1.25rem;
+  padding-bottom: 0.25rem;
+  overflow: hidden;
+  /* Sangrado igual al de los íconos, para que el rótulo forme columna con
+     ellos. En el riel se va a cero y la línea ocupa todo el ancho; entra con
+     el mismo retardo que las letras, así no rompe la secuencia. */
+  padding-left: 0;
+  transition: padding-left 0.25s var(--ease-in-out) 0.2s;
+}
+
+.grupo-cabecera.ancha {
+  padding-left: 0.75rem;
+}
+
+.grupo-rotulo {
+  flex: 0 0 auto;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  transition:
+    max-width 0.25s var(--ease-in-out) 0.2s,
+    opacity 0.2s var(--ease-out) 0.3s;
+}
+
+.grupo-cabecera.ancha .grupo-rotulo {
+  max-width: 10rem;
+  opacity: 1;
+}
+
+.grupo-linea {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grupo-cabecera,
+  .grupo-rotulo {
+    transition: none;
+  }
+}
+
 .scroll-estable {
   scrollbar-gutter: stable;
   /* Delgada a propósito: el hueco se reserva siempre, así que conviene que
