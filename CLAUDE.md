@@ -14,8 +14,43 @@ App para llevar **finanzas, agenda, pendientes y calendario**. Multiusuario
   `src/app/globals.css` con `@theme inline`
 - **lucide-react** para íconos
 - **PostgreSQL** vía driver `pg` (SQL crudo, sin ORM)
+- **shadcn** (Base UI) para componentes de catálogo — ver abajo
+- **next-themes** para el selector claro/oscuro
 
 Regla del proyecto: **no instalar dependencias hasta que se necesiten.**
+
+### shadcn conviviendo con el sistema de Kipu
+Los componentes se agregan con `npx shadcn@latest add <nombre>` y caen en
+`src/components/ui/`. Kipu ya tenía su propia paleta y sus propios componentes,
+así que shadcn **no manda**: se le puentea a lo que ya existe.
+- Su `init` pisó `--accent`, `--muted` y `--border` con grises fijos, cambió la
+  fuente por Geist y metió un `@layer base` que repintaba **todos** los bordes y
+  el `body`. Está revertido. Si algún día se vuelve a correr `init`, hay que
+  revisar el diff de `globals.css` y `layout.tsx` antes de darlo por bueno.
+- Sus nombres de color (`--background`, `--primary`, `--card`…) apuntan a los
+  tokens de Kipu, en el bloque "Puente hacia shadcn" de `globals.css`. Por eso
+  sus componentes salen con los colores de Kipu y cambian de tema solos, sin
+  bloque `.dark` aparte.
+- **`bg-muted` hay que cambiarlo por `bg-surface-2`** al pegar un componente:
+  en Kipu `muted` es color de texto gris y en shadcn es un fondo tenue, y como
+  `bg-` y `text-` salen de la misma variable no hay mapeo que arregle eso. Lo
+  mismo aplica a `accent`, que aquí es el índigo de marca y allá un resalte.
+- `@custom-variant dark` apunta a `[data-theme="dark"]`, no a la clase `.dark`
+  que trae shadcn de fábrica.
+
+### Tema claro/oscuro
+`TemaProvider` (`components/tema-provider.tsx`) escribe `data-theme` en el
+`<html>` y de ahí lo recogen los bloques `[data-theme="light"]` / `["dark"]` que
+ya vivían en `globals.css`. Tres estados: claro, oscuro y el del sistema (el de
+fábrica). El control es `ui/selector-tema.tsx` y vive **dentro del menú de
+perfil** de la barra lateral; tocarlo no cierra el menú.
+- La preferencia se guarda en el navegador (`localStorage`), no en la BD: es de
+  este dispositivo, no de la cuenta.
+- El `<html>` lleva `suppressHydrationWarning` porque el tema se escribe antes
+  de que React hidrate.
+- `disableTransitionOnChange` apaga las transiciones mientras cambia: si no,
+  solo se difuminan los elementos con `transition-colors` y el resto salta, y la
+  pantalla se recolorea a dos tiempos.
 
 ## Cómo se corre
 ```bash

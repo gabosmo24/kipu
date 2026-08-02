@@ -15,6 +15,7 @@ import {
 } from "@/components/agenda/proyectos-context";
 import Avisos from "@/components/alertas/avisos";
 import SinArrastreDeEnlaces from "@/components/ui/sin-arrastre-de-enlaces";
+import TemaProvider from "@/components/tema-provider";
 import { contarNoLeidas, generarAlertas } from "@/lib/alertas";
 
 const sans = Plus_Jakarta_Sans({
@@ -75,8 +76,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="es" className={`${sans.variable} ${mono.variable}`}>
+    // `suppressHydrationWarning` porque el tema se escribe en el `<html>` antes
+    // de que React hidrate: el servidor no puede saber qué eligió este
+    // navegador, y sin esto React avisaría de una diferencia que es a propósito.
+    <html lang="es" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
+        <TemaProvider>
         {/* Va fuera del `if` de sesión: también aplica en entrar y registrarse. */}
         <SinArrastreDeEnlaces />
         {user ? (
@@ -106,6 +111,7 @@ export default async function RootLayout({
         ) : (
           children
         )}
+        </TemaProvider>
       </body>
     </html>
   );

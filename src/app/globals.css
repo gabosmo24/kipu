@@ -1,4 +1,11 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* shadcn viene cableado a modo oscuro por clase (`.dark`). Kipu ya lo tenía
+   por atributo desde antes, así que se apunta `dark:` al mismo interruptor:
+   un solo switch mueve a los dos, y no hay que acordarse de poner la clase. */
+@custom-variant dark ([data-theme="dark"] &);
 
 /* ---------------------------------------------------------------------------
    Kipu — sistema de diseño. Tokens por CSS vars, tema claro/oscuro. Acento
@@ -67,6 +74,48 @@
   /* Para lo que se mueve *dentro* de la pantalla, no lo que entra o sale:
      acelera y frena, como algo que de verdad viaja de un sitio a otro. */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* --- Puente hacia shadcn ------------------------------------------------
+     shadcn trae su propia lista de nombres (`--background`, `--primary`…) y
+     su init la escribió con grises oklch fijos, que además pisaron el índigo
+     de Kipu. En vez de tener dos paletas conviviendo, cada nombre suyo apunta
+     a un token de arriba: sus componentes salen con los colores de Kipu y
+     cambian de tema solos, sin bloque `.dark` aparte.
+
+     Dos nombres significan cosas distintas en cada sistema, y ahí no hay
+     mapeo que valga porque `bg-` y `text-` salen de la MISMA variable:
+       `muted`  — en Kipu es color de TEXTO gris; en shadcn es un FONDO tenue.
+       `accent` — en Kipu es el índigo de marca; en shadcn es un fondo de
+                  resalte para el ítem de menú bajo el cursor.
+     Al pegar un componente de shadcn hay que cambiarle `bg-muted` por
+     `bg-surface-2`. Lo demás entra tal cual. */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-fg);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted-foreground: var(--muted);
+  --accent-foreground: var(--accent-fg);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--accent);
+  --chart-1: var(--accent);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: var(--danger);
+  --chart-5: var(--muted);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-fg);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -183,6 +232,43 @@
      tocar una sola clase. */
   --default-transition-timing-function: var(--ease-out);
   --default-transition-duration: 160ms;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* El hueco de la barra de scroll se reserva siempre: así el contenido no se
@@ -834,5 +920,22 @@ body.arrastrando-orden [data-orden-id] a {
   [class*="hover:translate-"]:hover,
   .group:hover [class*="group-hover:translate-"] {
     transform: none;
+  }
+}
+
+/* Aquí el init de shadcn había puesto su paleta oscura y un `@layer base` que
+   le daba a CADA elemento de la app su color de borde y al `body` su fondo y
+   su texto. Sobraban las dos cosas: la paleta oscura ya la tiene Kipu arriba
+   —y con el puente de tokens los nombres de shadcn la siguen solos—, y el
+   `body` ya está resuelto más arriba en este archivo.
+
+   Del borde por defecto sí queda algo, porque Tailwind v4 dejó el borde en
+   `currentColor` y los componentes de shadcn que escriben `border` a secas
+   saldrían del color del texto. Va acotado a sus propios subárboles, que se
+   reconocen por `data-slot`, para no repintar el resto de la app. */
+@layer base {
+  [data-slot],
+  [data-slot] * {
+    @apply border-border outline-ring/50;
   }
 }
