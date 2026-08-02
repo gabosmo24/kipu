@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { transferAction, type TransferState } from "@/app/finanzas/actions";
 import { todayMx, esActivo } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
@@ -11,6 +11,7 @@ import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import PieFormulario from "@/components/ui/pie-formulario";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: TransferState = { ok: false, errors: [] };
 
@@ -24,14 +25,12 @@ export default function TraspasoForm({
   const [state, formAction, pending] = useActionState(transferAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Traspaso registrado");
-      formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Traspaso registrado");
+    formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   const propias = accounts.filter((a) => esActivo(a.kind));
 

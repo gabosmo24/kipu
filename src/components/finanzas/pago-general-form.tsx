@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { CalendarClock, Info, Scissors } from "lucide-react";
 import { payAction, type PayState } from "@/app/finanzas/pagos/actions";
 import { mxn, todayMx, diaYMes } from "@/lib/finanzas/dominio";
@@ -11,6 +11,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { clasesChip } from "@/components/ui/chip";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: PayState = { ok: false, errors: [] };
 type Origen = { id: string; name: string; balance: number };
@@ -36,12 +37,10 @@ export default function PagoGeneralForm({
   // Cerrar al terminar la Server Action: reacción a algo asíncrono, no a un
   // render. Va keyeado por identidad de `state` para no cerrarse solo si se
   // vuelve a abrir.
-  useEffect(() => {
-    if (state.ok) {
-      cerrarModal();
-      avisar.exito("Pago registrado");
-    }
-  }, [state, cerrarModal]);
+  useAlGuardar(state, () => {
+    cerrarModal();
+    avisar.exito("Pago registrado");
+  });
 
   const destino = destinos.find((d) => d.id === destinoId);
   const esTarjeta = destino?.kind === "credit_card";

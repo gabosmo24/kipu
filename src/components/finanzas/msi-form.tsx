@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { saveMsiPlanAction, type MsiState } from "@/app/finanzas/cuenta/actions";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
@@ -8,6 +8,7 @@ import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import PieFormulario from "@/components/ui/pie-formulario";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: MsiState = { ok: false, errors: [] };
 
@@ -28,14 +29,12 @@ export default function MsiForm({
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Compra a meses registrada");
-      formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Compra a meses registrada");
+    formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   return (
     <form ref={formRef} action={formAction}>

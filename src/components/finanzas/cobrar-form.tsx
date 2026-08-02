@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveReceivableAction, type ReceivableState } from "@/app/finanzas/cobrar/actions";
 import { RECEIVABLE_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
@@ -12,6 +12,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 export default function CobrarForm({
@@ -32,18 +33,15 @@ export default function CobrarForm({
   const [state, formAction, pending] = useActionState(saveReceivableAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito(editar ? "Por cobrar actualizado" : "Por cobrar registrado");
-      if (!editar) {
-        formRef.current?.reset();
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setMonto("");
-      }
-      onDone?.();
-      cerrarModal();
+  useAlGuardar(state, () => {
+    avisar.exito(editar ? "Por cobrar actualizado" : "Por cobrar registrado");
+    if (!editar) {
+      formRef.current?.reset();
+      setMonto("");
     }
-  }, [state, editar, onDone, cerrarModal]);
+    onDone?.();
+    cerrarModal();
+  });
 
   return (
     <form ref={formRef} action={formAction}>

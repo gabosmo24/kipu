@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useTransition } from "react";
+import { useActionState, useTransition } from "react";
 import { Archive, Users } from "lucide-react";
 import {
   updateAccountAction,
@@ -24,6 +24,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: CuentaState = { ok: false, errors: [] };
 export default function EditarCuentaForm({
@@ -43,13 +44,11 @@ export default function EditarCuentaForm({
   const confirmar = useConfirm();
   const cerrarModal = useModalClose();
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Cuenta actualizada");
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Cuenta actualizada");
+    onDone?.();
+    cerrarModal();
+  });
 
   const esTarjeta = account.kind === "credit_card";
   const esCred = esCredito(account.kind);

@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { X, Wallet, Tag, Link2 } from "lucide-react";
 import { useCategorias } from "@/components/finanzas/categorias-context";
 import {
@@ -17,6 +17,7 @@ import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: TareaState = { ok: false, errors: [] };
 export default function TareaForm({
@@ -72,14 +73,12 @@ export default function TareaForm({
     setEtiqueta("");
   }
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito(editar ? "Pendiente actualizado" : "Pendiente creado");
-      formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, editar, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito(editar ? "Pendiente actualizado" : "Pendiente creado");
+    formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   function addSub() {
     const v = sub.trim();

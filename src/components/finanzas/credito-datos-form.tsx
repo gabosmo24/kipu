@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import {
   guardarDatosCreditoAction,
   type CreditoState,
@@ -13,6 +13,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -25,12 +26,10 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
   const cerrarModal = useModalClose();
   const [state, formAction, pending] = useActionState(guardarDatosCreditoAction, inicial);
 
-  useEffect(() => {
-    if (state.ok) {
-      cerrarModal();
-      avisar.exito("Datos del crédito guardados");
-    }
-  }, [state, cerrarModal]);
+  useAlGuardar(state, () => {
+    cerrarModal();
+    avisar.exito("Datos del crédito guardados");
+  });
 
   return (
     <form action={formAction}>

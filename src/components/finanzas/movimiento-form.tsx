@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Users } from "lucide-react";
 import {
   createMovimientoAction,
@@ -18,6 +18,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 export default function MovimientoForm({
@@ -58,19 +59,16 @@ export default function MovimientoForm({
   const formRef = useRef<HTMLFormElement>(null);
 
   // Al guardar con éxito, limpiar el formulario.
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Movimiento registrado");
-      formRef.current?.reset();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCategoria("");
-      setMonto("");
-      setEsCobro(false);
-      setReceivableId("");
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Movimiento registrado");
+    formRef.current?.reset();
+    setCategoria("");
+    setMonto("");
+    setEsCobro(false);
+    setReceivableId("");
+    onDone?.();
+    cerrarModal();
+  });
 
   const subOptions = subcats.filter((s) => s.category === categoria);
   const esEspejo = tipo === "outflow" && categoria === "espejo";
