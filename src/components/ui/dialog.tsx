@@ -48,7 +48,15 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
-      className={cn("fixed inset-0 z-[60] bg-black/40", className)}
+      className={cn(
+        // El desenfoque va detrás de `supports-[]` a propósito: donde no hay
+        // `backdrop-filter` la capa oscura sola sigue haciendo su trabajo, y no
+        // se queda un fondo a medias. El velo negro no baja al agregarlo —lo
+        // que estorba de un tablero de finanzas son las CIFRAS, y el desenfoque
+        // es justo lo que las vuelve ilegibles sin apagar la pantalla entera—.
+        "fixed inset-0 z-[60] bg-black/40 supports-[backdrop-filter]:backdrop-blur-sm",
+        className
+      )}
       {...props}
     />
   );
