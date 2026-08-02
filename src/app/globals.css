@@ -154,6 +154,14 @@
   --text-micro: 0.6875rem;
   --text-micro--line-height: 1rem;
 
+  /* Un escalón propio para la barra lateral: 12.5 px. Cae entre `xs` y `sm`
+     porque la barra pide letra más chica que el contenido —está siempre a la
+     vista y no se lee, se reconoce— pero 12 se quedaba corto. Es el único
+     sitio donde se usa; se declara como token y no como valor suelto para que
+     cambiarlo sea una línea. */
+  --text-nav: 0.78125rem;
+  --text-nav--line-height: 1.125rem;
+
   /* RADIOS — cuatro, con una regla clara cada uno, en vez de los ocho que
      convivían. `panel` y `app` valían 12 y 10 px para la MISMA tarjeta, y
      llegaban a chocar dentro del mismo archivo. */
@@ -183,6 +191,218 @@
    `.scroll-estable` les guarda el hueco aunque todavía no haya barra. */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Lo que mide el riel por dentro: 56 del riel, menos su borde, menos el
+   padding del nav. Es el ancho de la ranura y de ahí sale todo lo demás. */
+:root {
+  --riel-util: calc(3.5rem - 1px - 0.75rem);
+}
+
+/* Un solo eje vertical para toda la barra: logo, íconos y avatar van en una
+   ranura que mide justo el riel por dentro, así que su centro cae en el mismo
+   píxel esté la barra ancha o angosta. No es que se muevan poquito al abrir:
+   no se mueven nada. Lo único que pasa es que a la derecha aparece el texto. */
+.ranura-barra {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--riel-util);
+}
+
+/* El texto que solo existe con la barra ancha. Se abre y se cierra en vez de
+   aparecer de golpe, que es lo que hacía `hidden`/`inline`.
+
+   Los retardos viven en el estado ABIERTO, no en el cerrado, y por eso solo
+   se notan al abrir: la transición que manda es la del estado al que se va.
+   Abrir es coreografía —primero ensancha la barra, luego entran las letras—;
+   cerrar no: el texto se va primero y de un jalón, si no se queda colgando
+   mientras la barra ya se cerró y lo corta a media palabra. */
+.velo-barra {
+  /* `0%` y no `0`: el navegador no sabe interpolar una longitud con un
+     porcentaje, así que contra `100%` el ancho daba un brinco en vez de
+     abrirse. Entre dos porcentajes sí anima. */
+  max-width: 0%;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 0.15s var(--ease-in-out),
+    opacity 0.1s var(--ease-out);
+}
+
+.velo-barra.ancha {
+  max-width: 100%;
+  opacity: 1;
+  transition:
+    max-width 0.25s var(--ease-in-out) 0.2s,
+    opacity 0.2s var(--ease-out) 0.3s;
+}
+
+@media (min-width: 1024px) {
+  .velo-barra {
+    max-width: 100%;
+    opacity: 1;
+  }
+}
+
+/* Cada renglón de la barra lateral mide lo mismo esté el texto o no. En el
+   riel el rótulo se oculta y, sin caja de línea, la fila se encogía 4 px: los
+   íconos subían un poco por cada uno y al minimizar la barra parecía
+   reacomodarse entera. El alto es el de la línea del texto más su padding. */
+.fila-nav {
+  min-height: calc(var(--text-nav--line-height) + 0.5rem);
+}
+
+/* El aire de la derecha solo con la barra ancha: es para que el contador no
+   se pegue al borde. En el riel estorbaría —le comería sitio a la ranura, que
+   ahí ocupa todo— y el fondo del hover se quedaría más angosto que el ícono. */
+.fila-nav.ancha {
+  padding-right: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .fila-nav {
+    padding-right: 0.5rem;
+  }
+}
+
+/* El renglón del perfil mide siempre lo que mide con sus dos líneas —nombre y
+   usuario—, aunque en el riel solo se vea el círculo. Si no, el pie encoge al
+   minimizar y, como está anclado abajo, su línea superior y el avatar bajan
+   diez píxeles: justo el brinco que se veía al abrir. */
+.fila-perfil {
+  min-height: calc(var(--text-nav--line-height) + 1rem + 0.5rem);
+}
+
+/* Encabezado de grupo de la barra lateral (FINANZAS, PLANEACIÓN, GESTIÓN).
+   Es el MISMO elemento en los dos anchos, y de ahí sale la animación: en el
+   riel el rótulo mide cero y la línea ocupa todo el ancho; al desplegarse, la
+   línea primero se estira sola —porque la barra crece— y después cede sitio
+   por la izquierda mientras el rótulo se abre y aparece.
+
+   El orden lo dan los retardos: el rótulo espera a que la barra termine de
+   ensancharse (0.2 s) y solo entonces empuja la línea. Al revés no hace falta
+   coreografía: al cerrar, todo se va a la vez. */
+.grupo-cabecera {
+  display: flex;
+  align-items: center;
+  /* El hueco entre el rótulo y la línea se anima junto con el rótulo. Fijo
+     sobrevivía al rótulo de ancho cero y empujaba la línea 8 px a la derecha:
+     en el riel quedaba descentrada mientras todo lo demás no. Va en el `gap`
+     y no como `padding` del rótulo porque `max-width: 0` no puede encoger un
+     borde-caja por debajo de su propio padding: se quedaba en 8 px. */
+  column-gap: 0;
+  /* Mismo alto que un renglón de rótulo con su `pb`, para que los íconos de
+     abajo no se muevan al cambiar de ancho. */
+  height: 1.25rem;
+  padding-bottom: 0.25rem;
+  overflow: hidden;
+  /* Sangrado hasta donde empieza el ícono —la mitad de lo que le sobra a la
+     ranura—, para que el rótulo forme columna con ellos. En el riel se va a
+     cero y la línea ocupa todo el ancho; entra con el mismo retardo que las
+     letras, así no rompe la secuencia. */
+  padding-left: 0;
+  transition:
+    padding-left 0.15s var(--ease-in-out),
+    column-gap 0.15s var(--ease-in-out);
+}
+
+/* Desplegada en pantalla chica lo dice la clase; en escritorio lo dice el
+   ancho. No vale `lg:ancha`: `ancha` es una clase propia y Tailwind no le
+   genera variantes, así que en escritorio los rótulos no aparecían. */
+.grupo-cabecera.ancha {
+  padding-left: calc((var(--riel-util) - 0.875rem) / 2);
+  column-gap: 0.5rem;
+  transition:
+    padding-left 0.25s var(--ease-in-out) 0.2s,
+    column-gap 0.25s var(--ease-in-out) 0.2s;
+}
+
+@media (min-width: 1024px) {
+  .grupo-cabecera {
+    padding-left: calc((var(--riel-util) - 0.875rem) / 2);
+    column-gap: 0.5rem;
+  }
+}
+
+.grupo-rotulo {
+  flex: 0 0 auto;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  transition:
+    max-width 0.15s var(--ease-in-out),
+    opacity 0.1s var(--ease-out);
+}
+
+.grupo-cabecera.ancha .grupo-rotulo {
+  max-width: 10rem;
+  opacity: 1;
+  transition:
+    max-width 0.25s var(--ease-in-out) 0.2s,
+    opacity 0.2s var(--ease-out) 0.3s;
+}
+
+@media (min-width: 1024px) {
+  .grupo-rotulo {
+    max-width: 10rem;
+    opacity: 1;
+  }
+}
+
+.grupo-linea {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Los estados abiertos van nombrados aparte: su transición gana por
+     especificidad y sin mencionarlos aquí seguirían animando. */
+  .grupo-cabecera,
+  .grupo-cabecera.ancha,
+  .grupo-rotulo,
+  .grupo-cabecera.ancha .grupo-rotulo,
+  .velo-barra,
+  .velo-barra.ancha {
+    transition: none;
+  }
+}
+
+/* La barra lateral se desplaza sin reservar hueco cuando es riel: con 56 px,
+   los 11 que se lleva `scrollbar-gutter` dejaban los íconos centrados en 45 y
+   se veían corridos a la izquierda. Ahí la barra se oculta —se recorre con la
+   rueda o el dedo— y el hueco solo se reserva cuando hay ancho de sobra. */
+.scroll-barra-lateral {
+  scrollbar-width: none;
+}
+.scroll-barra-lateral::-webkit-scrollbar {
+  width: 0;
+}
+
+@media (min-width: 1024px) {
+  .scroll-barra-lateral {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+  }
 }
 
 .scroll-estable {
