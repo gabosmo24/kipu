@@ -426,6 +426,15 @@ button:not(:disabled):active {
   transform: scale(0.99);
 }
 
+/* Los botones que solo son un ícono no se encogen: con el zoom del navegador
+   por debajo del 100 % el elemento ya no cae en píxeles enteros, y ese 1 % se
+   redondea a un píxel entero de brinco. En 28 px se ve como si el ícono
+   bailara. Aquí el clic se confirma con el fondo, que no mueve nada. */
+button:not(:disabled).area-toque:active {
+  transform: none;
+  background-color: color-mix(in oklab, currentColor 12%, transparent);
+}
+
 /* Tarjetas con pinta de plástico (débito y crédito). La sombra y el levantón
    van aquí y no en clases arbitrarias de Tailwind: con paréntesis y comas
    dentro (rgba) esas clases no siempre se generan, y una sombra que no sale es

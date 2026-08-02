@@ -108,13 +108,13 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         href={href}
         onClick={alTocarItem}
         title={label}
-        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-sm transition-colors ${
+        className={`relative flex items-center gap-2 rounded-app py-1 text-xs transition-colors ${
           abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
         } ${
           on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
         }`}
       >
-        <Icon size={15} strokeWidth={2} className="shrink-0" />
+        <Icon size={14} strokeWidth={2} className="shrink-0" />
         <span className={`flex-1 truncate ${soloAnchaInline}`}>{label}</span>
         {badge !== null &&
           (abierta ? (
@@ -146,23 +146,23 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
 
       {/* Espaciador: guarda el lugar de la barra en el flujo. La barra va fija,
           así que desplegarla no re-acomoda ni empuja el contenido. */}
-      <div aria-hidden className="w-14 shrink-0 lg:w-60" />
+      <div aria-hidden className="w-14 shrink-0 lg:w-56" />
 
       <aside
         className={`fixed left-0 top-0 z-50 scroll-estable flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
-          abierta ? "w-60 shadow-modal lg:shadow-none" : "w-14 lg:w-60"
+          abierta ? "w-56 shadow-modal lg:shadow-none" : "w-14 lg:w-56"
         }`}
       >
-        <div className={abierta ? "px-5 py-5" : "px-2 py-5 lg:px-5"}>
+        <div className={abierta ? "px-4 py-4" : "px-2 py-4 lg:px-4"}>
           <Link
             href="/"
             onClick={alTocarItem}
             className={`flex items-center gap-2 ${abierta ? "" : "justify-center lg:justify-start"}`}
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-chip bg-accent font-bold text-accent-fg">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-chip bg-accent text-sm font-bold text-accent-fg">
               K
             </span>
-            <span className={`text-lg font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
+            <span className={`text-base font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
           </Link>
         </div>
 
@@ -228,24 +228,24 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               <Link
                 href="/perfil"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
-                <UserRound size={15} /> Mi perfil
+                <UserRound size={14} /> Mi perfil
               </Link>
               <Link
                 href="/perfil#notificaciones"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
-                <Bell size={15} /> Notificaciones
+                <Bell size={14} /> Notificaciones
               </Link>
               <button
                 type="button"
                 onClick={() => startTransition(() => logoutAction())}
                 disabled={pending}
-                className="flex w-full items-center gap-2.5 rounded-chip px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
+                className="flex w-full items-center gap-2 rounded-chip px-2.5 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
               >
-                <LogOut size={15} /> {pending ? "Saliendo…" : "Cerrar sesión"}
+                <LogOut size={14} /> {pending ? "Saliendo…" : "Cerrar sesión"}
               </button>
             </div>
           </>
@@ -254,7 +254,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           type="button"
           onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`flex w-full items-center gap-3 rounded-app py-2 text-left text-sm transition-colors ${
+          className={`flex w-full items-center gap-2.5 rounded-app py-1.5 text-left text-xs transition-colors ${
             abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
           } ${
             pathname.startsWith("/perfil") || menuPerfil
@@ -262,14 +262,14 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
         >
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
-            {iniciales || <UserRound size={14} />}
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-micro font-semibold">
+            {iniciales || <UserRound size={13} />}
           </span>
           <span className={`min-w-0 flex-1 ${soloAncha}`}>
-            <span className="block truncate text-sm font-medium text-text">{user.nombre}</span>
-            <span className="block truncate text-xs text-muted">@{user.usuario}</span>
+            <span className="block truncate text-xs font-medium text-text">{user.nombre}</span>
+            <span className="block truncate text-micro text-muted">@{user.usuario}</span>
           </span>
-          <Chip tono="accent" className={`uppercase ${soloAncha}`}>
+          <Chip tono="accent" className={`px-1 py-0 uppercase ${soloAncha}`}>
             {user.plan}
           </Chip>
         </button>

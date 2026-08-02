@@ -14,6 +14,7 @@ import {
   type ProyectoOpcion,
 } from "@/components/agenda/proyectos-context";
 import Avisos from "@/components/alertas/avisos";
+import SinArrastreDeEnlaces from "@/components/ui/sin-arrastre-de-enlaces";
 import { contarNoLeidas, generarAlertas } from "@/lib/alertas";
 
 const sans = Plus_Jakarta_Sans({
@@ -76,6 +77,8 @@ export default async function RootLayout({
   return (
     <html lang="es" className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
+        {/* Va fuera del `if` de sesión: también aplica en entrar y registrarse. */}
+        <SinArrastreDeEnlaces />
         {user ? (
           <ConfirmProvider>
             <CategoriasProvider categorias={categorias}>
