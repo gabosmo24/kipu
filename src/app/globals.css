@@ -154,6 +154,14 @@
   --text-micro: 0.6875rem;
   --text-micro--line-height: 1rem;
 
+  /* Un escalón propio para la barra lateral: 12.5 px. Cae entre `xs` y `sm`
+     porque la barra pide letra más chica que el contenido —está siempre a la
+     vista y no se lee, se reconoce— pero 12 se quedaba corto. Es el único
+     sitio donde se usa; se declara como token y no como valor suelto para que
+     cambiarlo sea una línea. */
+  --text-nav: 0.78125rem;
+  --text-nav--line-height: 1.125rem;
+
   /* RADIOS — cuatro, con una regla clara cada uno, en vez de los ocho que
      convivían. `panel` y `app` valían 12 y 10 px para la MISMA tarjeta, y
      llegaban a chocar dentro del mismo archivo. */
@@ -183,6 +191,14 @@
    `.scroll-estable` les guarda el hueco aunque todavía no haya barra. */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Cada renglón de la barra lateral mide lo mismo esté el texto o no. En el
+   riel el rótulo se oculta y, sin caja de línea, la fila se encogía 4 px: los
+   íconos subían un poco por cada uno y al minimizar la barra parecía
+   reacomodarse entera. El alto es el de la línea del texto más su padding. */
+.fila-nav {
+  min-height: calc(var(--text-nav--line-height) + 0.5rem);
 }
 
 .scroll-estable {

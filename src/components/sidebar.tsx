@@ -108,7 +108,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         href={href}
         onClick={alTocarItem}
         title={label}
-        className={`relative flex items-center gap-2.5 rounded-app py-1.5 text-sm transition-colors ${
+        className={`fila-nav relative flex items-center gap-2.5 rounded-app py-1 text-nav transition-colors ${
           abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
         } ${
           on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
@@ -191,6 +191,16 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                   <ChevronRight size={12} className={`transition-transform ${abierto ? "rotate-90" : ""}`} />
                   {g.label}
                 </button>
+                {/* En el riel, una línea ocupa el lugar exacto del encabezado.
+                    Sin ella los íconos subían al minimizar y la barra parecía
+                    reacomodarse entera; con ella se quedan clavados donde
+                    estaban y solo cambia el ancho. Mismo alto y mismo `pb` que
+                    el botón de arriba, para que midan igual. */}
+                {!abierta && (
+                  <div aria-hidden className="flex h-5 items-center pb-1 lg:hidden">
+                    <span className="h-px w-full bg-line" />
+                  </div>
+                )}
                 {/* En el riel no se ve el encabezado del grupo, así que
                     tampoco hay cómo desplegarlo: ahí se muestran todos los
                     íconos aunque el grupo esté cerrado. Con la barra ancha
@@ -224,18 +234,28 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
               onClick={() => setMenuPerfil(false)}
               className="fixed inset-0 z-10 cursor-default"
             />
-            <div className="menu-arriba absolute bottom-[calc(100%-0.5rem)] left-3 right-3 z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante">
+            {/* En el riel el menú no cabe dentro de 56 px, así que sale al
+                lado con ancho propio. Va `fixed` y no `absolute` porque la
+                barra recorta con `overflow-y`, y lo cortaría. Con la barra
+                ancha vuelve a colgar de arriba del botón. */}
+            <div
+              className={`menu-arriba z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante ${
+                abierta
+                  ? "absolute bottom-[calc(100%-0.5rem)] left-3 right-3"
+                  : "fixed bottom-3 left-[3.75rem] w-52 lg:absolute lg:bottom-[calc(100%-0.5rem)] lg:left-3 lg:right-3 lg:w-auto"
+              }`}
+            >
               <Link
                 href="/perfil"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-nav text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <UserRound size={14} /> Mi perfil
               </Link>
               <Link
                 href="/perfil#notificaciones"
                 onClick={() => setMenuPerfil(false)}
-                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="flex items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-nav text-muted transition-colors hover:bg-surface-2 hover:text-text"
               >
                 <Bell size={14} /> Notificaciones
               </Link>
@@ -243,7 +263,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 type="button"
                 onClick={() => startTransition(() => logoutAction())}
                 disabled={pending}
-                className="flex w-full items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
+                className="flex w-full items-center gap-2.5 rounded-chip px-2.5 py-1.5 text-nav text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-60"
               >
                 <LogOut size={14} /> {pending ? "Saliendo…" : "Cerrar sesión"}
               </button>
@@ -252,18 +272,11 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         )}
         <button
           type="button"
-          // En el riel el menú no cabe —mediría 32 px de ancho—, así que el
-          // primer toque despliega la barra, igual que en los demás ítems. El
-          // segundo ya abre el menú.
-          onClick={() => {
-            if (enPantallaChica() && !abierta) {
-              setAbierta(true);
-              return;
-            }
-            setMenuPerfil((v) => !v);
-          }}
+          // El perfil no navega a ningún lado: abre su menú, y eso vale igual
+          // en el riel. Es el único ítem que no despliega la barra al tocarlo.
+          onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`flex w-full items-center gap-2.5 rounded-app py-1.5 text-left text-sm transition-colors ${
+          className={`fila-nav flex w-full items-center gap-2.5 rounded-app py-1 text-left text-nav transition-colors ${
             abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
           } ${
             pathname.startsWith("/perfil") || menuPerfil
@@ -275,7 +288,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             {iniciales || <UserRound size={14} />}
           </span>
           <span className={`min-w-0 flex-1 ${soloAncha}`}>
-            <span className="block truncate text-sm font-medium text-text">{user.nombre}</span>
+            <span className="block truncate text-nav font-medium text-text">{user.nombre}</span>
             <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
           {/* Envuelto y no con la clase encima del chip: `Chip` ya trae
