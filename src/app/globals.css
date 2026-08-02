@@ -537,6 +537,12 @@ button:not(:disabled):active {
   opacity: 0.3;
 }
 
+/* Con el arrastre en marcha, el enlace que cubre la fila deja de responder:
+   es lo que hacía que el navegador enseñara su URL encima de la tarjeta. */
+body.arrastrando-orden [data-orden-id] a {
+  pointer-events: none;
+}
+
 .orden-volando {
   cursor: grabbing;
   scale: 1.03;

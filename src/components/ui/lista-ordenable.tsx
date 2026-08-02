@@ -104,7 +104,14 @@ export default function ListaOrdenable({
       scrollSpeed: 12,
       ghostClass: "orden-hueco",
       dragClass: "orden-volando",
+      // Mientras dura el arrastre, el enlace que cubre la fila queda inerte:
+      // es el que hace que el navegador enseñe su URL encima de la tarjeta, y
+      // además un clic accidental al soltar no debe navegar a ningún lado.
+      onStart() {
+        document.body.classList.add("arrastrando-orden");
+      },
       onEnd(evt) {
+        document.body.classList.remove("arrastrando-orden");
         const { oldIndex, newIndex, item, from } = evt;
         if (oldIndex == null || newIndex == null || oldIndex === newIndex) return;
         // Deshacer lo que Sortable hizo en el DOM: aquí manda React.
