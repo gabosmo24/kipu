@@ -86,9 +86,46 @@ export default function RejillaOrdenable({
   // Dónde está el puntero. En una referencia y no en estado porque lo consulta
   // el bucle de desplazamiento en cada cuadro y no debe repintar nada.
   const puntero = useRef({ x: 0, y: 0 });
+  // Dónde estaban el puntero y la tarjeta cuando se la tomó. Con esas dos
+  // anclas se calcula cuánto tiene que correrse la tarjeta para quedar pegada
+  // al cursor, aunque su hueco se haya movido de sitio mientras tanto.
+  const anclas = useRef<{
+    id: string;
+    puntero: { x: number; y: number };
+    hueco: { x: number; y: number };
+  } | null>(null);
   // El orden con el que se arrancó el arrastre: al soltar solo se guarda si de
   // verdad cambió algo.
   const [ordenAlTomar, setOrdenAlTomar] = useState<string[]>([]);
+
+  /** El envoltorio de una tarjeta y la capa de dentro, que es la que se mueve. */
+  const capasDe = useCallback((id: string) => {
+    const hueco = caja.current?.querySelector<HTMLElement>(
+      `[data-orden-id="${CSS.escape(id)}"]`
+    );
+    return { hueco, capa: hueco?.firstElementChild as HTMLElement | undefined };
+  }, []);
+
+  /**
+   * Pega la tarjeta al cursor.
+   *
+   * No basta con el desplazamiento del puntero: mientras arrastras, su hueco se
+   * va cambiando de lugar entre las demás. Por eso se le resta cuánto se movió
+   * el hueco — si no, la tarjeta daría un brinco cada vez que se reacomoda.
+   *
+   * Se escribe directo en el nodo y no por estado: son decenas de eventos por
+   * segundo y repintar React en cada uno se sentiría pesado.
+   */
+  const pegarAlCursor = useCallback(() => {
+    const a = anclas.current;
+    if (!a) return;
+    const { hueco, capa } = capasDe(a.id);
+    if (!hueco || !capa) return;
+    const dx = puntero.current.x + window.scrollX - a.puntero.x - (hueco.offsetLeft - a.hueco.x);
+    const dy = puntero.current.y + window.scrollY - a.puntero.y - (hueco.offsetTop - a.hueco.y);
+    capa.style.transition = "none";
+    capa.style.transform = `translate(${dx}px, ${dy}px) scale(1.03)`;
+  }, [capasDe]);
 
   // Si el servidor manda otro orden —se agregó o se archivó una tarjeta— se
   // adopta. Se ajusta durante el render y no en un efecto: así no hay un pintado
@@ -106,7 +143,14 @@ export default function RejillaOrdenable({
       // Solo el botón principal; con el derecho se abre el menú del navegador.
       if (e.button !== 0) return;
       e.preventDefault();
+      const hueco = (e.target as HTMLElement).closest<HTMLElement>("[data-orden-id]");
+      if (!hueco) return;
       puntero.current = { x: e.clientX, y: e.clientY };
+      anclas.current = {
+        id,
+        puntero: { x: e.clientX + window.scrollX, y: e.clientY + window.scrollY },
+        hueco: { x: hueco.offsetLeft, y: hueco.offsetTop },
+      };
       setOrdenAlTomar(orden);
       setArrastrando(id);
     },
@@ -121,19 +165,44 @@ export default function RejillaOrdenable({
     /** Sobre cuál tarjeta está el puntero ahora mismo, y reacomodar si cambió. */
     function reacomodar() {
       const { x, y } = puntero.current;
-      // La tarjeta en el aire va en `pointer-events: none`, así que esto ve la
-      // que está debajo del dedo, que es sobre la que se quiere soltar.
-      const bajo = document
-        .elementFromPoint(x, y)
-        ?.closest<HTMLElement>("[data-orden-id]");
+      // Todas las capas bajo el cursor y no solo la primera: la tarjeta en el
+      // aire va pegada al cursor, y aunque su envoltorio deja pasar el puntero,
+      // sus botones de acción lo reponen. Sin recorrer hacia abajo, el cursor
+      // se encontraba a sí mismo y no reacomodaba nada.
+      let bajo: HTMLElement | null = null;
+      for (const capa of document.elementsFromPoint(x, y)) {
+        const env = (capa as HTMLElement).closest<HTMLElement>("[data-orden-id]");
+        if (!env || env.dataset.ordenId === arrastrando) continue;
+        bajo = env;
+        break;
+      }
       const destino = bajo?.dataset.ordenId;
-      if (!destino || destino === arrastrando) return;
+      if (!destino) return;
       if (!caja.current?.contains(bajo!)) return; // otra rejilla: no se mezclan
 
       setOrden((actual) => {
         const desde = actual.indexOf(arrastrando!);
         const hasta = actual.indexOf(destino);
         if (desde < 0 || hasta < 0 || desde === hasta) return actual;
+
+        // Hay que haber rebasado el CENTRO de la vecina, no solo haberla
+        // tocado. Sin esto el orden oscila: al intercambiarse, el cursor cae
+        // sobre la otra y la manda de vuelta, ida y vuelta en cada cuadro.
+        // Pasado el centro, deshacer el cambio exige volver a cruzarlo, que es
+        // lo que da el "clic" de que se acomodó.
+        const rD = bajo!.getBoundingClientRect();
+        const rA = capasDe(arrastrando!).hueco?.getBoundingClientRect();
+        if (rA) {
+          const cD = { x: rD.x + rD.width / 2, y: rD.y + rD.height / 2 };
+          const cA = { x: rA.x + rA.width / 2, y: rA.y + rA.height / 2 };
+          // El eje que de verdad separa a las dos: en la misma fila manda la
+          // horizontal; si la vecina está en otro renglón, la vertical.
+          const porFilas = Math.abs(cD.y - cA.y) > Math.abs(cD.x - cA.x);
+          const donde = porFilas ? y : x;
+          const centro = porFilas ? cD.y : cD.x;
+          if (hasta > desde ? donde < centro : donde > centro) return actual;
+        }
+
         const copia = [...actual];
         copia.splice(hasta, 0, ...copia.splice(desde, 1));
         return copia;
@@ -142,6 +211,7 @@ export default function RejillaOrdenable({
 
     function alMover(e: PointerEvent) {
       puntero.current = { x: e.clientX, y: e.clientY };
+      pegarAlCursor();
       reacomodar();
     }
 
@@ -166,7 +236,9 @@ export default function RejillaOrdenable({
       else if (y > alto - ZONA) dy = VEL * (1 - (alto - y) / ZONA);
       if (dy !== 0) {
         window.scrollBy(0, dy);
-        // Al desplazarse cambia lo que hay bajo el dedo aunque él no se mueva.
+        // Al desplazarse cambia lo que hay bajo el dedo aunque él no se mueva,
+        // y la tarjeta tiene que seguir pegada a él.
+        pegarAlCursor();
         reacomodar();
       }
       cuadro = requestAnimationFrame(desplazar);
@@ -176,6 +248,17 @@ export default function RejillaOrdenable({
     // `orden` viene del cierre y está al día: el efecto se rearma en cada
     // reacomodo, que es justo lo que hace falta para guardar el orden final.
     function alSoltar() {
+      const a = anclas.current;
+      if (a) {
+        const { capa } = capasDe(a.id);
+        if (capa) {
+          // Aterriza: se suelta la transformación con transición, así la
+          // tarjeta viaja del cursor a su hueco en vez de aparecer allí.
+          capa.style.transition = "";
+          capa.style.transform = "";
+        }
+      }
+      anclas.current = null;
       setArrastrando(null);
       if (orden.join() !== ordenAlTomar.join()) {
         startTransition(() => reordenarCuentasAction(orden));
@@ -193,7 +276,7 @@ export default function RejillaOrdenable({
       window.removeEventListener("pointerup", alSoltar);
       window.removeEventListener("pointercancel", alSoltar);
     };
-  }, [arrastrando, orden, ordenAlTomar]);
+  }, [arrastrando, orden, ordenAlTomar, pegarAlCursor, capasDe]);
 
   /**
    * Que las demás se hagan a un lado en vez de saltar.
@@ -230,6 +313,9 @@ export default function RejillaOrdenable({
         nodo.style.transform = "";
       });
     }
+    // El hueco de la arrastrada también acaba de cambiar de sitio: hay que
+    // recalcular su desplazamiento antes de pintar, o daría un brinco.
+    if (arrastrando) pegarAlCursor();
   });
 
   // Indexadas por id, para pintarlas en el orden del estado sin volver a
@@ -249,18 +335,15 @@ export default function RejillaOrdenable({
             // `transition-transform` tiene que estar en la clase: al soltar, el
             // FLIP borra la transición en línea y cae en esta.
             className={`transition-transform duration-200 ${
-              arrastrando === id ? "pointer-events-none" : ""
+              // En el aire: por encima de las demás y dejando pasar el puntero,
+              // para que la prueba de qué hay debajo encuentre a las vecinas.
+              arrastrando === id ? "pointer-events-none relative z-10" : ""
             }`}
           >
-            <div
-              className={
-                arrastrando === id
-                  ? // En el aire: se levanta y deja pasar el puntero, para que
-                    // la prueba de qué hay debajo encuentre a las vecinas.
-                    "scale-[1.03] opacity-80 transition-transform"
-                  : ""
-              }
-            >
+            {/* La capa de dentro es la que se pega al cursor. La escala va en
+                la transformación en línea, junto al desplazamiento: `transform`
+                es una sola propiedad y no caben las dos por separado. */}
+            <div className="transition-transform duration-200">
               {porId.get(id)}
             </div>
           </div>

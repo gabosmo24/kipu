@@ -46,6 +46,10 @@ function Plastico({
       <Link
         href={`/finanzas/cuenta/${a.id}?de=tarjetas`}
         aria-label={`Ver ${a.name}`}
+        // Un enlace es arrastrable por defecto: sin esto, tirar de la tarjeta
+        // arranca el arrastre del navegador y se lleva la URL en vez de mover
+        // la tarjeta.
+        draggable={false}
         className="absolute inset-0 rounded-panel"
       />
 

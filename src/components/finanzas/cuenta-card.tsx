@@ -67,6 +67,8 @@ export default function CuentaCard({
       <Link
         href={`/finanzas/cuenta/${account.id}`}
         aria-label={`Ver ${account.name}`}
+        // Un enlace es arrastrable por defecto y se llevaría la URL.
+        draggable={false}
         className="absolute inset-0 rounded-panel"
       />
 
