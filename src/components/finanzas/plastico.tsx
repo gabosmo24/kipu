@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CreditCard, Wallet } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { money, ENTITY_LABEL } from "@/lib/finanzas/dominio";
@@ -6,6 +9,7 @@ import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import TarjetaPlastico from "./tarjeta-plastico";
 import AccionesTarjeta from "./acciones-tarjeta";
 import type { Frente } from "./frente-select";
+import { alClicDeFila } from "@/components/ui/desplegable";
 
 /**
  * Una tarjeta —de crédito o de débito— pintada como el plástico que es.
@@ -32,6 +36,8 @@ export default function Plastico({
   /** De dónde se entró, para que el enlace de volver regrese al mismo sitio. */
   de?: "tarjetas";
 }) {
+  const router = useRouter();
+  const href = `/finanzas/cuenta/${account.id}${de ? `?de=${de}` : ""}`;
   const esCredito = account.kind === "credit_card";
   const uso =
     esCredito && account.credit_limit
@@ -44,19 +50,14 @@ export default function Plastico({
       colorA={account.color_a}
       colorB={account.color_b}
       metalico={account.metalico}
+      // Tocar la tarjeta la abre, pero con un manejador y no con un enlace que
+      // la cubra: esa capa era la que hacía que el navegador enseñara la URL
+      // encima y la que impedía arrastrarla desde el cuerpo. El nombre sí es un
+      // enlace de verdad, para el teclado y para abrir en otra pestaña.
+      onClick={alClicDeFila(() => router.push(href))}
+      className="cursor-pointer"
     >
-      {/* Toda la tarjeta lleva al detalle; los botones van por encima. */}
-      <Link
-        href={`/finanzas/cuenta/${account.id}${de ? `?de=${de}` : ""}`}
-        aria-label={`Ver ${account.name}`}
-        // Un enlace es arrastrable por defecto: sin esto, tirar de la tarjeta
-        // arranca el arrastre del navegador y se lleva la URL en vez de mover
-        // la tarjeta.
-        draggable={false}
-        className="absolute inset-0 rounded-panel"
-      />
-
-      <div className="pointer-events-none relative flex items-start justify-between gap-3">
+      <div className="relative flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {esCredito ? (
             <CreditCard size={18} className="shrink-0 text-slate-700" />
@@ -67,7 +68,12 @@ export default function Plastico({
             {/* Sin los últimos dígitos aquí: ya van al centro, en el número.
                 Repetirlos le comía al nombre justo el ancho que le hacía falta
                 en pantalla angosta, donde la tarjeta mide 302 px. */}
-            <div className="truncate font-medium text-slate-900">{account.name}</div>
+            <Link
+              href={href}
+              className="block truncate font-medium text-slate-900 hover:underline"
+            >
+              {account.name}
+            </Link>
             {/* Con el frente: si agregas una cuenta de otro frente, se
                 distingue de un vistazo sin tener que abrirla. */}
             <div className="truncate text-xs text-slate-600">

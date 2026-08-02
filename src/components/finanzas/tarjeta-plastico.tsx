@@ -6,7 +6,8 @@ import { fondoTarjeta, reflejoTarjeta, resolverEstilo } from "@/lib/finanzas/tar
  *
  * Vive aparte porque la usan dos pantallas (Cuentas y Tarjetas) y tener el
  * degradado definido en dos lugares es la forma segura de que se despeguen.
- * Es Server Component: solo pinta, no tiene estado.
+ * Solo pinta: no tiene estado. Acepta los atributos sueltos de un `div`
+ * porque quien la usa a veces necesita un manejador de clic encima.
  *
  * Con `metalico` se le suma el corte de luz que la cruza y el destello que la
  * recorre en hover; sin él queda el reflejo suave, que es como se ve un
@@ -19,6 +20,7 @@ export default function TarjetaPlastico({
   metalico = true,
   className = "",
   children,
+  ...resto
 }: {
   kind: string;
   colorA: string | null;
@@ -26,7 +28,7 @@ export default function TarjetaPlastico({
   metalico?: boolean;
   className?: string;
   children: React.ReactNode;
-}) {
+} & React.HTMLAttributes<HTMLDivElement>) {
   const estilo = resolverEstilo(kind, colorA, colorB);
 
   return (
@@ -35,6 +37,7 @@ export default function TarjetaPlastico({
         metalico ? "metal" : ""
       } ${className}`}
       style={{ background: fondoTarjeta(estilo) }}
+      {...resto}
     >
       <span
         aria-hidden

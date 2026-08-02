@@ -111,10 +111,14 @@ export default function Modal({
     };
 
     window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+    // En `documentElement` y no en `body`: el hueco de la barra lo reserva
+    // `html { scrollbar-gutter: stable }`, y quitarle el scroll al body rompe
+    // esa reserva. La página se ensanchaba 15 px al abrir cualquier modal y
+    // todo se recorría de golpe.
+    document.documentElement.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
       previo?.focus?.();
     };
   }, [open, onClose]);
