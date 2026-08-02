@@ -1,7 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useRef } from "react";
-import { createPortal } from "react-dom";
+import { createContext, useContext } from "react";
 import {
   ArrowDownLeft,
   CalendarPlus,
@@ -18,6 +17,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogClose } from "@/components/ui/dialog";
 
 // Íconos por nombre: el Modal es Client Component y no puede recibir funciones
 // desde un Server Component.
@@ -52,7 +52,26 @@ export function useModalClose() {
   return useContext(ModalCloseCtx);
 }
 
-// Modal centrado (overlay). Aparece sobre la pantalla sin empujar el contenido.
+/**
+ * Modal centrado. Aparece sobre la pantalla sin empujar el contenido.
+ *
+ * El comportamiento —trampa de foco, devolverlo al cerrar, Escape, bloquear el
+ * scroll, dejar inerte el fondo y el ARIA— lo pone Base UI a través de
+ * `ui/dialog.tsx`. Antes estaba escrito aquí a mano y tenía cuatro huecos:
+ *
+ * 1. La trampa de foco descartaba lo oculto con `offsetParent !== null`, pero
+ *    un elemento en `position: fixed` **también** tiene `offsetParent` nulo, así
+ *    que cualquier control fijo dentro del modal quedaba fuera del tabulador.
+ * 2. El fondo no quedaba inerte: el tabulador no llegaba, pero un lector de
+ *    pantalla seguía recorriendo la página de atrás.
+ * 3. Dos modales encimados se peleaban por `documentElement.style.overflow`: al
+ *    cerrar el de adentro lo limpiaba con el de afuera todavía abierto.
+ * 4. No compensaba el ancho de la barra de scroll al bloquearla (aquí no se
+ *    notaba porque `scrollbar-gutter: stable` ya reserva el hueco, pero
+ *    dependía de eso).
+ *
+ * La API no cambió: los 33 sitios que lo usan siguen igual.
+ */
 export default function Modal({
   open,
   onClose,
@@ -71,94 +90,42 @@ export default function Modal({
   icon?: ModalIcon;
   tone?: ModalTone;
 }) {
-  const caja = useRef<HTMLDivElement>(null);
-  const tituloId = useId();
+  const Icon = icon ? MODAL_ICONS[icon] : null;
 
-  useEffect(() => {
-    if (!open) return;
-    // A quién hay que devolverle el foco al cerrar: si no, el tabulador
-    // reaparece al principio de la página y se pierde el sitio donde ibas.
-    const previo = document.activeElement as HTMLElement | null;
-
-    const enfocables = () =>
-      Array.from(
-        caja.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        ) ?? []
-      ).filter((el) => el.offsetParent !== null);
-
-    // El primer campo, o el propio diálogo: el foco tiene que entrar al modal,
-    // porque si se queda atrás se navega el fondo sin ver nada.
-    const primero = enfocables()[0] ?? caja.current;
-    primero?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return onClose();
-      if (e.key !== "Tab") return;
-      // Trampa de foco: el tabulador da la vuelta dentro del diálogo en vez de
-      // irse al contenido de atrás, que sigue ahí pero no se puede usar.
-      const items = enfocables();
-      if (items.length === 0) return;
-      const [ini, fin] = [items[0], items[items.length - 1]];
-      const activo = document.activeElement;
-      if (e.shiftKey && (activo === ini || !caja.current?.contains(activo))) {
-        e.preventDefault();
-        fin.focus();
-      } else if (!e.shiftKey && activo === fin) {
-        e.preventDefault();
-        ini.focus();
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    // En `documentElement` y no en `body`: el hueco de la barra lo reserva
-    // `html { scrollbar-gutter: stable }`, y quitarle el scroll al body rompe
-    // esa reserva. La página se ensanchaba 15 px al abrir cualquier modal y
-    // todo se recorría de golpe.
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = "";
-      previo?.focus?.();
-    };
-  }, [open, onClose]);
-
-  // En el servidor no hay `document`; los modales siempre arrancan cerrados, así
-  // que esto nunca cambia lo que se pinta al hidratar.
-  if (!open || typeof document === "undefined") return null;
-
-  // Se monta en el `body` y no donde se declaró: si no, cualquier ancestro con
-  // `overflow: hidden` —como las tarjetas— lo recorta.
-  return createPortal(
-    <div className="fixed inset-0 z-[60] scroll-estable flex items-start justify-center overflow-y-auto p-4 sm:items-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
-      <div
-        ref={caja}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={tituloId}
-        tabIndex={-1}
-        className={`modal-entra relative my-auto w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-grande border border-line bg-surface p-5 shadow-modal`}
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(abierto) => {
+        if (!abierto) onClose();
+      }}
+      // Base UI cierra en `pointerdown`, y eso desmontaba el velo antes de que
+      // llegara el `click`: el clic terminaba en lo que quedaba debajo. Cerrar
+      // fuera lo maneja `DialogContent` con `alCerrar`, ya con el clic entero.
+      disablePointerDismissal
+    >
+      <DialogContent
+        // La cruz va en el renglón del título, no flotando en la esquina.
+        showCloseButton={false}
+        alCerrar={onClose}
+        className={wide ? "max-w-lg" : "max-w-md"}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id={tituloId} className="flex items-center gap-2.5 text-base font-semibold">
-            {icon && (
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONO[tone]}`}>
-                {(() => {
-                  const Icon = MODAL_ICONS[icon];
-                  return <Icon size={16} />;
-                })()}
+          <DialogTitle className="flex items-center gap-2.5">
+            {Icon && (
+              <span
+                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONO[tone]}`}
+              >
+                <Icon size={16} />
               </span>
             )}
             {title}
-          </h2>
-          <button type="button" onClick={onClose} className="area-toque text-muted hover:text-text" aria-label="Cerrar">
+          </DialogTitle>
+          <DialogClose className="area-toque text-muted hover:text-text" aria-label="Cerrar">
             <X size={18} />
-          </button>
+          </DialogClose>
         </div>
         <ModalCloseCtx.Provider value={onClose}>{children}</ModalCloseCtx.Provider>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   );
 }

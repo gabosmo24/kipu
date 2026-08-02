@@ -9,6 +9,7 @@ import { ES_HEX } from "@/lib/agenda-ui";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: ProyectoState = { ok: false, errors: [] };
 const COLORES = ["#0d9488", "#2563ff", "#e0408a", "#f5a524", "#16a34a", "#dc2626", "#8b5cf6"];
@@ -24,6 +25,7 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Proyecto creado");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();

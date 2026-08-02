@@ -10,6 +10,7 @@ import { useModalClose } from "@/components/ui/modal";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { clasesChip } from "@/components/ui/chip";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: PayState = { ok: false, errors: [] };
 type Origen = { id: string; name: string; balance: number };
@@ -36,7 +37,10 @@ export default function PagoGeneralForm({
   // render. Va keyeado por identidad de `state` para no cerrarse solo si se
   // vuelve a abrir.
   useEffect(() => {
-    if (state.ok) cerrarModal();
+    if (state.ok) {
+      cerrarModal();
+      avisar.exito("Pago registrado");
+    }
   }, [state, cerrarModal]);
 
   const destino = destinos.find((d) => d.id === destinoId);

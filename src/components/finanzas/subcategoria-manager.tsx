@@ -13,6 +13,7 @@ import { campoCls } from "@/components/ui/campo";
 import { MensajeError, Tarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: SubcatState = { ok: false, errors: [] };
 export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[] }) {
@@ -20,7 +21,10 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
   const [, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      avisar.exito("Subcategoría guardada");
+    }
   }, [state]);
 
   const catMap = useCategoriaMap();

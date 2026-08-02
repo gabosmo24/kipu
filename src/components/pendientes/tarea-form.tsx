@@ -16,6 +16,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: TareaState = { ok: false, errors: [] };
 export default function TareaForm({
@@ -73,11 +74,12 @@ export default function TareaForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito(editar ? "Pendiente actualizado" : "Pendiente creado");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();
     }
-  }, [state, onDone, cerrarModal]);
+  }, [state, editar, onDone, cerrarModal]);
 
   function addSub() {
     const v = sub.trim();

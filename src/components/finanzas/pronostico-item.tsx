@@ -21,6 +21,7 @@ import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
 import { Flecha } from "@/components/ui/desplegable";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: ForecastState = { ok: false, errors: [] };
 export default function PronosticoItem({
@@ -48,8 +49,11 @@ export default function PronosticoItem({
 
   // Colapsar al registrar con éxito (reacción a Server Action).
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (state.ok) setMode("none");
+    if (state.ok) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMode("none");
+      avisar.exito("Pronóstico actualizado");
+    }
   }, [state]);
 
   return (

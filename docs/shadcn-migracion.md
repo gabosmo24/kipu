@@ -30,7 +30,7 @@ no treinta.
 | `ui/confirm.tsx` | 19 | `alert-dialog` | **Sí** |
 | `deudor-input.tsx` | 1 | `combobox` | **Sí** |
 | `<select>` nativos | 26 | `native-select` / `select` | Parcial |
-| `avisos.tsx` | 1 | `sonner` | Tal vez |
+| `avisos.tsx` | 1 | ~~`sonner`~~ → `toast` | ✅ Hecho (`e91e4f8`) |
 | `ui/segmentado.tsx` | 12 | `toggle-group` | Mejor arréglalo en casa |
 | `ui/desplegable.tsx` | 8 | `collapsible` | Solo si quieres la animación |
 | `title=` (íconos solos) | 48 | `tooltip` | Solo casos puntuales |
@@ -117,18 +117,26 @@ El `select` dibujado solo se justifica en dos sitios:
 
 En el resto, cambiarlo es perder el selector del sistema a cambio de nada.
 
-### 5. `avisos.tsx` → `sonner` — tal vez
+### 5. `avisos.tsx` → `toast` ✅ hecho
 
-Lo que ganarías: apilado con colapso, deslizar para descartar, pausa al pasar el
-cursor, y una sola región `aria-live` bien puesta en vez de un `role="status"`
-por aviso (que se pierde si dos entran juntos).
+**Aquí me equivoqué al recomendar y queda corregido: decía `sonner` y va
+`toast`.** Los dos están en el registro, pero `sonner` trae su propio motor de
+renderizado, así que habría metido una segunda maquinaria al lado de Base UI,
+que es con lo que quedó instalado el proyecto. `toast` es el de Base UI.
 
-Lo que hay que cuidar: tus avisos llevan dos enlaces y un botón de permiso
-dentro. Sonner acepta JSX propio, así que cabe, pero deja de ser un cambio
-trivial. El `slice(-4)` y la memoria de descartados en `localStorage` son
-lógica tuya que se queda.
+Lo que se ganó: apilado con colapso, deslizar para descartar, pausa al pasar el
+cursor, y una sola región `aria-live` en vez de un `role="status"` por aviso
+(que se perdía si dos entraban juntos).
 
-Ganancia media. No urge.
+Y apareció un problema que no había visto: el `slice(-4)` **tiraba los avisos
+viejos a partir del quinto sin avisar** — ni se colapsaban ni se contaban,
+simplemente dejaban de existir. Ahora se apilan.
+
+Lo de Kipu se quedó: el sondeo cada minuto, la memoria de descartados en
+`localStorage`, el reintento al volver a la pestaña y la notificación del
+sistema. Las acciones van como fila de enlaces y no con el `ToastAction` de Base
+UI, que admite una sola cuando una alerta trae "Ver", "Todas las alertas" y a
+veces el permiso de notificaciones.
 
 ---
 
@@ -264,14 +272,19 @@ Salió del repaso; ninguno depende de migrar nada.
 
 ## Orden sugerido
 
-1. `ui/modal.tsx` → `dialog`. Un archivo, arregla cuatro cosas, y estrena el
-   patrón de "envoltura propia, motor de shadcn".
-2. `ui/confirm.tsx` → `alert-dialog`. Mismo patrón, y mata la copia de la
-   trampa de foco.
-3. Lo del `aria-describedby` en `Campo`, que es chico y toca todos los
-   formularios.
-4. `deudor-input.tsx` → `combobox`.
-5. De ahí, lo demás según haga falta.
+1. ~~`ui/modal.tsx` → `dialog`~~ ✅ `f821c94`. Un archivo, y los 33 usos sin
+   tocar. Ojo con lo que salió después (`1af06ee`): Base UI cierra en
+   `pointerdown`, así que el `click` posterior caía en lo que quedaba
+   destapado y cerrar el modal te metía a la tarjeta. Va
+   `disablePointerDismissal` y el cierre con el clic completo.
+2. ~~`ui/confirm.tsx` → `alert-dialog`~~ ✅ `17daaf4`. Con esto ya no queda
+   ninguna trampa de foco escrita a mano. Cambió una conducta: el clic fuera
+   ya no cancela, porque en Base UI un `AlertDialog` no lo permite.
+3. ~~`avisos.tsx` → `toast`~~ ✅ `e91e4f8`.
+4. Lo del `aria-describedby` en `Campo`, que es chico y toca todos los
+   formularios. **Es lo siguiente.**
+5. `deudor-input.tsx` → `combobox`.
+6. De ahí, lo demás según haga falta.
 
 Al pegar cualquier componente, acuérdate de la regla de `CLAUDE.md`:
 **`bg-muted` va a `bg-surface-2`**.

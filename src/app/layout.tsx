@@ -16,6 +16,7 @@ import {
 import Avisos from "@/components/alertas/avisos";
 import SinArrastreDeEnlaces from "@/components/ui/sin-arrastre-de-enlaces";
 import TemaProvider from "@/components/tema-provider";
+import { Toaster } from "@/components/ui/toast";
 import { contarNoLeidas, generarAlertas } from "@/lib/alertas";
 
 const sans = Plus_Jakarta_Sans({
@@ -82,7 +83,9 @@ export default async function RootLayout({
     <html lang="es" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
       <body className="font-sans">
         <TemaProvider>
-        {/* Va fuera del `if` de sesión: también aplica en entrar y registrarse. */}
+        {/* Fuera del `if` de sesión, igual que el de arrastre: entrar y
+            registrarse también avisan cuando algo sale mal. */}
+        <Toaster>
         <SinArrastreDeEnlaces />
         {user ? (
           <ConfirmProvider>
@@ -111,6 +114,7 @@ export default async function RootLayout({
         ) : (
           children
         )}
+        </Toaster>
         </TemaProvider>
       </body>
     </html>

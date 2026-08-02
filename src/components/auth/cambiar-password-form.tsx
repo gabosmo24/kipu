@@ -5,13 +5,17 @@ import { cambiarPasswordAction, type PasswordState } from "@/app/perfil/actions"
 import { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: PasswordState = { ok: false, error: null };
 export default function CambiarPasswordForm() {
   const [state, formAction, pending] = useActionState(cambiarPasswordAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      avisar.exito("Contraseña actualizada");
+    }
   }, [state]);
 
   return (

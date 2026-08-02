@@ -10,6 +10,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import PieFormulario from "@/components/ui/pie-formulario";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: TransferState = { ok: false, errors: [] };
 
@@ -25,6 +26,7 @@ export default function TraspasoForm({
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Traspaso registrado");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();

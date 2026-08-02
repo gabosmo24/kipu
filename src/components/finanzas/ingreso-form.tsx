@@ -8,6 +8,7 @@ import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: IngresoState = { ok: false, errors: [] };
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
@@ -17,6 +18,7 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Ingreso registrado");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();

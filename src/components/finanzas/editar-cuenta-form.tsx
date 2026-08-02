@@ -23,6 +23,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: CuentaState = { ok: false, errors: [] };
 export default function EditarCuentaForm({
@@ -44,6 +45,7 @@ export default function EditarCuentaForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Cuenta actualizada");
       onDone?.();
       cerrarModal();
     }

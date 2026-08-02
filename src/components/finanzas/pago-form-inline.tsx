@@ -7,6 +7,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: PayState = { ok: false, errors: [] };
 
@@ -38,7 +39,10 @@ export default function PagoFormInline({
   // caso legítimo de efecto, keyeado por identidad de `state` para que volver a
   // abrirlo después no se cierre solo.
   useEffect(() => {
-    if (state.ok) onCerrar();
+    if (state.ok) {
+      onCerrar();
+      avisar.exito("Pago registrado");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
