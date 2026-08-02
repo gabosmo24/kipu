@@ -15,6 +15,62 @@ type Badges = { pendientes: number; agendaHoy: number; alertas: number };
 // Módulos de primer nivel que NO son finanzas (finanzas se despliega en grupos).
 const SUELTOS = ["/", "/alertas", "/agenda", "/pendientes", "/proyectos", "/calendario"];
 
+/**
+ * Un renglón de la barra. Mismo tamaño de texto e ícono en todos los niveles.
+ *
+ * Va aquí afuera y no dentro de `Sidebar` a propósito: declarado adentro, cada
+ * render lo vuelve un tipo de componente distinto y React **remonta los veinte
+ * enlaces** al abrir o cerrar. Aparte del trabajo de más, un elemento recién
+ * insertado no tiene estado anterior del cual animar, así que el rótulo
+ * aparecía de golpe por más transición que tuviera.
+ */
+function Item({
+  link,
+  on,
+  badge,
+  abierta,
+  velo,
+  alTocar,
+}: {
+  link: NavLink;
+  on: boolean;
+  badge: number | null;
+  abierta: boolean;
+  velo: string;
+  alTocar: (e: React.MouseEvent) => void;
+}) {
+  const { href, label, icon: Icon } = link;
+  return (
+    <Link
+      href={href}
+      onClick={alTocar}
+      title={label}
+      className={`fila-nav relative flex items-center rounded-app py-1 text-nav transition-colors ${
+        abierta ? "ancha" : ""
+      } ${on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+    >
+      {/* Sin padding propio ni `justify-center`: la ranura ya ocupa el riel
+          entero, así que el ícono queda en su centro en los dos anchos. */}
+      <span className="ranura-barra">
+        <Icon size={14} strokeWidth={2} />
+      </span>
+      <span className={`flex-1 truncate ${velo}`}>{label}</span>
+      {badge !== null &&
+        (abierta ? (
+          <Contador activo={on}>{href === "/alertas" ? textoBadge(badge) : badge}</Contador>
+        ) : (
+          <>
+            {/* Colapsada no cabe el número: un punto avisa que hay algo. */}
+            <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-accent lg:hidden" />
+            <Contador activo={on} className="hidden lg:grid">
+              {href === "/alertas" ? textoBadge(badge) : badge}
+            </Contador>
+          </>
+        ))}
+    </Link>
+  );
+}
+
 export default function Sidebar({ user, badges }: { user: Usuario; badges: Badges }) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
@@ -40,9 +96,10 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
     }
   }
 
-  // Lo que solo tiene sentido con la barra desplegada.
-  const soloAncha = abierta ? "" : "hidden lg:block";
-  const soloAnchaInline = abierta ? "" : "hidden lg:inline";
+  // Lo que solo tiene sentido con la barra desplegada. No se prende y apaga
+  // con `hidden`: se abre y se cierra (ver `.velo-barra` en globals.css), que
+  // es lo que hace que abrir y cerrar se sienta de una pieza.
+  const velo = `velo-barra ${abierta ? "ancha" : ""}`;
 
   // Con la barra desplegada sobre el contenido, Escape la cierra: es la salida
   // que uno espera de cualquier cosa que se abre encima.
@@ -83,39 +140,17 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
   const esActivo = (href: string) =>
     href === "/" ? pathname === "/" : href === "/finanzas" ? pathname === "/finanzas" : pathname === href;
 
-  // Mismo tamaño de texto e ícono en todos los niveles (consistencia visual).
-  const Item = ({ link }: { link: NavLink }) => {
-    const { href, label, icon: Icon } = link;
-    const on = esActivo(href);
-    const badge = badgeDe(href);
-    return (
-      <Link
-        href={href}
-        onClick={alTocarItem}
-        title={label}
-        className={`fila-nav relative flex items-center gap-2.5 rounded-app py-1 text-nav transition-colors ${
-          abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
-        } ${
-          on ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
-        }`}
-      >
-        <Icon size={14} strokeWidth={2} className="shrink-0" />
-        <span className={`flex-1 truncate ${soloAnchaInline}`}>{label}</span>
-        {badge !== null &&
-          (abierta ? (
-            <Contador activo={on}>{href === "/alertas" ? textoBadge(badge) : badge}</Contador>
-          ) : (
-            <>
-              {/* Colapsada no cabe el número: un punto avisa que hay algo. */}
-              <span className="absolute right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-accent lg:hidden" />
-              <Contador activo={on} className="hidden lg:grid">
-                {href === "/alertas" ? textoBadge(badge) : badge}
-              </Contador>
-            </>
-          ))}
-      </Link>
-    );
-  };
+  const item = (link: NavLink) => (
+    <Item
+      key={link.href}
+      link={link}
+      on={esActivo(link.href)}
+      badge={badgeDe(link.href)}
+      abierta={abierta}
+      velo={velo}
+      alTocar={alTocarItem}
+    />
+  );
 
   return (
     <>
@@ -134,29 +169,29 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
       <div aria-hidden className="w-14 shrink-0 lg:w-56" />
 
       <aside
-        className={`scroll-barra-lateral fixed left-0 top-0 z-50 flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
+        className={`scroll-barra-lateral fixed left-0 top-0 z-50 flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-in-out)] ${
           abierta ? "w-56 shadow-modal lg:shadow-none" : "w-14 lg:w-56"
         }`}
       >
-        <div className={abierta ? "px-4 py-4" : "px-2 py-4 lg:px-4"}>
-          <Link
-            href="/"
-            onClick={alTocarItem}
-            className={`flex items-center gap-2 ${abierta ? "" : "justify-center lg:justify-start"}`}
-          >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-chip bg-accent font-bold text-accent-fg">
-              K
+        {/* El mismo padding que el nav, para que el logo caiga en la misma
+            columna que los íconos y no haya dos ejes en la barra. */}
+        <div className="px-1.5 py-4">
+          <Link href="/" onClick={alTocarItem} className="flex items-center">
+            <span className="ranura-barra">
+              <span className="grid h-7 w-7 place-items-center rounded-chip bg-accent font-bold text-accent-fg">
+                K
+              </span>
             </span>
-            <span className={`text-lg font-semibold tracking-tight ${soloAnchaInline}`}>Kipu</span>
+            <span className={`whitespace-nowrap text-lg font-semibold tracking-tight ${velo}`}>
+              Kipu
+            </span>
           </Link>
         </div>
 
-        <nav className={`flex flex-1 flex-col gap-3 pb-3 ${abierta ? "px-3" : "px-1.5 lg:px-3"}`}>
+        <nav className="flex flex-1 flex-col gap-3 px-1.5 pb-3">
         {/* Dashboard + módulos sueltos */}
         <div className="flex flex-col gap-0.5">
-          {sueltos.map((l) => (
-            <Item key={l.href} link={l} />
-          ))}
+          {sueltos.map((l) => item(l))}
         </div>
 
         {/* Grupos de finanzas. Los títulos ya no se colapsan: eran tres
@@ -175,16 +210,14 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                 <span aria-hidden className="grupo-linea" />
               </div>
               <div className="flex flex-col gap-0.5">
-                {g.items.map((l) => (
-                  <Item key={l.href} link={l} />
-                ))}
+                {g.items.map((l) => item(l))}
               </div>
             </div>
           ))}
         </nav>
 
         {/* Perfil: al hacer clic se abren las opciones */}
-        <div className={`relative border-t border-line py-3 ${abierta ? "px-3" : "px-1.5 lg:px-3"}`}>
+        <div className="relative border-t border-line px-1.5 py-3">
         {menuPerfil && (
           <>
             {/* Capa para cerrar al hacer clic fuera */}
@@ -201,8 +234,8 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
             <div
               className={`menu-arriba z-20 overflow-hidden rounded-app border border-line bg-surface p-1 shadow-flotante ${
                 abierta
-                  ? "absolute bottom-[calc(100%-0.5rem)] left-3 right-3"
-                  : "fixed bottom-3 left-[3.75rem] w-52 lg:absolute lg:bottom-[calc(100%-0.5rem)] lg:left-3 lg:right-3 lg:w-auto"
+                  ? "absolute bottom-[calc(100%-0.5rem)] left-1.5 right-1.5"
+                  : "fixed bottom-3 left-[3.75rem] w-52 lg:absolute lg:bottom-[calc(100%-0.5rem)] lg:left-1.5 lg:right-1.5 lg:w-auto"
               }`}
             >
               <Link
@@ -236,28 +269,29 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           // en el riel. Es el único ítem que no despliega la barra al tocarlo.
           onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`fila-nav fila-perfil flex w-full items-center gap-3 rounded-app py-1 text-left text-nav transition-colors ${
-            abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
+          className={`fila-nav fila-perfil flex w-full items-center rounded-app py-1 text-left text-nav transition-colors ${
+            abierta ? "ancha" : ""
           } ${
             pathname.startsWith("/perfil") || menuPerfil
               ? "bg-accent-soft font-medium text-accent"
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
         >
-          {/* 24 px y no 28: en el riel quedan 33 px útiles —`scrollbar-gutter`
-              reserva el resto— y un círculo de 28 con su padding se salía del
-              botón, así que el fondo del hover no llegaba a cubrirlo. */}
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-micro font-semibold">
-            {iniciales || <UserRound size={13} />}
+          {/* En la misma ranura que los íconos y el logo: el avatar es más
+              grande, pero comparte el centro con ellos. */}
+          <span className="ranura-barra">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-surface-2 text-micro font-semibold">
+              {iniciales || <UserRound size={13} />}
+            </span>
           </span>
-          <span className={`min-w-0 flex-1 ${soloAncha}`}>
+          <span className={`min-w-0 flex-1 ${velo}`}>
             <span className="block truncate text-nav font-medium text-text">{user.nombre}</span>
             <span className="block truncate text-xs text-muted">@{user.usuario}</span>
           </span>
           {/* Envuelto y no con la clase encima del chip: `Chip` ya trae
               `inline-flex`, y en Tailwind esa utilidad le gana a `hidden`. El
               chip se quedaba visible en el riel y empujaba al avatar fuera. */}
-          <span className={soloAnchaInline}>
+          <span className={velo}>
             <Chip tono="accent" className="px-1 py-0 uppercase">
               {user.plan}
             </Chip>
