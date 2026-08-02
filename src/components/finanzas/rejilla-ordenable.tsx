@@ -123,8 +123,9 @@ export default function RejillaOrdenable({
     if (!hueco || !capa) return;
     const dx = puntero.current.x + window.scrollX - a.puntero.x - (hueco.offsetLeft - a.hueco.x);
     const dy = puntero.current.y + window.scrollY - a.puntero.y - (hueco.offsetTop - a.hueco.y);
-    capa.style.transition = "none";
-    capa.style.transform = `translate(${dx}px, ${dy}px) scale(1.03)`;
+    // `translate` no lleva transición mientras se arrastra: la tarjeta tiene
+    // que estar donde está el cursor, no ir camino a donde estuvo.
+    capa.style.translate = `${dx}px ${dy}px`;
   }, [capasDe]);
 
   // Si el servidor manda otro orden —se agregó o se archivó una tarjeta— se
@@ -151,6 +152,7 @@ export default function RejillaOrdenable({
         puntero: { x: e.clientX + window.scrollX, y: e.clientY + window.scrollY },
         hueco: { x: hueco.offsetLeft, y: hueco.offsetTop },
       };
+      hueco.firstElementChild?.classList.add("levantada");
       setOrdenAlTomar(orden);
       setArrastrando(id);
     },
@@ -195,11 +197,13 @@ export default function RejillaOrdenable({
         if (rA) {
           const cD = { x: rD.x + rD.width / 2, y: rD.y + rD.height / 2 };
           const cA = { x: rA.x + rA.width / 2, y: rA.y + rA.height / 2 };
-          // El eje que de verdad separa a las dos: en la misma fila manda la
-          // horizontal; si la vecina está en otro renglón, la vertical.
-          const porFilas = Math.abs(cD.y - cA.y) > Math.abs(cD.x - cA.x);
-          const donde = porFilas ? y : x;
-          const centro = porFilas ? cD.y : cD.x;
+          // El eje que decide es si están en renglones distintos, no cuál
+          // distancia es mayor: con la rejilla envuelta, la última de una fila
+          // y la primera de la siguiente están lejos en horizontal y pegadas
+          // en vertical, y comparando la horizontal el orden se volvía loco.
+          const otraFila = Math.abs(cD.y - cA.y) > rD.height / 2;
+          const donde = otraFila ? y : x;
+          const centro = otraFila ? cD.y : cD.x;
           if (hasta > desde ? donde < centro : donde > centro) return actual;
         }
 
@@ -252,10 +256,16 @@ export default function RejillaOrdenable({
       if (a) {
         const { capa } = capasDe(a.id);
         if (capa) {
-          // Aterriza: se suelta la transformación con transición, así la
-          // tarjeta viaja del cursor a su hueco en vez de aparecer allí.
-          capa.style.transition = "";
-          capa.style.transform = "";
+          // Aterriza: ahora sí con transición en `translate`, para que la
+          // tarjeta viaje del cursor a su hueco en vez de aparecer allí.
+          capa.classList.add("aterrizando");
+          capa.classList.remove("levantada");
+          capa.style.translate = "";
+          const fin = () => {
+            capa.classList.remove("aterrizando");
+            capa.removeEventListener("transitionend", fin);
+          };
+          capa.addEventListener("transitionend", fin);
         }
       }
       anclas.current = null;
@@ -307,10 +317,10 @@ export default function RejillaOrdenable({
       const dy = antes.y - ahora.y;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
       nodo.style.transition = "none";
-      nodo.style.transform = `translate(${dx}px, ${dy}px)`;
+      nodo.style.translate = `${dx}px ${dy}px`;
       requestAnimationFrame(() => {
         nodo.style.transition = "";
-        nodo.style.transform = "";
+        nodo.style.translate = "";
       });
     }
     // El hueco de la arrastrada también acaba de cambiar de sitio: hay que
@@ -334,16 +344,16 @@ export default function RejillaOrdenable({
             data-orden-id={id}
             // `transition-transform` tiene que estar en la clase: al soltar, el
             // FLIP borra la transición en línea y cae en esta.
-            className={`transition-transform duration-200 ${
+            className={`orden-hueco ${
               // En el aire: por encima de las demás y dejando pasar el puntero,
               // para que la prueba de qué hay debajo encuentre a las vecinas.
               arrastrando === id ? "pointer-events-none relative z-10" : ""
             }`}
           >
-            {/* La capa de dentro es la que se pega al cursor. La escala va en
-                la transformación en línea, junto al desplazamiento: `transform`
-                es una sola propiedad y no caben las dos por separado. */}
-            <div className="transition-transform duration-200">
+            {/* La capa de dentro es la que se pega al cursor y la que se
+                levanta. Ver `.orden-capa` en globals.css: son dos propiedades
+                separadas justamente para poder animar una y la otra no. */}
+            <div className="orden-capa">
               {porId.get(id)}
             </div>
           </div>

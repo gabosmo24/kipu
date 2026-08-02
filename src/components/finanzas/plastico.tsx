@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CreditCard, Wallet } from "lucide-react";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { money } from "@/lib/finanzas/dominio";
+import { money, ENTITY_LABEL } from "@/lib/finanzas/dominio";
 import { numeroTarjeta } from "@/lib/finanzas/tarjeta-estilos";
 import TarjetaPlastico from "./tarjeta-plastico";
 import AccionesTarjeta from "./acciones-tarjeta";
@@ -68,7 +68,11 @@ export default function Plastico({
                 Repetirlos le comía al nombre justo el ancho que le hacía falta
                 en pantalla angosta, donde la tarjeta mide 302 px. */}
             <div className="truncate font-medium text-slate-900">{account.name}</div>
-            <div className="truncate text-xs text-slate-600">{account.institution ?? ""}</div>
+            {/* Con el frente: si agregas una cuenta de otro frente, se
+                distingue de un vistazo sin tener que abrirla. */}
+            <div className="truncate text-xs text-slate-600">
+              {[account.institution, ENTITY_LABEL[account.entity]].filter(Boolean).join(" · ")}
+            </div>
           </div>
         </div>
         <AccionesTarjeta account={account} frentes={frentes} creditos={creditos} />
