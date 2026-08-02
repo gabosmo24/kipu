@@ -19,6 +19,7 @@ import {
   alternarSubtarea,
   agregarSubtareaAction,
   borrarTarea,
+  reordenarTareasAction,
   revertirPagoTarea,
 } from "@/app/pendientes/actions";
 import { useDesplegable } from "@/components/ui/desplegable";
@@ -31,7 +32,7 @@ import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { money } from "@/lib/finanzas/dominio";
 import { fechaMxCorta } from "@/lib/fechas";
 import { Chip } from "@/components/ui/chip";
-import { Asa } from "@/components/ui/lista-ordenable";
+import ListaOrdenable, { Asa } from "@/components/ui/lista-ordenable";
 
 const PRIO: Record<string, { label: string; cls: string }> = {
   alta: { label: "Alta", cls: "text-danger" },
@@ -256,12 +257,21 @@ export default function TareaItem({
 
       {d.abierto && subTotal > 0 && (
         <div {...d.propsPanel} className="mt-2 ml-2.5 border-l-2 border-line pl-4">
-          <ul className="space-y-0.5">
-            {tarea.subtareas.map((s) => (
-              <li
-                key={s.id}
+          {/* Cada tarea tiene su propia lista: una subtarea no puede saltar a
+              otro pendiente arrastrándola, porque eso no sería moverla de lugar
+              sino cambiarle de padre. */}
+          <ListaOrdenable
+            zona={`subtarea-${tarea.id}`}
+            className="space-y-0.5"
+            itemClassName="list-none"
+            onOrden={(ids) => startTransition(() => reordenarTareasAction(ids.map(Number)))}
+            items={tarea.subtareas.map((s) => ({
+              id: String(s.id),
+              nodo: (
+              <div
                 className="group/sub -mx-1 flex items-center gap-2 rounded-app px-1 py-1 transition-colors hover:bg-surface-2"
               >
+                <Asa size={11} className="-ml-1 h-5 w-5" />
                 <Checkbox
                   small
                   etiqueta={
@@ -296,9 +306,10 @@ export default function TareaItem({
                 >
                   <Trash2 size={12} />
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+              ),
+            }))}
+          />
 
           {/* Agregar una más sin abrir el formulario de edición, que era el
               único camino que había. */}

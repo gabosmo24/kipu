@@ -84,17 +84,21 @@ export async function reordenarCobrosAction(ids: string[]) {
   revalidatePath("/finanzas/cobrar");
 }
 
-export async function reordenarDeudoresAction(nombres: string[]) {
+/**
+ * El orden de los deudores es por sección: la misma persona puede salir en
+ * Espejo y en Préstamo, y también en la vista que los junta a todos. Con un
+ * solo orden, acomodarla en una la movía en las demás.
+ */
+export async function reordenarDeudoresAction(seccion: string, nombres: string[]) {
+  const s = seccion.trim().slice(0, 40);
   const limpios = nombres.map((n) => n.trim()).filter(Boolean).slice(0, 500);
-  if (limpios.length === 0) return;
-  // Los deudores se dan de alta al usarse por primera vez, pero uno escrito a
-  // mano en un por-cobrar puede no estar en el catálogo todavía: se agrega para
-  // que su lugar quede guardado igual.
+  if (!s || limpios.length === 0) return;
   await query(
-    `INSERT INTO deudores (nombre, orden)
-     SELECT nombre, orden FROM UNNEST($1::text[]) WITH ORDINALITY AS v(nombre, orden)
-     ON CONFLICT (usuario_id, nombre) DO UPDATE SET orden = EXCLUDED.orden`,
-    [limpios]
+    `INSERT INTO deudor_orden (seccion, nombre, orden)
+     SELECT $1, nombre, orden
+       FROM UNNEST($2::text[]) WITH ORDINALITY AS v(nombre, orden)
+     ON CONFLICT (usuario_id, seccion, nombre) DO UPDATE SET orden = EXCLUDED.orden`,
+    [s, limpios]
   );
   revalidatePath("/finanzas/cobrar");
 }

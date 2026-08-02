@@ -17,8 +17,12 @@ import {
  * lugar sino decir que ahora te debe otra persona. Para eso está editarlo.
  */
 export default function CobrarGrupos({
+  seccion,
   grupos,
 }: {
+  /** El tipo de por-cobrar, o "todos" cuando se ven juntos: el orden de los
+   *  deudores se guarda por sección. */
+  seccion: string;
   grupos: Array<{
     deudor: string;
     total: number;
@@ -30,10 +34,10 @@ export default function CobrarGrupos({
 
   return (
     <ListaOrdenable
-      zona="deudor"
+      zona={`deudor-${seccion}`}
       as="div"
       className="space-y-4"
-      onOrden={(nombres) => startTransition(() => reordenarDeudoresAction(nombres))}
+      onOrden={(nombres) => startTransition(() => reordenarDeudoresAction(seccion, nombres))}
       items={grupos.map((g) => ({
         // El deudor se identifica por su nombre: es la clave de su tabla.
         id: g.deudor,
@@ -46,7 +50,7 @@ export default function CobrarGrupos({
               <span className="font-mono text-micro text-muted">{mxn(g.total)}</span>
             </div>
             <ListaOrdenable
-              zona="cobro"
+              zona={`cobro-${seccion}-${g.deudor}`}
               className="flex flex-col gap-2"
               itemClassName="list-none"
               onOrden={(ids) => startTransition(() => reordenarCobrosAction(ids))}

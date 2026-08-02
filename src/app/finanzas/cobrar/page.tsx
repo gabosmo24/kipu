@@ -17,9 +17,11 @@ import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
 import ReglasForm from "@/components/alertas/reglas-form";
 import { getReglas } from "@/lib/alertas";
-import { HandCoins, Users, Briefcase, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { HandCoins, Users, Briefcase, CheckCircle2, Layers } from "lucide-react";
 import { resumenReglas } from "@/lib/alertas-ui";
 import { EstadoVacio } from "@/components/ui/paneles";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +52,11 @@ const SECCIONES = [
  * nunca acomodó se le sigue ordenando del que más te debe al que menos, y va
  * después de los acomodados.
  */
-function porDeudor(items: Receivable[], ordenDeudores: Map<string, number>) {
+function porDeudor(
+  items: Receivable[],
+  ordenDeudores: Map<string, number>,
+  seccion: string
+) {
   const map = new Map<string, Receivable[]>();
   for (const r of items) {
     const k = r.debtor_name.trim();
@@ -64,8 +70,8 @@ function porDeudor(items: Receivable[], ordenDeudores: Map<string, number>) {
       total: lista.reduce((s, r) => s + r.amount, 0),
     }))
     .sort((a, b) => {
-      const oa = ordenDeudores.get(a.deudor);
-      const ob = ordenDeudores.get(b.deudor);
+      const oa = ordenDeudores.get(`${seccion}|${a.deudor}`);
+      const ob = ordenDeudores.get(`${seccion}|${b.deudor}`);
       if (oa != null && ob != null) return oa - ob;
       if (oa != null) return -1;
       if (ob != null) return 1;
@@ -73,7 +79,16 @@ function porDeudor(items: Receivable[], ordenDeudores: Map<string, number>) {
     });
 }
 
-export default async function CobrarPage() {
+export default async function CobrarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string }>;
+}) {
+  const sp = await searchParams;
+  // Dos maneras de leer lo mismo: separado por tipo de deuda, o todo junto por
+  // quién te debe. La segunda contesta "¿cuánto me debe fulano en total?", que
+  // por tipo queda repartido en tres secciones.
+  const porTipo = sp.vista !== "deudor";
   const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta, ordenDeudores] =
     await Promise.all([
       getReceivables(),
@@ -93,10 +108,25 @@ export default async function CobrarPage() {
   }));
   const total = receivables.reduce((s, r) => s + r.amount, 0);
 
-  const secciones = SECCIONES.map((s) => {
-    const items = receivables.filter((r) => r.receivable_type === s.tipo);
-    return { ...s, grupos: porDeudor(items, ordenDeudores), total: items.reduce((a, r) => a + r.amount, 0) };
-  }).filter((s) => s.grupos.length > 0);
+  const secciones = porTipo
+    ? SECCIONES.map((s) => {
+        const items = receivables.filter((r) => r.receivable_type === s.tipo);
+        return {
+          ...s,
+          grupos: porDeudor(items, ordenDeudores, s.tipo),
+          total: items.reduce((a, r) => a + r.amount, 0),
+        };
+      }).filter((s) => s.grupos.length > 0)
+    : [
+        {
+          tipo: "todos" as const,
+          titulo: "Por deudor",
+          icon: Users,
+          nota: "Todo lo que te deben, junto por persona.",
+          grupos: porDeudor(receivables, ordenDeudores, "todos"),
+          total,
+        },
+      ].filter((s) => s.grupos.length > 0);
 
   return (
     <div className="w-full">
@@ -105,6 +135,19 @@ export default async function CobrarPage() {
         title="Por cobrar"
         sub={receivables.length > 0 ? `Total por cobrar: ${mxn(total)}` : "Lo que te deben."}
       >
+        {/* Dos vistas fijas que se excluyen: control segmentado, no chips de
+            filtro. Los chips son para filtrar sobre un conjunto que crece con
+            tus datos; esto son dos maneras de leer lo mismo. */}
+        {receivables.length > 0 && (
+          <Segmentado>
+            <Link href="/finanzas/cobrar" className={clasesSegmento(porTipo)}>
+              <Layers size={14} /> Por tipo
+            </Link>
+            <Link href="/finanzas/cobrar?vista=deudor" className={clasesSegmento(!porTipo)}>
+              <Users size={14} /> Por deudor
+            </Link>
+          </Segmentado>
+        )}
         <BotonModal
           label="Alertas"
           title="Avisos de cobros"
@@ -140,6 +183,7 @@ export default async function CobrarPage() {
                 <span className="hidden text-micro text-muted sm:inline">{s.nota}</span>
               </div>
               <CobrarGrupos
+                seccion={s.tipo}
                 grupos={s.grupos.map((g) => ({
                   deudor: g.deudor,
                   total: g.total,

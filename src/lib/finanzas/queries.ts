@@ -1887,13 +1887,16 @@ export async function getDeudores(): Promise<string[]> {
   }
 }
 
-/** En qué orden puso el usuario a sus deudores. Sin acomodar, no aparece. */
+/**
+ * En qué orden puso el usuario a sus deudores, por sección. La clave es
+ * `seccion|nombre`; lo que nunca acomodó no aparece.
+ */
 export async function getOrdenDeudores(): Promise<Map<string, number>> {
   try {
-    const rows = await query<{ nombre: string; orden: number }>(
-      `SELECT nombre, orden FROM deudores WHERE orden IS NOT NULL`
+    const rows = await query<{ seccion: string; nombre: string; orden: number }>(
+      `SELECT seccion, nombre, orden FROM deudor_orden`
     );
-    return new Map(rows.map((r) => [r.nombre.trim(), r.orden]));
+    return new Map(rows.map((r) => [`${r.seccion}|${r.nombre.trim()}`, r.orden]));
   } catch {
     return new Map();
   }
