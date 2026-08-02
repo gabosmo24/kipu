@@ -21,6 +21,7 @@ import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
 import { useDesplegable, Flecha } from "@/components/ui/desplegable";
 import { Chip } from "@/components/ui/chip";
+import { Asa } from "@/components/ui/lista-ordenable";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -61,11 +62,12 @@ export default function CobrarItem({
   }, [state]);
 
   return (
-    <li className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
+    <div className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
       <div
         {...(liquidado ? {} : d.propsFila)}
         className={`flex items-center gap-3 ${liquidado ? "" : d.propsFila.className}`}
       >
+        <Asa size={13} className="-ml-1.5 h-6 w-6" />
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/10 text-success">
           <HandCoins size={16} />
         </span>
@@ -247,6 +249,6 @@ export default function CobrarItem({
           onDone={() => setEditar(false)}
         />
       </Modal>
-    </li>
+    </div>
   );
 }

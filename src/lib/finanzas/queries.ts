@@ -1715,7 +1715,9 @@ export async function getReceivables(): Promise<Receivable[]> {
             installments_total, installments_paid
      FROM receivables
      WHERE archived_at IS NULL AND status <> 'collected'
-     ORDER BY amount_centavos DESC`
+     -- Manda el orden que puso el usuario arrastrando; lo que nunca acomodó
+     -- (orden NULL) sigue por monto, de mayor a menor.
+     ORDER BY orden ASC NULLS LAST, amount_centavos DESC`
   );
   return rows.map((r) => ({
     id: r.id,
@@ -1882,6 +1884,18 @@ export async function getDeudores(): Promise<string[]> {
     return rows.map((r) => r.nombre);
   } catch {
     return [];
+  }
+}
+
+/** En qué orden puso el usuario a sus deudores. Sin acomodar, no aparece. */
+export async function getOrdenDeudores(): Promise<Map<string, number>> {
+  try {
+    const rows = await query<{ nombre: string; orden: number }>(
+      `SELECT nombre, orden FROM deudores WHERE orden IS NOT NULL`
+    );
+    return new Map(rows.map((r) => [r.nombre.trim(), r.orden]));
+  } catch {
+    return new Map();
   }
 }
 

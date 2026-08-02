@@ -66,6 +66,39 @@ export async function saveReceivableAction(
 }
 
 /** Archiva un por-cobrar liquidado: sale de la vista sin borrar su historial. */
+/**
+ * Guarda el orden de los por cobrar dentro de un deudor, y el de los deudores
+ * entre sí. Cada uno numera del 1 en adelante en una sola sentencia: o está el
+ * orden nuevo completo o el anterior. RLS impide tocar lo de otro usuario.
+ */
+export async function reordenarCobrosAction(ids: string[]) {
+  const limpios = ids.filter((id) => typeof id === "string" && id.length > 0).slice(0, 500);
+  if (limpios.length === 0) return;
+  await query(
+    `UPDATE receivables AS r
+        SET orden = v.orden
+       FROM UNNEST($1::uuid[]) WITH ORDINALITY AS v(id, orden)
+      WHERE r.id = v.id`,
+    [limpios]
+  );
+  revalidatePath("/finanzas/cobrar");
+}
+
+export async function reordenarDeudoresAction(nombres: string[]) {
+  const limpios = nombres.map((n) => n.trim()).filter(Boolean).slice(0, 500);
+  if (limpios.length === 0) return;
+  // Los deudores se dan de alta al usarse por primera vez, pero uno escrito a
+  // mano en un por-cobrar puede no estar en el catálogo todavía: se agrega para
+  // que su lugar quede guardado igual.
+  await query(
+    `INSERT INTO deudores (nombre, orden)
+     SELECT nombre, orden FROM UNNEST($1::text[]) WITH ORDINALITY AS v(nombre, orden)
+     ON CONFLICT (usuario_id, nombre) DO UPDATE SET orden = EXCLUDED.orden`,
+    [limpios]
+  );
+  revalidatePath("/finanzas/cobrar");
+}
+
 export async function archiveReceivableAction(id: string) {
   await query(`UPDATE receivables SET archived_at = now() WHERE id = $1`, [id]);
   revalidatePath("/finanzas");

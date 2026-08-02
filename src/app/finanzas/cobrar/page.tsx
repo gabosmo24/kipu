@@ -5,11 +5,13 @@ import {
   getReceivablesArchivados,
   getFinancialAccounts,
   getDeudores,
+  getOrdenDeudores,
 } from "@/lib/finanzas/queries";
 import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
 import CobrarForm from "@/components/finanzas/cobrar-form";
 import CobrarItem from "@/components/finanzas/cobrar-item";
+import CobrarGrupos from "@/components/finanzas/cobrar-grupos";
 import CobrarArchivados from "@/components/finanzas/cobrar-archivados";
 import BotonModal from "@/components/ui/boton-modal";
 import PageHead from "@/components/ui/page-head";
@@ -43,8 +45,12 @@ const SECCIONES = [
   },
 ];
 
-/** Agrupa por deudor, del que más te debe al que menos. */
-function porDeudor(items: Receivable[]) {
+/**
+ * Agrupa por deudor. Manda el orden que puso el usuario arrastrando; a quien
+ * nunca acomodó se le sigue ordenando del que más te debe al que menos, y va
+ * después de los acomodados.
+ */
+function porDeudor(items: Receivable[], ordenDeudores: Map<string, number>) {
   const map = new Map<string, Receivable[]>();
   for (const r of items) {
     const k = r.debtor_name.trim();
@@ -57,11 +63,18 @@ function porDeudor(items: Receivable[]) {
       lista,
       total: lista.reduce((s, r) => s + r.amount, 0),
     }))
-    .sort((a, b) => b.total - a.total);
+    .sort((a, b) => {
+      const oa = ordenDeudores.get(a.deudor);
+      const ob = ordenDeudores.get(b.deudor);
+      if (oa != null && ob != null) return oa - ob;
+      if (oa != null) return -1;
+      if (ob != null) return 1;
+      return b.total - a.total;
+    });
 }
 
 export default async function CobrarPage() {
-  const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta] =
+  const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta, ordenDeudores] =
     await Promise.all([
       getReceivables(),
       getFinancialAccounts(),
@@ -70,6 +83,7 @@ export default async function CobrarPage() {
       getCobrosPorReceivable(),
       getReceivablesArchivados(),
       getReglas(["cobro_proximo"]),
+      getOrdenDeudores(),
     ]);
   // Cualquier cuenta puede recibir el cobro: también te pueden pagar directo a
   // una tarjeta o a un crédito, y ahí baja la deuda.
@@ -81,7 +95,7 @@ export default async function CobrarPage() {
 
   const secciones = SECCIONES.map((s) => {
     const items = receivables.filter((r) => r.receivable_type === s.tipo);
-    return { ...s, grupos: porDeudor(items), total: items.reduce((a, r) => a + r.amount, 0) };
+    return { ...s, grupos: porDeudor(items, ordenDeudores), total: items.reduce((a, r) => a + r.amount, 0) };
   }).filter((s) => s.grupos.length > 0);
 
   return (
@@ -125,28 +139,23 @@ export default async function CobrarPage() {
                 <span className="font-mono text-xs font-medium text-success">{mxn(s.total)}</span>
                 <span className="hidden text-micro text-muted sm:inline">{s.nota}</span>
               </div>
-              <div className="space-y-4">
-                {s.grupos.map((g) => (
-                  <div key={g.deudor}>
-                    <div className="mb-1.5 flex items-baseline gap-2 px-1">
-                      <span className="text-xs font-medium text-muted">{g.deudor}</span>
-                      <span className="h-px flex-1 bg-line" />
-                      <span className="font-mono text-micro text-muted">{mxn(g.total)}</span>
-                    </div>
-                    <ul className="flex flex-col gap-2 stagger">
-                      {g.lista.map((r) => (
-                        <CobrarItem
-                          key={r.id}
-                          receivable={r}
-                          sources={sources}
-                          deudores={deudores}
-                          cobros={cobros.get(r.id) ?? []}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
+              <CobrarGrupos
+                grupos={s.grupos.map((g) => ({
+                  deudor: g.deudor,
+                  total: g.total,
+                  items: g.lista.map((r) => ({
+                    id: r.id,
+                    nodo: (
+                      <CobrarItem
+                        receivable={r}
+                        sources={sources}
+                        deudores={deudores}
+                        cobros={cobros.get(r.id) ?? []}
+                      />
+                    ),
+                  })),
+                }))}
+              />
             </section>
           ))}
 
@@ -160,7 +169,7 @@ export default async function CobrarPage() {
                   Ya te pagaron todo. Archívalos para guardarlos o elimínalos.
                 </span>
               </div>
-              <ul className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2">
                 {liquidados.map((r) => (
                   <CobrarItem
                     key={r.id}
@@ -171,7 +180,7 @@ export default async function CobrarPage() {
                     liquidado
                   />
                 ))}
-              </ul>
+              </div>
             </section>
           )}
           {archivados.length > 0 && <CobrarArchivados items={archivados} />}

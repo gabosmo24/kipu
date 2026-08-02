@@ -202,7 +202,11 @@ export async function getTareas(proyectoId?: string, etiquetaId?: number): Promi
      FROM tareas t
      LEFT JOIN proyectos p ON p.id = t.proyecto_id
      WHERE 1=1 ${filtro}
+     -- Lo hecho al final, siempre. Dentro de lo abierto manda el orden que
+     -- puso el usuario arrastrando; lo que nunca acomodó (orden NULL) sigue
+     -- por prioridad y fecha, como siempre.
      ORDER BY t.estado ASC,
+              t.orden ASC NULLS LAST,
               CASE t.prioridad WHEN 'alta' THEN 0 WHEN 'media' THEN 1 ELSE 2 END,
               t.fecha_limite ASC NULLS LAST, t.creado_en DESC`,
     params

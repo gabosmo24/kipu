@@ -4,6 +4,7 @@ import { getEtiquetas, getProyectos, getTareas } from "@/lib/tareas";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import { todayMx, esCredito, esPrestamo } from "@/lib/finanzas/dominio";
 import TareaItem from "@/components/pendientes/tarea-item";
+import PendientesOrdenables from "@/components/pendientes/pendientes-ordenables";
 import TareaForm from "@/components/pendientes/tarea-form";
 import TareasKanban from "@/components/pendientes/tareas-kanban";
 import BotonModal from "@/components/ui/boton-modal";
@@ -152,25 +153,27 @@ export default async function PendientesPage({
           {abiertas.length > 0 && (
             <section>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Por hacer</h2>
-              <ul className="flex flex-col gap-2">
-                {abiertas.map((t) => (
-                  <TareaItem
-                    key={t.id}
-                    tarea={t}
-                    proyectos={proyectos}
-                    hoy={hoy}
-                    cuentas={cuentas}
-                    etiquetasDisponibles={etiquetas}
-                    candidatas={candidatas}
-                  />
-                ))}
-              </ul>
+              <PendientesOrdenables
+                tareas={abiertas.map((t) => ({
+                  id: String(t.id),
+                  nodo: (
+                    <TareaItem
+                      tarea={t}
+                      proyectos={proyectos}
+                      hoy={hoy}
+                      cuentas={cuentas}
+                      etiquetasDisponibles={etiquetas}
+                      candidatas={candidatas}
+                    />
+                  ),
+                }))}
+              />
             </section>
           )}
           {hechas.length > 0 && (
             <section>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Completadas</h2>
-              <ul className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2">
                 {hechas.map((t) => (
                   <TareaItem
                     key={t.id}
@@ -182,7 +185,7 @@ export default async function PendientesPage({
                     candidatas={candidatas}
                   />
                 ))}
-              </ul>
+              </div>
             </section>
           )}
         </div>

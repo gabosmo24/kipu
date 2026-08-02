@@ -31,6 +31,7 @@ import PagarTareaModal, { type CuentaPago } from "./pagar-tarea-modal";
 import { money } from "@/lib/finanzas/dominio";
 import { fechaMxCorta } from "@/lib/fechas";
 import { Chip } from "@/components/ui/chip";
+import { Asa } from "@/components/ui/lista-ordenable";
 
 const PRIO: Record<string, { label: string; cls: string }> = {
   alta: { label: "Alta", cls: "text-danger" },
@@ -131,7 +132,7 @@ export default function TareaItem({
   }
 
   return (
-    <li className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
+    <div className={`rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
       {/* Con subtareas, tocar el renglón entero las abre y las cierra: el chip
           mide 40 px y en el teléfono no se le atina. Sin subtareas no hay nada
           que desplegar, así que el renglón no reacciona. */}
@@ -139,6 +140,7 @@ export default function TareaItem({
         {...(subTotal > 0 ? d.propsFila : {})}
         className={`flex items-center gap-3 ${subTotal > 0 ? d.propsFila.className : ""}`}
       >
+        <Asa size={13} className="-ml-1.5 h-6 w-6" />
         <Checkbox
           etiqueta={hecha ? `Marcar "${tarea.titulo}" como pendiente` : `Completar "${tarea.titulo}"`}
           checked={hecha}
@@ -340,6 +342,6 @@ export default function TareaItem({
         monto={tarea.monto}
         cuentas={cuentas}
       />
-    </li>
+    </div>
   );
 }

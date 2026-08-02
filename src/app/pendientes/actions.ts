@@ -164,6 +164,26 @@ export async function agregarSubtareaAction(padreId: number, titulo: string) {
   revalidar();
 }
 
+/**
+ * Guarda el orden en que el usuario acomodó sus pendientes.
+ *
+ * Los ids llegan ya en el orden final y se numeran del 1 en adelante, todo en
+ * una sola sentencia: o está el orden nuevo completo o el anterior. RLS impide
+ * tocar tareas de otro usuario, así que un id ajeno no actualiza nada.
+ */
+export async function reordenarTareasAction(ids: number[]) {
+  const limpios = ids.filter((id) => Number.isInteger(id)).slice(0, 500);
+  if (limpios.length === 0) return;
+  await query(
+    `UPDATE tareas AS t
+        SET orden = v.orden
+       FROM UNNEST($1::bigint[]) WITH ORDINALITY AS v(id, orden)
+      WHERE t.id = v.id`,
+    [limpios]
+  );
+  revalidar();
+}
+
 export async function borrarTarea(id: number) {
   await query(`DELETE FROM tareas WHERE id = $1`, [id]);
   revalidar();
