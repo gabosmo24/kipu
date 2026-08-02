@@ -1,8 +1,12 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { Users } from "lucide-react";
-import { updateAccountAction, type CuentaState } from "@/app/finanzas/actions";
+import { useActionState, useEffect, useTransition } from "react";
+import { Archive, Users } from "lucide-react";
+import {
+  updateAccountAction,
+  archiveAccountAction,
+  type CuentaState,
+} from "@/app/finanzas/actions";
 import {
   MONEDAS,
   CREDIT_TYPES,
@@ -13,6 +17,7 @@ import {
 } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { useModalClose } from "@/components/ui/modal";
+import { useConfirm } from "@/components/ui/confirm";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
@@ -33,6 +38,8 @@ export default function EditarCuentaForm({
   onDone?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(updateAccountAction, initial);
+  const [archivando, archivar] = useTransition();
+  const confirmar = useConfirm();
   const cerrarModal = useModalClose();
 
   useEffect(() => {
@@ -181,7 +188,31 @@ export default function EditarCuentaForm({
       </div>
 
       <MensajeError errores={state.errors} />
-      <div className="mt-4 flex justify-end">
+      {/* Archivar vive aquí y no en la tarjeta: allá eran cuatro botones en el
+          encabezado y en pantalla angosta no quedaba ancho para el nombre. Y
+          archivar no es una acción de un vistazo —quita la cuenta de todas tus
+          finanzas—, así que se lleva bien con estar un paso adentro. */}
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          disabled={archivando}
+          onClick={() =>
+            confirmar({
+              mensaje: `¿Archivar la cuenta "${account.name}"? Dejará de mostrarse en tus finanzas.`,
+              peligro: true,
+              confirmLabel: "Archivar",
+              onConfirm: () =>
+                archivar(async () => {
+                  await archiveAccountAction(account.id);
+                  onDone?.();
+                  cerrarModal();
+                }),
+            })
+          }
+          className={`mr-auto ${clasesBoton("contorno", "danger")}`}
+        >
+          <Archive size={15} /> {archivando ? "Archivando…" : "Archivar"}
+        </button>
         <button
           type="submit"
           disabled={pending}

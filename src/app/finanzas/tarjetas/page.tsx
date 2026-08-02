@@ -61,14 +61,11 @@ function Plastico({
             <Wallet size={18} className="shrink-0 text-slate-700" />
           )}
           <div className="min-w-0">
-            <div className="flex items-baseline gap-1.5">
-              <span className="truncate font-medium text-slate-900">{a.name}</span>
-              {a.account_mask && (
-                <span className="shrink-0 font-mono text-micro text-slate-600">
-                  ····{a.account_mask}
-                </span>
-              )}
-            </div>
+            {/* Sin los últimos dígitos aquí: ya van al centro, en el número.
+                Repetirlos le comía al nombre justo el ancho que le hacía falta
+                en pantalla angosta, donde la tarjeta mide 302 px. Es lo que ya
+                hacía `cuenta-card`, que sí distingue el plástico. */}
+            <div className="truncate font-medium text-slate-900">{a.name}</div>
             <div className="truncate text-xs text-slate-600">{a.institution ?? ""}</div>
           </div>
         </div>
