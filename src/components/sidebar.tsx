@@ -236,22 +236,19 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           // en el riel. Es el único ítem que no despliega la barra al tocarlo.
           onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`fila-nav flex w-full items-center gap-2.5 rounded-app py-1 text-left text-nav transition-colors ${
-            abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
+          className={`fila-nav flex w-full items-center gap-3 rounded-app py-1 text-left text-nav transition-colors ${
+            abierta ? "px-3" : "px-2 lg:px-3"
           } ${
             pathname.startsWith("/perfil") || menuPerfil
               ? "bg-accent-soft font-medium text-accent"
               : "text-muted hover:bg-surface-2 hover:text-text"
           }`}
         >
-          {/* La caja mide lo que un ícono de la lista (14 px) y el círculo se
-              centra en ella desbordando por igual a los dos lados: así el
-              avatar comparte eje con los íconos de arriba, y al minimizar se
-              corre lo mismo que ellos en vez de dar un brinco propio. */}
-          <span className="grid w-3.5 shrink-0 place-items-center">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-xs font-semibold">
-              {iniciales || <UserRound size={14} />}
-            </span>
+          {/* 24 px y no 28: en el riel quedan 33 px útiles —`scrollbar-gutter`
+              reserva el resto— y un círculo de 28 con su padding se salía del
+              botón, así que el fondo del hover no llegaba a cubrirlo. */}
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-micro font-semibold">
+            {iniciales || <UserRound size={13} />}
           </span>
           <span className={`min-w-0 flex-1 ${soloAncha}`}>
             <span className="block truncate text-nav font-medium text-text">{user.nombre}</span>
