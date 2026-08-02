@@ -21,6 +21,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import Link from "next/link";
 import { EstadoVacio } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { uuidDeUrl } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,9 @@ export default async function EgresosPage({
   searchParams: Promise<{ proyecto?: string }>;
 }) {
   const sp = await searchParams;
-  const proyectoId = sp.proyecto?.trim() || undefined;
+  // Saneado: `proyecto_id` es `uuid` y cualquier cosa que no lo sea tumba la
+  // pantalla con un 500 desde Postgres. Ver `lib/params.ts`.
+  const proyectoId = uuidDeUrl(sp.proyecto);
 
   // Solo egresos: los ingresos viven en su propia sección.
   const [accounts, movimientos, subcats, deudores, recurrentes, forecasts, candidatos] =

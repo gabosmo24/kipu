@@ -18,6 +18,7 @@ import ObjetivoForm from "@/components/finanzas/objetivo-form";
 import ObjetivoItem from "@/components/finanzas/objetivo-item";
 import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
 import BotonModal from "@/components/ui/boton-modal";
+import { mesDeUrl } from "@/lib/params";
 import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
 import { getCategoriasOcultas } from "@/lib/finanzas/categorias";
 import { EstadoVacio } from "@/components/ui/paneles";
@@ -39,7 +40,9 @@ export default async function PresupuestoPage({
   searchParams: Promise<{ vista?: string; mes?: string }>;
 }) {
   const sp = await searchParams;
-  const month = sp.mes ?? todayMx().slice(0, 7);
+  // El mes se usa para armar fechas (`${month}-01`), así que un `abc` —o un
+  // `2026-99`, que pasa el formato pero no existe— revienta la consulta.
+  const month = mesDeUrl(sp.mes, todayMx().slice(0, 7));
   const vista = sp.vista === "configurar" || sp.vista === "objetivos" ? sp.vista : "comparativo";
 
   const tabs = [
