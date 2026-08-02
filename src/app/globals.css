@@ -201,6 +201,14 @@ html {
   min-height: calc(var(--text-nav--line-height) + 0.5rem);
 }
 
+/* El renglón del perfil mide siempre lo que mide con sus dos líneas —nombre y
+   usuario—, aunque en el riel solo se vea el círculo. Si no, el pie encoge al
+   minimizar y, como está anclado abajo, su línea superior y el avatar bajan
+   diez píxeles: justo el brinco que se veía al abrir. */
+.fila-perfil {
+  min-height: calc(var(--text-nav--line-height) + 1rem + 0.5rem);
+}
+
 /* Encabezado de grupo de la barra lateral (FINANZAS, PLANEACIÓN, GESTIÓN).
    Es el MISMO elemento en los dos anchos, y de ahí sale la animación: en el
    riel el rótulo mide cero y la línea ocupa todo el ancho; al desplegarse, la
@@ -226,8 +234,17 @@ html {
   transition: padding-left 0.25s var(--ease-in-out) 0.2s;
 }
 
+/* Desplegada en pantalla chica lo dice la clase; en escritorio lo dice el
+   ancho. No vale `lg:ancha`: `ancha` es una clase propia y Tailwind no le
+   genera variantes, así que en escritorio los rótulos no aparecían. */
 .grupo-cabecera.ancha {
   padding-left: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .grupo-cabecera {
+    padding-left: 0.75rem;
+  }
 }
 
 .grupo-rotulo {
@@ -252,6 +269,13 @@ html {
   opacity: 1;
 }
 
+@media (min-width: 1024px) {
+  .grupo-rotulo {
+    max-width: 10rem;
+    opacity: 1;
+  }
+}
+
 .grupo-linea {
   flex: 1 1 auto;
   height: 1px;
@@ -262,6 +286,35 @@ html {
   .grupo-cabecera,
   .grupo-rotulo {
     transition: none;
+  }
+}
+
+/* La barra lateral se desplaza sin reservar hueco cuando es riel: con 56 px,
+   los 11 que se lleva `scrollbar-gutter` dejaban los íconos centrados en 45 y
+   se veían corridos a la izquierda. Ahí la barra se oculta —se recorre con la
+   rueda o el dedo— y el hueco solo se reserva cuando hay ancho de sobra. */
+.scroll-barra-lateral {
+  scrollbar-width: none;
+}
+.scroll-barra-lateral::-webkit-scrollbar {
+  width: 0;
+}
+
+@media (min-width: 1024px) {
+  .scroll-barra-lateral {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-barra-lateral::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
   }
 }
 

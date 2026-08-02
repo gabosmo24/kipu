@@ -134,7 +134,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
       <div aria-hidden className="w-14 shrink-0 lg:w-56" />
 
       <aside
-        className={`fixed left-0 top-0 z-50 scroll-estable flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
+        className={`scroll-barra-lateral fixed left-0 top-0 z-50 flex h-screen flex-col overflow-y-auto border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] ${
           abierta ? "w-56 shadow-modal lg:shadow-none" : "w-14 lg:w-56"
         }`}
       >
@@ -170,7 +170,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
                   todo; al desplegarse la línea primero se estira con la barra y
                   después cede sitio por la izquierda mientras entran las
                   letras. Ver `.grupo-*` en globals.css. */}
-              <div className={`grupo-cabecera ${abierta ? "ancha" : "lg:ancha"}`}>
+              <div className={`grupo-cabecera ${abierta ? "ancha" : ""}`}>
                 <span className="grupo-rotulo">{g.label}</span>
                 <span aria-hidden className="grupo-linea" />
               </div>
@@ -184,7 +184,7 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
         </nav>
 
         {/* Perfil: al hacer clic se abren las opciones */}
-        <div className={`relative border-t border-line ${abierta ? "p-3" : "p-1.5 lg:p-3"}`}>
+        <div className={`relative border-t border-line py-3 ${abierta ? "px-3" : "px-1.5 lg:px-3"}`}>
         {menuPerfil && (
           <>
             {/* Capa para cerrar al hacer clic fuera */}
@@ -236,8 +236,8 @@ export default function Sidebar({ user, badges }: { user: Usuario; badges: Badge
           // en el riel. Es el único ítem que no despliega la barra al tocarlo.
           onClick={() => setMenuPerfil((v) => !v)}
           aria-expanded={menuPerfil}
-          className={`fila-nav flex w-full items-center gap-3 rounded-app py-1 text-left text-nav transition-colors ${
-            abierta ? "px-3" : "px-2 lg:px-3"
+          className={`fila-nav fila-perfil flex w-full items-center gap-3 rounded-app py-1 text-left text-nav transition-colors ${
+            abierta ? "px-3" : "justify-center px-2 lg:justify-start lg:px-3"
           } ${
             pathname.startsWith("/perfil") || menuPerfil
               ? "bg-accent-soft font-medium text-accent"
