@@ -7,6 +7,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import PieFormulario from "@/components/ui/pie-formulario";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: MsiState = { ok: false, errors: [] };
 
@@ -29,6 +30,7 @@ export default function MsiForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Compra a meses registrada");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();

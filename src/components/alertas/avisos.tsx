@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Bell, BellRing, X } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
+import { Bell, BellRing } from "lucide-react";
+import { toast, type DatosAviso } from "@/components/ui/toast";
 import { avisosPendientesAction, type AvisoPendiente } from "@/app/alertas/actions";
 
 // El servidor dice QUÉ está pendiente; el navegador decide cuándo enseñarlo y
@@ -29,28 +29,44 @@ function guardarVisto(clave: string) {
   }
 }
 
+/**
+ * Los avisos de alertas: agenda, pagos, pendientes y cobros.
+ *
+ * Ya no pinta nada por su cuenta —eso lo hace el `Toaster` del layout—; aquí
+ * solo queda decidir **qué** avisar y **cuándo**. Lo que se fue con el cambio:
+ *
+ * - El `slice(-4)`, que a partir del quinto aviso dejaba de pintar los viejos
+ *   **sin avisar**: no se colapsaban ni se contaban, desaparecían. Ahora se
+ *   apilan y se abren al pasar el cursor.
+ * - El `role="status"` por aviso. Dos que entraran juntos se pisaban; el
+ *   Toaster mantiene una sola región que los anuncia todos.
+ * - Media lista de estado: quién está sonando lo lleva el gestor de avisos.
+ *
+ * Lo que se queda, porque es de aquí y no de la librería: el sondeo cada
+ * minuto, la memoria de descartados en `localStorage`, el reintento al volver a
+ * la pestaña y la notificación del sistema.
+ */
 export default function Avisos() {
-  const [sonando, setSonando] = useState<AvisoPendiente[]>([]);
-  // En el servidor no existe Notification; el primer render no pinta nada, así
-  // que no hay desajuste de hidratación.
-  const [permiso, setPermiso] = useState<NotificationPermission | "no-soportado">(() =>
-    typeof Notification === "undefined" ? "no-soportado" : Notification.permission
-  );
+  // Lo ya enseñado en esta sesión. El `id` del aviso también va como `id` del
+  // toast, así que un duplicado actualizaría en vez de apilarse, pero esto
+  // evita que uno descartado vuelva a asomar en la siguiente vuelta.
   const mostrados = useRef<Set<string>>(new Set());
 
   const revisar = useCallback(() => {
     avisosPendientesAction()
       .then((pendientes) => {
-        const nuevos = pendientes.filter((a) => !mostrados.current.has(String(a.id)));
-        if (nuevos.length === 0) return;
-        for (const a of nuevos) {
-          mostrados.current.add(String(a.id));
+        for (const a of pendientes) {
+          const clave = String(a.id);
+          if (mostrados.current.has(clave)) continue;
+          mostrados.current.add(clave);
+
           // La notificación del sistema solo si esa alerta la pidió.
           if (a.push && typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification(a.titulo, { body: a.detalle ?? "", tag: String(a.id) });
+            new Notification(a.titulo, { body: a.detalle ?? "", tag: clave });
           }
+
+          mostrar(a, clave);
         }
-        setSonando((prev) => [...prev, ...nuevos]);
       })
       .catch(() => {
         // sin conexión o sesión vencida: se reintenta en la siguiente vuelta
@@ -71,65 +87,43 @@ export default function Avisos() {
     };
   }, [revisar]);
 
-  function cerrar(a: AvisoPendiente) {
-    guardarVisto(String(a.id));
-    setSonando((prev) => prev.filter((x) => x.id !== a.id));
-  }
+  return null;
+}
 
-  if (sonando.length === 0) return null;
+function mostrar(a: AvisoPendiente, clave: string) {
+  // Se lee el permiso al momento de avisar y no del estado del componente: si
+  // lo concediste hace un rato, el siguiente aviso ya no ofrece el botón.
+  const puedePedirPermiso =
+    a.push && typeof Notification !== "undefined" && Notification.permission === "default";
 
-  return (
-    <div className="fixed bottom-4 right-4 z-[70] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
-      {sonando.slice(-4).map((a) => (
-        <div
-          key={a.id}
-          role="status"
-          className="anim-in rounded-app border border-line bg-surface p-3 shadow-flotante"
-        >
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-              <BellRing size={14} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{a.titulo}</p>
-              {a.detalle && <p className="mt-0.5 truncate text-xs text-muted">{a.detalle}</p>}
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Link
-                  href={a.url ?? "/alertas"}
-                  onClick={() => cerrar(a)}
-                  className="whitespace-nowrap text-xs font-medium text-accent"
-                >
-                  Ver
-                </Link>
-                <Link
-                  href="/alertas"
-                  onClick={() => cerrar(a)}
-                  className="whitespace-nowrap text-xs text-muted hover:text-text"
-                >
-                  Todas las alertas
-                </Link>
-                {a.push && permiso === "default" && (
-                  <button
-                    type="button"
-                    onClick={() => Notification.requestPermission().then(setPermiso)}
-                    className="flex items-center gap-1 whitespace-nowrap text-xs text-muted transition-colors hover:text-text"
-                  >
-                    <Bell size={11} /> Activar avisos del sistema
-                  </button>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => cerrar(a)}
-              aria-label="Descartar aviso"
-              className="shrink-0 text-muted transition-colors hover:text-text"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  const datos: DatosAviso = {
+    icono: <BellRing size={14} />,
+    tonoIcono: "accent",
+    acciones: [
+      { label: "Ver", href: a.url ?? "/alertas" },
+      { label: "Todas las alertas", href: "/alertas" },
+      ...(puedePedirPermiso
+        ? [
+            {
+              label: "Activar avisos del sistema",
+              icono: <Bell size={11} />,
+              onClick: () => void Notification.requestPermission(),
+            },
+          ]
+        : []),
+    ],
+  };
+
+  toast.add<DatosAviso>({
+    id: clave,
+    title: a.titulo,
+    description: a.detalle ?? undefined,
+    // Sin caducidad: una alerta de un pago que vence no debe irse sola
+    // mientras no la veas. Se va cuando la descartas.
+    timeout: 0,
+    data: datos,
+    // Cubre todas las salidas por igual —la cruz, el deslizado y el clic en
+    // "Ver"—, que antes eran tres caminos al mismo `cerrar()`.
+    onClose: () => guardarVisto(clave),
+  });
 }

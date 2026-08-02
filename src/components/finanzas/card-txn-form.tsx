@@ -9,6 +9,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError, clasesTarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: CardTxnState = { ok: false, errors: [] };
 export default function CardTxnForm({ accountId }: { accountId: string }) {
@@ -17,7 +18,10 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
   const [state, formAction, pending] = useActionState(saveCardTxnAction, initial);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      avisar.exito("Cargo registrado");
+    }
   }, [state]);
 
   return (

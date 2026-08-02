@@ -22,6 +22,7 @@ import { clasesBoton } from "@/components/ui/boton";
 import { useDesplegable, Flecha } from "@/components/ui/desplegable";
 import { Chip } from "@/components/ui/chip";
 import { Asa } from "@/components/ui/lista-ordenable";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -57,7 +58,10 @@ export default function CobrarItem({
 
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
   useEffect(() => {
-    if (state.ok) d.cerrar();
+    if (state.ok) {
+      d.cerrar();
+      avisar.exito("Cobro registrado");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 

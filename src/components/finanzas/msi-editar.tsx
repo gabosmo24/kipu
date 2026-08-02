@@ -17,6 +17,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: MsiEditState = { ok: false, errors: [] };
 function Form({
@@ -38,6 +39,7 @@ function Form({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Compra a meses actualizada");
       onDone();
       cerrarModal();
     }

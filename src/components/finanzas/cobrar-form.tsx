@@ -11,6 +11,7 @@ import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 export default function CobrarForm({
@@ -33,6 +34,7 @@ export default function CobrarForm({
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) {
+      avisar.exito(editar ? "Por cobrar actualizado" : "Por cobrar registrado");
       if (!editar) {
         formRef.current?.reset();
         // eslint-disable-next-line react-hooks/set-state-in-effect

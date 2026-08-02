@@ -17,6 +17,7 @@ import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: MovimientoState = { ok: false, errors: [] };
 export default function MovimientoForm({
@@ -59,6 +60,7 @@ export default function MovimientoForm({
   // Al guardar con éxito, limpiar el formulario.
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Movimiento registrado");
       formRef.current?.reset();
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoria("");

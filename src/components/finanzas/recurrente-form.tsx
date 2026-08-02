@@ -14,6 +14,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: RecurringState = { ok: false, errors: [] };
 export default function RecurrenteForm({
@@ -38,6 +39,7 @@ export default function RecurrenteForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Recurrente guardado");
       formRef.current?.reset();
       onDone?.();
       cerrarModal();

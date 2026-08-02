@@ -8,6 +8,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -32,7 +33,10 @@ export default function CreditoCotejarForm({
   const [saldo, setSaldo] = useState("");
 
   useEffect(() => {
-    if (state.ok) cerrarModal();
+    if (state.ok) {
+      cerrarModal();
+      avisar.exito("Saldo cotejado con el banco");
+    }
   }, [state, cerrarModal]);
 
   const nuevo = Number(saldo);

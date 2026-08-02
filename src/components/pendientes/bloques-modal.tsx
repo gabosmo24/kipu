@@ -12,6 +12,7 @@ import type { BloqueTiempo } from "@/lib/tareas";
 import Modal from "@/components/ui/modal";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: BloqueState = { ok: false, errors: [] };
 /** Ratos apartados en la agenda para trabajar un pendiente. */
@@ -36,7 +37,10 @@ export default function BloquesModal({
   const [fecha, setFecha] = useState(todayMx());
 
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (state.ok) {
+      formRef.current?.reset();
+      avisar.exito("Bloque de tiempo agregado");
+    }
   }, [state]);
 
   // Cuando sale bien pero con aviso (se encima con otro), no es un error.

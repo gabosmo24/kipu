@@ -23,6 +23,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { clasesChipFiltro } from "@/components/ui/chip";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: EventoState = { ok: false, errors: [] };
 // Alertas fijas + "Personalizada"; el valor viaja en minutos.
@@ -111,6 +112,7 @@ export default function AgendarForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito(editar ? "Agenda actualizada" : "Agendado");
       if (!editar) formRef.current?.reset();
       onDone?.();
       cerrarModal();

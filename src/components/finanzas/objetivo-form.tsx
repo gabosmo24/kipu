@@ -9,6 +9,7 @@ import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
+import { avisar } from "@/components/ui/avisar";
 
 const initial: GoalState = { ok: false, errors: [] };
 export default function ObjetivoForm({
@@ -29,6 +30,7 @@ export default function ObjetivoForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito(editar ? "Objetivo actualizado" : "Objetivo creado");
       if (!editar) formRef.current?.reset();
       onDone?.();
       cerrarModal();

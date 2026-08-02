@@ -10,6 +10,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import type { PagoCredito } from "@/lib/finanzas/types";
+import { avisar } from "@/components/ui/avisar";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -83,6 +84,7 @@ export default function CreditoPagoForm({
 
   useEffect(() => {
     if (state.ok) {
+      avisar.exito("Pago registrado");
       onDone?.();
       cerrarModal();
     }
