@@ -94,13 +94,20 @@ function DialogContent({
         onPointerDown={(e) => {
           empezoFuera.current = e.target === e.currentTarget;
         }}
-        // Cierra con el `click` completo y no en `pointerdown`, que es cuando
-        // lo haría Base UI. La diferencia importa: al desmontarse en
-        // `pointerdown`, el `click` que viene después aterriza en lo que quedó
-        // destapado, y en Cuentas y Tarjetas eso es un enlace que cubre la
-        // ficha entera — cerrar el modal te metía a la cuenta. Esperando al
-        // clic completo, el gesto muere aquí.
         onClick={(e) => {
+          // **El portal manda sus eventos al padre de REACT, no al del DOM.**
+          // El modal se declara dentro de la tarjeta (ver `acciones-tarjeta`),
+          // así que sin esto el clic sale del diálogo y llega al `onClick` de
+          // la tarjeta —`plastico.tsx` navega ahí con `router.push`— y cerrar
+          // el modal te metía a la cuenta. En el DOM el clic sí moría aquí,
+          // que es lo que despistaba: hay que cortarlo en el árbol de React.
+          // `alClicDeFila` tampoco lo frena: solo ignora clics sobre
+          // controles, y esta lámina es un `div` pelón.
+          e.stopPropagation();
+
+          // Cierra con el `click` completo y no en `pointerdown`, que es
+          // cuando lo haría Base UI: desmontándose en `pointerdown`, el
+          // `click` posterior aterriza en lo que quedó destapado.
           if (e.target === e.currentTarget && empezoFuera.current) alCerrar?.();
         }}
       >

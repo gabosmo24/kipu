@@ -53,7 +53,13 @@ function AlertDialogContent({ className, ...props }: AlertDialogPrimitive.Popup.
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center px-4"
+        // Mismo motivo que en `dialog.tsx`: el portal manda sus eventos al
+        // padre de React. Un confirmar disparado desde dentro de una tarjeta
+        // dejaría escapar el clic al `onClick` que la hace navegar.
+        onClick={(e) => e.stopPropagation()}
+      >
         <AlertDialogPrimitive.Popup
           data-slot="alert-dialog-content"
           className={cn(
