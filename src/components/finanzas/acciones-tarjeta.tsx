@@ -65,7 +65,7 @@ export default function AccionesTarjeta({
       {/* Al final del renglón: es lo primero que se encuentra la mano viniendo
           del borde derecho de la tarjeta. Solo aparece dentro de una rejilla
           ordenable; en el resto no se pinta. */}
-      <AsaOrden id={account.id} oscuro={plastico} />
+      <AsaOrden oscuro={plastico} />
       <Modal
         open={editar}
         onClose={() => setEditar(false)}

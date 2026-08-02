@@ -530,48 +530,18 @@ button:not(:disabled):active {
   gap: 0.75rem;
 }
 
-/* --- Acomodar tarjetas arrastrando ---------------------------------------
-   Dos capas y dos propiedades separadas. `translate` y `scale` son
-   propiedades por su cuenta —no partes de `transform`—, y eso es justo lo que
-   hace falta: la tarjeta tiene que seguir al cursor SIN transición (si no, va
-   siempre un paso atrás) mientras el levantón sí se anima. Con `transform`
-   sería una sola propiedad y no se podría tener las dos cosas.
-
-   El hueco viaja con `--ease-in-out` porque se mueve dentro de la pantalla, no
-   entra ni sale; `--ease-out`, que es la curva de la app para lo que aparece,
-   aquí se siente como si frenara antes de llegar. */
+/* --- Acomodar arrastrando (SortableJS) -----------------------------------
+   Dos piezas: el hueco que queda donde estaba, y la copia que va en el aire
+   siguiendo al cursor. Las anima la librería; aquí solo se dice cómo se ven. */
 .orden-hueco {
-  transition: translate 0.24s var(--ease-in-out);
+  opacity: 0.3;
 }
 
-.orden-capa {
-  transition:
-    scale 0.16s var(--ease-out),
-    box-shadow 0.16s var(--ease-out);
-}
-
-.orden-capa.levantada {
+.orden-volando {
+  cursor: grabbing;
   scale: 1.03;
-  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-modal);
-}
-
-/* Al soltar: la tarjeta viaja del cursor a su hueco en vez de aparecer ahí. */
-.orden-capa.aterrizando {
-  transition:
-    translate 0.24s var(--ease-in-out),
-    scale 0.16s var(--ease-out),
-    box-shadow 0.16s var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orden-hueco,
-  .orden-capa,
-  .orden-capa.aterrizando {
-    transition: none;
-  }
-  /* El levantón se queda: dice cuál llevas en la mano, y eso no es adorno.
-     Lo que se quita es el viaje. */
+  border-radius: var(--radius-panel);
 }
 
 /* Base: la luz responde en cualquier dispositivo. */
