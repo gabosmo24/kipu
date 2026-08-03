@@ -137,6 +137,6 @@ export async function collectAction(_prev: ReceivableState, fd: FormData): Promi
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/cobrar");
   revalidatePath("/finanzas/ingresos");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   return { ok: true, errors: [] };
 }

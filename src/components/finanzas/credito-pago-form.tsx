@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { editarPagoCreditoAction, pagarCreditoAction, type CreditoState } from "@/app/finanzas/creditos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
@@ -11,6 +11,7 @@ import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import type { PagoCredito } from "@/lib/finanzas/types";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -82,13 +83,11 @@ export default function CreditoPagoForm({
   // edición de un pago a capital avanzaba el avance del crédito.
   const [mensual, setMensual] = useState(pago ? pago.interes !== 0 || pago.extras !== 0 : true);
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Pago registrado");
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Pago registrado");
+    onDone?.();
+    cerrarModal();
+  });
 
   const montoNum = Number(monto) || 0;
   const desglosado =

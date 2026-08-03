@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { createForecastAction, type ForecastState } from "@/app/finanzas/pronosticos/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
@@ -12,6 +12,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: ForecastState = { ok: false, errors: [] };
 export default function PronosticoForm({
@@ -32,14 +33,12 @@ export default function PronosticoForm({
   const [state, formAction, pending] = useActionState(createForecastAction, initial);
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito(editar ? "Pronóstico actualizado" : "Pronóstico creado");
-      if (!editar) formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, editar, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito(editar ? "Pronóstico actualizado" : "Pronóstico creado");
+    if (!editar) formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   return (
     <form ref={formRef} action={formAction}>

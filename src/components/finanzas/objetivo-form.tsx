@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveGoalAction, type GoalState } from "@/app/finanzas/presupuesto/actions";
 import { GOAL_TYPE_LABEL, esActivo, esDeuda } from "@/lib/finanzas/dominio";
 import { useCategorias } from "./categorias-context";
@@ -10,6 +10,7 @@ import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: GoalState = { ok: false, errors: [] };
 export default function ObjetivoForm({
@@ -28,14 +29,12 @@ export default function ObjetivoForm({
   const formRef = useRef<HTMLFormElement>(null);
   const cerrarModal = useModalClose();
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito(editar ? "Objetivo actualizado" : "Objetivo creado");
-      if (!editar) formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, editar, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito(editar ? "Objetivo actualizado" : "Objetivo creado");
+    if (!editar) formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   const isDebt = type === "pagar_deuda";
   const isReduce = type === "reducir_gasto";

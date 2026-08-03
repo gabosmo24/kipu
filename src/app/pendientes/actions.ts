@@ -341,7 +341,7 @@ export async function pagarTareaAction(
 
   revalidar();
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
   return { ok: true, errors: [] };
 }
 
@@ -360,5 +360,5 @@ export async function revertirPagoTarea(id: number) {
   );
   revalidar();
   revalidatePath("/finanzas");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Merge, Pencil, Trash2 } from "lucide-react";
 import { mxn } from "@/lib/finanzas/dominio";
 import type { InstallmentPlan } from "@/lib/finanzas/types";
@@ -18,6 +18,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: MsiEditState = { ok: false, errors: [] };
 function Form({
@@ -37,13 +38,11 @@ function Form({
   const cerrarModal = useModalClose();
   const confirmar = useConfirm();
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Compra a meses actualizada");
-      onDone();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Compra a meses actualizada");
+    onDone();
+    cerrarModal();
+  });
 
   const nPlazo = Math.max(1, Number(plazo) || 1);
   const nPagadas = Math.min(Math.max(0, Number(pagadas) || 0), nPlazo);

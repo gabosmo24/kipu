@@ -2,13 +2,14 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useRef } from "react";
 import { saveIncomeAction, type IngresoState } from "@/app/finanzas/ingresos/actions";
 import { INCOME_TYPE_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: IngresoState = { ok: false, errors: [] };
 export default function IngresoForm({ onDone }: { onDone?: () => void }) {
@@ -16,14 +17,12 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Ingreso registrado");
-      formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Ingreso registrado");
+    formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   return (
     <form ref={formRef} action={formAction}>

@@ -12,6 +12,7 @@ import { EstadoVacio } from "@/components/ui/paneles";
 import PageHead from "@/components/ui/page-head";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { clasesChipFiltro, estiloChipColor } from "@/components/ui/chip";
+import { uuidDeUrl } from "@/lib/params";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,8 @@ export default async function PendientesPage({
   searchParams: Promise<{ proyecto?: string; vista?: string; etiqueta?: string }>;
 }) {
   const sp = await searchParams;
-  const proyectoSel = sp.proyecto;
+  // `proyecto_id` es `uuid`: sin sanear, un valor cualquiera responde 500.
+  const proyectoSel = uuidDeUrl(sp.proyecto);
   const etiquetaSel = /^\d+$/.test(sp.etiqueta ?? "") ? Number(sp.etiqueta) : undefined;
   const kanban = sp.vista === "kanban";
   const [proyectos, tareas, cuentasFull, etiquetas] = await Promise.all([

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Bell, CalendarDays, Plus } from "lucide-react";
 import { guardarAgendaAction, type EventoState } from "@/app/agenda/actions";
 import { todayMx } from "@/lib/finanzas/dominio";
@@ -24,6 +24,7 @@ import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { clasesChipFiltro } from "@/components/ui/chip";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: EventoState = { ok: false, errors: [] };
 // Alertas fijas + "Personalizada"; el valor viaja en minutos.
@@ -110,14 +111,12 @@ export default function AgendarForm({
     });
   }
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito(editar ? "Agenda actualizada" : "Agendado");
-      if (!editar) formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, editar, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito(editar ? "Agenda actualizada" : "Agendado");
+    if (!editar) formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   const esEvento = tipo === "evento";
   const proyectos = useProyectosAgenda();

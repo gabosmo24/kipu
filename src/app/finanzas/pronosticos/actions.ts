@@ -11,7 +11,7 @@ function revalidate() {
   revalidatePath("/finanzas/flujo");
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/ingresos");
-  revalidatePath("/finanzas/movimientos");
+  revalidatePath("/finanzas/egresos");
 }
 
 // Crea o edita un pronóstico (estimado). is_forecast=true, status='expected'.

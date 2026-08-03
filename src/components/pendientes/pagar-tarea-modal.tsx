@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { Wallet, CreditCard } from "lucide-react";
 import { pagarTareaAction, type PagoTareaState } from "@/app/pendientes/actions";
 import { todayMx, money, KIND_LABEL, esActivo } from "@/lib/finanzas/dominio";
@@ -10,6 +10,7 @@ import { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: PagoTareaState = { ok: false, errors: [] };
 export type CuentaPago = { id: string; name: string; kind: string; currency: string; balance: number };
@@ -32,12 +33,10 @@ export default function PagarTareaModal({
 }) {
   const [state, formAction, pending] = useActionState(pagarTareaAction, initial);
 
-  useEffect(() => {
-    if (state.ok) {
-      onClose();
-      avisar.exito("Pago registrado");
-    }
-  }, [state, onClose]);
+  useAlGuardar(state, () => {
+    onClose();
+    avisar.exito("Pago registrado");
+  });
 
   const debito = cuentas.filter((c) => esActivo(c.kind));
   const tarjetas = cuentas.filter((c) => c.kind === "credit_card");

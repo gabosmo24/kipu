@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { cotejarCreditoAction, type CreditoState } from "@/app/finanzas/creditos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
@@ -9,6 +9,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const inicial: CreditoState = { ok: false, errors: [] };
 
@@ -32,12 +33,10 @@ export default function CreditoCotejarForm({
   const [state, formAction, pending] = useActionState(cotejarCreditoAction, inicial);
   const [saldo, setSaldo] = useState("");
 
-  useEffect(() => {
-    if (state.ok) {
-      cerrarModal();
-      avisar.exito("Saldo cotejado con el banco");
-    }
-  }, [state, cerrarModal]);
+  useAlGuardar(state, () => {
+    cerrarModal();
+    avisar.exito("Saldo cotejado con el banco");
+  });
 
   const nuevo = Number(saldo);
   const dif = saldo.trim() !== "" && Number.isFinite(nuevo) ? nuevo - estimado : null;

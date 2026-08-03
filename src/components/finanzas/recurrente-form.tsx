@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   saveRecurringAction,
   type RecurringState,
@@ -15,6 +15,7 @@ import { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: RecurringState = { ok: false, errors: [] };
 export default function RecurrenteForm({
@@ -37,14 +38,12 @@ export default function RecurrenteForm({
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    if (state.ok) {
-      avisar.exito("Recurrente guardado");
-      formRef.current?.reset();
-      onDone?.();
-      cerrarModal();
-    }
-  }, [state, onDone, cerrarModal]);
+  useAlGuardar(state, () => {
+    avisar.exito("Recurrente guardado");
+    formRef.current?.reset();
+    onDone?.();
+    cerrarModal();
+  });
 
   // Egreso: de dónde sale (débito, efectivo o tarjeta). Ingreso: a dónde entra.
   const cuentas = accounts.filter((a) =>
