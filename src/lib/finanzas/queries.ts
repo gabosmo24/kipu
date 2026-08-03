@@ -2468,3 +2468,74 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
     };
   });
 }
+
+/* ============================================================
+   Enlazar un egreso con un por-cobrar que ya existen
+   ============================================================ */
+
+/**
+ * Egresos que todavía no cuelgan de ningún por-cobrar.
+ *
+ * Son los candidatos para enlazar desde Por cobrar: el gasto ya se registró en
+ * su momento y solo falta decir que alguien te lo debe. Se excluyen los que ya
+ * tienen uno —enlazar dos veces movería la deuda de sitio sin avisar— y los
+ * traspasos, que son dinero entre cuentas propias y no se le deben a nadie.
+ */
+export async function getEgresosSinCobro(): Promise<
+  Array<{ id: string; fecha: string; nombre: string; monto: number; cuenta: string | null }>
+> {
+  const rows = await query<{
+    id: string;
+    fecha: string;
+    nombre: string;
+    amount_centavos: number;
+    cuenta: string | null;
+  }>(
+    `SELECT e.id, to_char(e.event_date, 'YYYY-MM-DD') AS fecha, e.name AS nombre,
+            e.amount_centavos, a.name AS cuenta
+       FROM financial_events e
+       LEFT JOIN financial_accounts a ON a.id = e.account_id
+      WHERE e.event_type = 'outflow'
+        AND e.receivable_id IS NULL
+        AND e.is_forecast = false
+        AND coalesce(e.category, '') <> 'traspaso'
+      ORDER BY e.event_date DESC
+      LIMIT 100`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    fecha: r.fecha,
+    nombre: r.nombre,
+    monto: c2p(r.amount_centavos),
+    cuenta: r.cuenta,
+  }));
+}
+
+/** Por-cobrar abiertos que todavía no tienen egreso detrás. */
+export async function getCobrosSinEgreso(): Promise<
+  Array<{ id: string; deudor: string; concepto: string; monto: number }>
+> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+  }>(
+    `SELECT r.id, r.debtor_name, r.concept, r.amount_centavos
+       FROM receivables r
+      WHERE r.archived_at IS NULL
+        AND r.status <> 'collected'
+        AND NOT EXISTS (
+          SELECT 1 FROM financial_events e
+           WHERE e.receivable_id = r.id AND e.event_type = 'outflow'
+        )
+      ORDER BY r.created_at DESC
+      LIMIT 100`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    deudor: r.debtor_name,
+    concepto: r.concept,
+    monto: c2p(r.amount_centavos),
+  }));
+}

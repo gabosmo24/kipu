@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive, ArrowUpRight, Check, HandCoins, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArrowUpRight, Check, HandCoins, Link2, Pencil, Trash2 } from "lucide-react";
 import type { CobroRegistrado, FinancialAccount, Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
 import {
@@ -16,6 +16,7 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
 import MovimientoForm from "./movimiento-form";
+import EnlazarCobro, { type EgresoSuelto } from "./enlazar-cobro";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
@@ -36,6 +37,7 @@ export default function CobrarItem({
   cobros = [],
   liquidado = false,
   accounts = [],
+  egresosSueltos = [],
 }: {
   receivable: Receivable;
   sources: Source[];
@@ -46,10 +48,13 @@ export default function CobrarItem({
   liquidado?: boolean;
   /** Para registrar el egreso que le falta, sin salir de aquí. */
   accounts?: FinancialAccount[];
+  /** Egresos ya registrados que todavía no cuelgan de ningún por-cobrar. */
+  egresosSueltos?: EgresoSuelto[];
 }) {
   const d = useDesplegable();
   const [editar, setEditar] = useState(false);
   const [registrarEgreso, setRegistrarEgreso] = useState(false);
+  const [enlazar, setEnlazar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -175,6 +180,17 @@ export default function CobrarItem({
           Registrar el egreso de este cobro
         </button>
       )}
+      {/* Y si el gasto ya estaba anotado, se enlaza en vez de duplicarlo. */}
+      {!receivable.origen && !liquidado && egresosSueltos.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setEnlazar(true)}
+          className="mt-1 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <Link2 size={11} className="shrink-0" />
+          Enlazar con un egreso que ya registré
+        </button>
+      )}
 
       {receivable.origen && (
         <Link
@@ -280,6 +296,19 @@ export default function CobrarItem({
           </div>
         </form>
       )}
+
+      <Modal
+        open={enlazar}
+        onClose={() => setEnlazar(false)}
+        title="Enlazar con un egreso"
+        icon="cobrar"
+      >
+        <EnlazarCobro
+          egresos={egresosSueltos}
+          fijo={{ cobroId: receivable.id }}
+          onDone={() => setEnlazar(false)}
+        />
+      </Modal>
 
       <Modal
         open={registrarEgreso}

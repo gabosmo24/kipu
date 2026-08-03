@@ -14,6 +14,7 @@ import {
 } from "@/app/finanzas/actions";
 import { esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
+import EnlazarCobro, { type CobroSuelto } from "./enlazar-cobro";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
@@ -25,9 +26,12 @@ import { Chip } from "@/components/ui/chip";
 export default function MovimientoItem({
   mov,
   accounts = [],
+  cobrosSueltos = [],
 }: {
   mov: Movimiento;
   accounts?: FinancialAccount[];
+  /** Por-cobrar abiertos sin egreso detrás, para enlazar este con uno. */
+  cobrosSueltos?: CobroSuelto[];
 }) {
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState(false);
@@ -159,58 +163,97 @@ export default function MovimientoItem({
             ))}
           </Segmentado>
           <div className="grid grid-cols-2 gap-2">
-            <input
-            maxLength={60} name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
-            <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={campoClsSm} />
-            <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
-            <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
-              <option value="">Sin cuenta</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
-              <option value="">Categoría (auto)</option>
-              {cats.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            {proyectos.length > 0 && (
-              <select
-                name="proyecto_id"
-                defaultValue={mov.proyecto_id ?? ""}
-                className={`${campoClsSm} col-span-2`}
-              >
-                <option value="">Sin proyecto</option>
-                {proyectos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
+            <Campo label="Concepto" className="col-span-2">
+              <input
+                maxLength={60}
+                name="name"
+                defaultValue={mov.name}
+                required
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label="Monto">
+              <CampoMonto
+                name="amount"
+                defaultValue={(mov.amount ?? 0).toFixed(2)}
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label="Fecha">
+              <input
+                name="event_date"
+                type="date"
+                defaultValue={mov.event_date}
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label={inflow ? "Cuenta destino" : "Cuenta / forma de pago"}>
+              <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
+                <option value="">Sin cuenta</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
                   </option>
                 ))}
               </select>
+            </Campo>
+            <Campo label="Categoría">
+              <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
+                <option value="">Categoría (auto)</option>
+                {cats.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            {proyectos.length > 0 && (
+              <Campo label="Proyecto (opcional)" className="col-span-2">
+                <select
+                  name="proyecto_id"
+                  defaultValue={mov.proyecto_id ?? ""}
+                  className={campoClsSm}
+                >
+                  <option value="">Sin proyecto</option>
+                  {proyectos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
             )}
             {/* Quién te lo debe, editable desde aquí. Antes solo se podía
                 cambiar desde Por cobrar, y quien estaba corrigiendo el egreso
                 tenía que salirse a buscarlo. */}
             {mov.receivable_id && (
-              <div className="col-span-2">
-                <input type="hidden" name="receivable_id" value={mov.receivable_id} />
+              <>
+              <input type="hidden" name="receivable_id" value={mov.receivable_id} />
+              <Campo label="Quién te lo debe" className="col-span-2">
                 <input
                   name="espejo_deudor"
                   defaultValue={mov.receivable_debtor ?? ""}
                   maxLength={60}
                   required
-                  aria-label="Quién te lo debe"
                   placeholder="¿Quién te debe?"
                   className={campoClsSm}
                 />
-              </div>
+              </Campo>
+              </>
             )}
           </div>
+
+          {/* El gasto ya estaba anotado y la deuda también, pero cada uno por su
+              lado: aquí se juntan sin volver a capturar nada. */}
+          {!mov.receivable_id && !inflow && cobrosSueltos.length > 0 && (
+            <div className="mt-3 border-t border-line pt-3">
+              <EnlazarCobro
+                cobros={cobrosSueltos}
+                fijo={{ egresoId: mov.id }}
+                onDone={() => setEditando(false)}
+              />
+            </div>
+          )}
           {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
