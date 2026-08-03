@@ -141,6 +141,12 @@ contenido, con una capa que la cierra al tocar fuera.
 - Módulos nuevos: agrega la entrada en `src/lib/nav.ts` y crea
   `src/app/<modulo>/page.tsx`.
 - Páginas que leen de la BD: `export const dynamic = "force-dynamic"`.
+- **El movimiento no se apaga con `prefers-reduced-motion`**, y es una decisión
+  tomada, no un olvido: lo que se mueve en Kipu es corto y chico —entradas de
+  200 ms, un levantón de 4 px, un destello que cruza una vez— y es parte de
+  cómo se lee la app. Si algún día entra una animación **larga, en bucle o de
+  recorrido amplio**, esa sí tiene que respetarla: el criterio es el tamaño y
+  la duración del movimiento, no la preferencia en sí.
 - **No usar Playwright/navegador por defecto.** No lo traigas para verificar cada
   cambio — gasta tiempo. Úsalo solo si el usuario lo pide, o si hay un **error
   persistente** que no se puede diagnosticar de otra forma; en ese caso,
@@ -319,11 +325,8 @@ neutra de siempre.
 - La sombra y el hover viven en `globals.css` (`.tarjeta-plastico`), **no** en
   clases arbitrarias de Tailwind: con paréntesis y comas dentro de `rgba()` esas
   clases no siempre se generan, y una sombra que no sale es difícil de notar.
-- **El levantón y el destello son la excepción a `prefers-reduced-motion`**: se
-  ven aunque el sistema pida no animar. Son lo que hace que la tarjeta se lea
-  como un plástico, y el destello ya tiene un interruptor más fino —existe solo
-  con el **acabado metálico**, que se prende por tarjeta—. El resto del bloque
-  de movimiento reducido sigue apagando todo lo que se desplace.
+- El destello tiene su propio interruptor, por tarjeta: existe solo con el
+  **acabado metálico**, que se prende y apaga desde el botón de paleta.
 - `color_a`/`color_b` en `financial_accounts`; NULL = el degradado por defecto
   del tipo de cuenta, así que las cuentas viejas no necesitan nada.
 - El detalle de una cuenta se abre desde tres pantallas, así que el enlace de

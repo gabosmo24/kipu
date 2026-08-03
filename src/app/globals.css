@@ -449,19 +449,6 @@ html {
   background: var(--border);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* Los estados abiertos van nombrados aparte: su transición gana por
-     especificidad y sin mencionarlos aquí seguirían animando. */
-  .grupo-cabecera,
-  .grupo-cabecera.ancha,
-  .grupo-rotulo,
-  .grupo-cabecera.ancha .grupo-rotulo,
-  .velo-barra,
-  .velo-barra.ancha {
-    transition: none;
-  }
-}
-
 /* La barra lateral se desplaza sin reservar hueco cuando es riel: con 56 px,
    los 11 que se lleva `scrollbar-gutter` dejaban los íconos centrados en 45 y
    se veían corridos a la izquierda. Ahí la barra se oculta —se recorre con la
@@ -646,7 +633,8 @@ summary:focus-visible,
 
 /* ---------------------------------------------------------------------------
    Movimiento — pulido premium. Entradas con stagger y feedback de press. Solo
-   transform/opacity. Respeta prefers-reduced-motion. La curva `--ease-out` se
+   transform/opacity. Nada se apaga con `prefers-reduced-motion`: ver la nota
+   al final de esta sección. La curva `--ease-out` se
    declara arriba, junto a los tokens, porque `@theme` la usa como curva por
    defecto de todas las transiciones.
 --------------------------------------------------------------------------- */
@@ -882,51 +870,18 @@ body.arrastrando-orden [data-orden-id] a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .anim-in,
-  .stagger > *,
-  .menu-abajo,
-  .menu-arriba,
-  .modal-entra {
-    animation: none;
-  }
-  button:not(:disabled):active {
-    transform: none;
-  }
-  /* La tarjeta de plástico NO se apaga aquí, y es a propósito.
+/* MOVIMIENTO REDUCIDO — aquí no se apaga nada, y es una decisión, no un olvido.
 
-     El levantón de 4 px y el destello que la cruza son lo que la hace leerse
-     como un plástico y no como una caja de color; apagarlos deja la pantalla de
-     Tarjetas sin la única señal de que eso representa algo físico.
+   Kipu se mueve poco y corto: entradas de 200 ms, un levantón de 4 px, un
+   destello que cruza una vez. Nada gira sin parar salvo el spinner, nada
+   rebota, nada se desplaza de lado a lado de la pantalla. Ese movimiento es
+   parte de cómo se lee la app —qué acaba de aparecer, qué respondió al clic— y
+   apagarlo la dejaba plana sin ganar gran cosa.
 
-     Y el destello ya tiene su propio interruptor, más fino que esta media
-     query: existe solo con el **acabado metálico**, que se prende y se apaga
-     por tarjeta desde su botón de paleta. Quien no lo quiera lo quita donde
-     estorba, sin perderlo en toda la app.
-
-     Es la excepción, no la regla: el resto de este bloque sigue apagando todo
-     lo que se desplace. */
-  /* El resto del movimiento que se había quedado fuera: el giro continuo del
-     spinner —la única animación sin fin de la app— y cualquier utilidad que
-     mueva o escale. El color y la opacidad se conservan: ayudan a entender qué
-     cambió y no marean. Se apaga por defecto todo lo que desplace, para que una
-     animación nueva no se cuele por olvido. */
-  .animate-spin,
-  .trazo-entra {
-    animation: none;
-  }
-  .transition-transform,
-  [class*="hover:scale-"],
-  [class*="hover:translate-"],
-  [class*="group-hover:translate-"] {
-    transition-property: opacity, color, background-color, border-color;
-  }
-  [class*="hover:scale-"]:hover,
-  [class*="hover:translate-"]:hover,
-  .group:hover [class*="group-hover:translate-"] {
-    transform: none;
-  }
-}
+   Si algún día entra una animación larga, en bucle o de recorrido amplio, esta
+   media query tiene que volver PARA ESA: el criterio es el tamaño y la
+   duración del movimiento, no la preferencia en sí. Lo que había aquí antes
+   está en el historial (`git log` sobre este archivo). */
 
 /* Aquí el init de shadcn había puesto su paleta oscura y un `@layer base` que
    le daba a CADA elemento de la app su color de borde y al `body` su fondo y
