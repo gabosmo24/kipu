@@ -50,6 +50,10 @@ export default function MovimientoForm({
   const [categoria, setCategoria] = useState("");
   const [monto, setMonto] = useState("");
   const [esCobro, setEsCobro] = useState(false);
+  // Egreso que alguien te va a devolver. Antes se activaba eligiendo la
+  // categoría "Espejo", que no le decía nada a nadie: había que saber de
+  // antemano que ese nombre significaba "lo pago yo y me lo regresan".
+  const [esPorCobrar, setEsPorCobrar] = useState(false);
   const [receivableId, setReceivableId] = useState("");
   const [state, formAction, pending] = useActionState(
     createMovimientoAction,
@@ -65,13 +69,14 @@ export default function MovimientoForm({
     setCategoria("");
     setMonto("");
     setEsCobro(false);
+    setEsPorCobrar(false);
     setReceivableId("");
     onDone?.();
     cerrarModal();
   });
 
   const subOptions = subcats.filter((s) => s.category === categoria);
-  const esEspejo = tipo === "outflow" && categoria === "espejo";
+  const esEspejo = tipo === "outflow" && esPorCobrar;
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
   // Cualquier cuenta puede recibir el cobro (incluso una tarjeta: ahí baja la
@@ -169,7 +174,8 @@ export default function MovimientoForm({
             ))}
           </select>
         </Campo>
-        {!esCobro && (
+        {esEspejo && <input type="hidden" name="category" value="espejo" />}
+        {!esCobro && !esEspejo && (
           <div>
           <CategoriaSelect
             label="Categoría"
@@ -179,7 +185,7 @@ export default function MovimientoForm({
           />
           </div>
         )}
-        {!esCobro && subOptions.length > 0 && (
+        {!esCobro && !esEspejo && subOptions.length > 0 && (
           <Campo label="Subcategoría" className="col-span-2">
           <select name="subcategory" defaultValue="" className={campoCls}>
             <option value="">Sin subcategoría</option>
@@ -207,7 +213,25 @@ export default function MovimientoForm({
           </Campo>
         )}
 
-        {/* Egreso espejo: lo pagas tú, pero te lo deben. Crea el por-cobrar. */}
+        {/* Egreso que te van a devolver: lo pagas tú y te lo deben. Crea el
+            por-cobrar. Va por casilla y no por categoría porque "Espejo" no se
+            entiende sin que alguien te lo explique. */}
+        {tipo === "outflow" && (
+          <div className="col-span-2 rounded-app border border-line bg-surface-2/50 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={esPorCobrar}
+                onChange={(e) => setEsPorCobrar(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              Alguien me lo debe
+            </label>
+            <p className="mt-1 text-micro text-muted">
+              Lo pagas tú ahora y te lo regresan después.
+            </p>
+          </div>
+        )}
         {esEspejo && (
           <div className="col-span-2 grid grid-cols-2 gap-3 rounded-app border border-line bg-surface-2/50 p-3">
             <div className="col-span-2 flex items-center gap-1.5 text-xs font-medium text-muted">

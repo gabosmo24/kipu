@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 const SECCIONES = [
   {
     tipo: "mirror_debt" as const,
-    titulo: "Espejo",
+    titulo: "Te lo deben",
     icon: Users,
     nota: "Lo pagaste tú, pero es de alguien más.",
   },

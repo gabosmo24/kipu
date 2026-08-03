@@ -35,7 +35,11 @@ export default function CategoriaSelect({
 }) {
   const catalogo = useCategorias();
   const [valor, setValor] = useState(defaultValue);
-  const opciones = catalogo.filter((c) => c.tone === tone && c.key !== "traspaso");
+  // `traspaso` y `espejo` no se eligen a mano: el traspaso tiene su propio
+  // formulario y el espejo lo activa la casilla "Alguien me lo debe", que
+  // además pide el deudor. Elegirlos aquí dejaría el movimiento a medias.
+  const OCULTAS = new Set(["traspaso", "espejo"]);
+  const opciones = catalogo.filter((c) => c.tone === tone && !OCULTAS.has(c.key));
   const grupo = grupoNuevas ?? (tone === "in" ? "ingresos" : "variables");
 
   function elegir(key: string) {
