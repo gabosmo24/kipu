@@ -14,7 +14,7 @@ import {
 import { esActivo } from "@/lib/finanzas/dominio";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoClsSm } from "@/components/ui/campo";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
@@ -82,8 +82,7 @@ export default function MovimientoItem({
             <ArrowRightLeft size={14} /> Traspaso entre cuentas
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className={etiquetaCls}>Cuenta origen</label>
+            <Campo label="Cuenta origen">
               <select name="from_account_id" required defaultValue={origen} className={campoClsSm}>
                 <option value="" disabled>
                   Desde…
@@ -94,9 +93,8 @@ export default function MovimientoItem({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className={etiquetaCls}>Cuenta destino</label>
+            </Campo>
+            <Campo label="Cuenta destino">
               <select name="to_account_id" required defaultValue={destino} className={campoClsSm}>
                 <option value="" disabled>
                   Hacia…
@@ -107,19 +105,17 @@ export default function MovimientoItem({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className={etiquetaCls}>Cantidad</label>
+            </Campo>
+            <Campo label="Cantidad">
               <CampoMonto
                 name="amount"
                 defaultValue={(mov.amount ?? 0).toFixed(2)}
                 className={campoClsSm}
               />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Fecha</label>
+            </Campo>
+            <Campo label="Fecha">
               <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
-            </div>
+            </Campo>
           </div>
           {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">

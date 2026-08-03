@@ -107,8 +107,8 @@ export default function RecurrenteForm({
           />
         </div>
         <div>
-          <label className={etiquetaCls}>Categoría</label>
         <CategoriaSelect
+          label="Categoría"
           key={flow}
           tone={flow === "inflow" ? "in" : "out"}
           defaultValue={item?.category ?? ""}

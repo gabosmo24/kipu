@@ -14,12 +14,17 @@ import SelectorCatalogo from "./selector-catalogo";
  *  Las propias se pueden renombrar o borrar, igual que los frentes. */
 export default function CategoriaSelect({
   tone,
+  label,
   name = "category",
   defaultValue = "",
   grupoNuevas,
   placeholder = "Categoría (auto)",
   onChange,
 }: {
+  /** Etiqueta visible; va dentro para que quede asociada al control. */
+
+  label?: string;
+
   tone: "in" | "out";
   name?: string;
   defaultValue?: string;
@@ -45,6 +50,7 @@ export default function CategoriaSelect({
       onValor={elegir}
       name={name}
       placeholder={placeholder}
+      label={label}
       nombreCosa="la categoría"
       onGuardar={async (texto, modo, actual) => {
         const fd = new FormData();

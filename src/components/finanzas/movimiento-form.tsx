@@ -15,7 +15,7 @@ import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/t
 import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
 import { useAlGuardar } from "@/components/ui/al-guardar";
@@ -118,8 +118,7 @@ export default function MovimientoForm({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Concepto</label>
+        <Campo label="Concepto" className="col-span-2">
           <input
             maxLength={60}
             name="name"
@@ -130,9 +129,8 @@ export default function MovimientoForm({
             autoComplete="off"
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Monto</label>
+        </Campo>
+        <Campo label="Monto">
         <CampoMonto
           name="amount"
           max={cobro ? cobro.amount : undefined}
@@ -141,37 +139,38 @@ export default function MovimientoForm({
           onValueChange={setMonto}
           className={campoCls}
         />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha</label>
+        </Campo>
+        <Campo label="Fecha">
           <input name="event_date" type="date" defaultValue={todayMx()} className={campoCls} />
-        </div>
-        <div className={esCobro ? "col-span-2" : ""}>
-          <label className={etiquetaCls}>
-            {esCobro
+        </Campo>
+        <Campo
+          className={esCobro ? "col-span-2" : ""}
+          label={
+            esCobro
               ? "¿A qué cuenta entró?"
               : tipo === "inflow"
                 ? "Cuenta destino"
-                : "Cuenta / forma de pago"}
-          </label>
-        <select
-          name="account_id"
-          defaultValue={accountId ?? ""}
-          required={esCobro}
-          className={campoCls}
+                : "Cuenta / forma de pago"
+          }
         >
-          <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
-          {(esCobro ? cuentasCobro : tipo === "inflow" ? cuentasIngreso : cuentasMovimiento).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-        </div>
+          <select
+            name="account_id"
+            defaultValue={accountId ?? ""}
+            required={esCobro}
+            className={campoCls}
+          >
+            <option value="">{esCobro ? "¿A qué cuenta entró?" : "Sin cuenta"}</option>
+            {(esCobro ? cuentasCobro : tipo === "inflow" ? cuentasIngreso : cuentasMovimiento).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </Campo>
         {!esCobro && (
           <div>
-            <label className={etiquetaCls}>Categoría</label>
           <CategoriaSelect
+            label="Categoría"
             key={tipo}
             tone={tipo === "inflow" ? "in" : "out"}
             onChange={setCategoria}
@@ -179,8 +178,7 @@ export default function MovimientoForm({
           </div>
         )}
         {!esCobro && subOptions.length > 0 && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Subcategoría</label>
+          <Campo label="Subcategoría" className="col-span-2">
           <select name="subcategory" defaultValue="" className={campoCls}>
             <option value="">Sin subcategoría</option>
             {subOptions.map((s) => (
@@ -189,14 +187,13 @@ export default function MovimientoForm({
               </option>
             ))}
           </select>
-          </div>
+          </Campo>
         )}
 
         {/* A qué proyecto pertenece. Opcional: la mayoría del dinero no es de
             ningún proyecto en particular. */}
         {proyectos.length > 0 && !esCobro && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Proyecto (opcional)</label>
+          <Campo label="Proyecto (opcional)" className="col-span-2">
             <select name="proyecto_id" defaultValue={proyectoId ?? ""} className={campoCls}>
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
@@ -205,7 +202,7 @@ export default function MovimientoForm({
                 </option>
               ))}
             </select>
-          </div>
+          </Campo>
         )}
 
         {/* Egreso espejo: lo pagas tú, pero te lo deben. Crea el por-cobrar. */}
