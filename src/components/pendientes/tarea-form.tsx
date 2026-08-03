@@ -97,6 +97,7 @@ export default function TareaForm({
           required
           autoFocus
           aria-label="¿Qué tienes pendiente?"
+          aria-invalid={state.campos?.titulo ? true : undefined}
           placeholder="¿Qué tienes pendiente?"
           defaultValue={tarea?.titulo}
           autoComplete="off"

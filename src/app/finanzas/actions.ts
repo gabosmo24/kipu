@@ -15,7 +15,7 @@ import {
   FRENTES_BASE,
 } from "@/lib/finanzas/dominio";
 import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
-import { esquemaCuentaNueva } from "@/lib/finanzas/esquemas";
+import { esquemaCuentaNueva, esquemaCuentaEditada } from "@/lib/finanzas/esquemas";
 import { fallo, type EstadoForm } from "@/lib/validacion";
 
 /** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
@@ -218,7 +218,7 @@ export async function deleteAccountAction(id: string) {
 
 /* ---- Frentes (persona / empresa / los que agregue el usuario) ---- */
 
-export type FrenteState = { ok: boolean; errors: string[]; key?: string };
+export type FrenteState = EstadoForm & { key?: string };
 
 export async function guardarFrenteAction(
   _prev: FrenteState,
@@ -226,7 +226,12 @@ export async function guardarFrenteAction(
 ): Promise<FrenteState> {
   const label = String(fd.get("label") ?? "").trim();
   const keyPrevia = String(fd.get("key") ?? "").trim();
-  if (!label) return { ok: false, errors: ["Escribe el nombre del frente"] };
+  if (!label)
+    return {
+      ok: false,
+      errors: ["Escribe el nombre del frente"],
+      campos: { label: "Escribe el nombre del frente" },
+    };
   const key = keyPrevia || slugCategoria(label);
   if (!key) return { ok: false, errors: ["Nombre inválido"] };
   if (!keyPrevia && FRENTES_BASE.some((f) => f.key === key))
@@ -542,7 +547,9 @@ export async function updateAccountAction(
 ): Promise<CuentaState> {
   const id = String(fd.get("id") ?? "").trim();
   const name = String(fd.get("name") ?? "").trim();
-  if (!id || !name) return { ok: false, errors: ["Datos inválidos"] };
+  // "Datos inválidos" no decía cuál: la cuenta no identificada es cosa nuestra
+  // —el id viaja oculto— y el nombre es del usuario, así que van por separado.
+  if (!id) return { ok: false, errors: ["Cuenta no identificada"] };
 
   const institution = String(fd.get("institution") ?? "").trim() || null;
   const currency = String(fd.get("currency") ?? "MXN").trim().toUpperCase().slice(0, 3) || "MXN";
@@ -569,6 +576,14 @@ export async function updateAccountAction(
   const nextDueAmount = fd.get("next_due_amount")
     ? Math.round((Number(String(fd.get("next_due_amount")).replace(/[^0-9.]/g, "")) || 0) * 100) || null
     : null;
+
+  const revision = esquemaCuentaEditada.safeParse({
+    name,
+    account_mask,
+    cut_day: cutDay,
+    due_day: dueDay,
+  });
+  if (!revision.success) return fallo(revision.error, fd, _prev);
 
   try {
     await query(

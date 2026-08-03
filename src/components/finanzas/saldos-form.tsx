@@ -59,8 +59,14 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
       <div className="flex flex-wrap items-center gap-3">
         {editando ? (
           <>
-            <label className="text-sm text-muted">Saldos al día:</label>
+            {/* Con `htmlFor` y no envolviendo el control: aquí la etiqueta va
+                AL LADO del campo, en la misma fila que el botón de cancelar, y
+                envolverlo cambiaría el acomodo. */}
+            <label htmlFor="saldos-as-of" className="text-sm text-muted">
+              Saldos al día:
+            </label>
             <input
+              id="saldos-as-of"
               name="as_of"
               type="date"
               defaultValue={todayMx()}

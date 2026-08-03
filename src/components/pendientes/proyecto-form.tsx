@@ -34,7 +34,8 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
       <input type="hidden" name="color" value={color} />
-      <input name="nombre" required autoFocus aria-label="Nombre del proyecto" placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
+      <input name="nombre" required autoFocus aria-label="Nombre del proyecto"
+          aria-invalid={state.campos?.nombre ? true : undefined} placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
       <div role="group" aria-label="Color">
         <span className={etiquetaCls}>Color</span>
         <div className="flex flex-wrap items-center gap-2">

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { cambiarPasswordAction, type PasswordState } from "@/app/perfil/actions";
-import { campoCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -20,18 +20,15 @@ export default function CambiarPasswordForm() {
 
   return (
     <form ref={formRef} action={formAction} className="flex max-w-sm flex-col gap-3">
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted">Contraseña actual</label>
+      <Campo label="Contraseña actual">
         <input name="actual" type="password" autoComplete="current-password" className={campoCls} />
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted">Nueva contraseña</label>
+      </Campo>
+      <Campo label="Nueva contraseña">
         <input name="nueva" type="password" autoComplete="new-password" className={campoCls} />
-      </div>
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted">Confirmar nueva</label>
+      </Campo>
+      <Campo label="Confirmar nueva">
         <input name="confirmar" type="password" autoComplete="new-password" className={campoCls} />
-      </div>
+      </Campo>
 
       <MensajeError errores={state.error} />
       {state.ok && (

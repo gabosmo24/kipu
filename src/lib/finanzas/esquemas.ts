@@ -68,6 +68,21 @@ export const esquemaCuentaNueva = z
     }
   });
 
+/**
+ * Editar una cuenta. Los rangos son los del alta: si algo se pudiera capturar
+ * al crear y no al editar (o al revés), el dato quedaría en un estado que la
+ * otra pantalla no acepta.
+ */
+export const esquemaCuentaEditada = z.object({
+  name: z.string().min(1, "Ponle un nombre").max(60, "Máximo 60 caracteres"),
+  account_mask: z
+    .string()
+    .nullable()
+    .refine((v) => v === null || /^\d{1,4}$/.test(v), "Son los últimos 4 dígitos"),
+  cut_day: rango(1, 31, "El día de corte va de 1 a 31"),
+  due_day: rango(1, 31, "El día de pago va de 1 a 31"),
+});
+
 export const esquemaDatosCredito = z
   .object({
     account_id: z.string().min(1, "Crédito no identificado"),
