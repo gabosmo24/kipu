@@ -4,7 +4,7 @@ import { useActionState, useEffect } from "react";
 import { payAction, type PayState } from "@/app/finanzas/pagos/actions";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoClsSm } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -50,8 +50,7 @@ export default function PagoFormInline({
     <form action={formAction} className="mt-2 w-full rounded-app border border-line bg-surface-2 p-3">
       <input type="hidden" name="target_id" value={targetId} />
       <div className="grid grid-cols-2 gap-2">
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Cuenta de origen</label>
+        <Campo label="Cuenta de origen" className="col-span-2">
           <select name="source_id" required defaultValue={sources[0]?.id ?? ""} className={campoClsSm}>
             <option value="" disabled>
               Pagar desde…
@@ -62,19 +61,17 @@ export default function PagoFormInline({
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className={etiquetaCls}>Cantidad</label>
+        </Campo>
+        <Campo label="Cantidad">
           <CampoMonto
             name="amount"
             defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}
             className={campoClsSm}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha de pago</label>
+        </Campo>
+        <Campo label="Fecha de pago">
           <input name="date" type="date" defaultValue={todayMx()} className={campoClsSm} />
-        </div>
+        </Campo>
         {msi && msi.planes > 0 && (
           <p className="col-span-2 rounded-app border border-line bg-surface px-2.5 py-2 text-micro leading-snug text-muted">
             Esta tarjeta trae {msi.planes} compra{msi.planes === 1 ? "" : "s"} a meses (
