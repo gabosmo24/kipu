@@ -13,8 +13,26 @@ import {
   frenteDeCredito,
 } from "@/lib/finanzas/dominio";
 import { aplicarPagoCredito, revertirPagoCredito } from "@/lib/finanzas/creditos";
+import { esquemaDatosCredito } from "@/lib/finanzas/esquemas";
 
-export type CreditoState = { ok: boolean; errors: string[]; aviso?: string };
+export type CreditoState = {
+  ok: boolean;
+  errors: string[];
+  /** Mensaje por campo, para pintarlo junto al control que lo causó. */
+  campos?: Record<string, string>;
+  /**
+   * Lo que se acababa de teclear, devuelto tal cual.
+   *
+   * React 19 **resetea el formulario** cuando la acción termina, también si
+   * terminó en error: sin esto te señala el campo malo y de paso te borra todo
+   * lo que habías escrito. Se devuelve para volver a sembrarlo.
+   */
+  valores?: Record<string, string>;
+  /** Sube en cada intento fallido; la pantalla lo usa de `key` para que los
+   *  `defaultValue` vuelvan a aplicarse con los valores devueltos. */
+  intento?: number;
+  aviso?: string;
+};
 
 const centavos = (v: FormDataEntryValue | null): number =>
   Math.round((Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0) * 100);
@@ -275,16 +293,33 @@ export async function guardarDatosCreditoAction(
   const proximoPago = fecha(fd.get("next_due_date"));
   const montoOriginal = centavos(fd.get("total_principal")) || null;
 
-  const errors: string[] = [];
-  if (tasa != null && (tasa < 0 || tasa > 200)) errors.push("La tasa se ve fuera de rango");
-  if (cat != null && (cat < 0 || cat > 200)) errors.push("El CAT se ve fuera de rango");
-  if (plazo != null && (plazo < 1 || plazo > 600)) errors.push("El plazo va de 1 a 600 meses");
-  if (pagosHechos != null && pagosHechos < 0) errors.push("Los pagos hechos no pueden ser negativos");
-  if (plazo != null && pagosHechos != null && pagosHechos > plazo)
-    errors.push("Los pagos hechos no pueden pasar del plazo");
-  if (diaPago != null && (diaPago < 1 || diaPago > 31)) errors.push("El día de pago va de 1 a 31");
-  if (saldoNuevo != null && saldoNuevo < 0) errors.push("El saldo no puede ser negativo");
-  if (errors.length) return { ok: false, errors };
+  // Las mismas reglas de antes, pero cada mensaje sabe de qué campo salió: la
+  // pantalla lo pinta junto al control en vez de dejar la lista al pie.
+  const revision = esquemaDatosCredito.safeParse({
+    account_id: accountId,
+    interest_rate: tasa,
+    interest_rate_cat: cat,
+    installments_total: plazo,
+    installments_paid: pagosHechos,
+    due_day: diaPago,
+    balance: saldoNuevo,
+  });
+  if (!revision.success) {
+    const campos: Record<string, string> = {};
+    for (const p of revision.error.issues) {
+      const campo = p.path[0];
+      if (typeof campo === "string" && !campos[campo]) campos[campo] = p.message;
+    }
+    const valores: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (typeof v === "string") valores[k] = v;
+    return {
+      ok: false,
+      errors: revision.error.issues.map((p) => p.message),
+      campos,
+      valores,
+      intento: (_prev.intento ?? 0) + 1,
+    };
+  }
 
   const cuentas = await getFinancialAccounts();
   const credito = cuentas.find((a) => a.id === accountId);

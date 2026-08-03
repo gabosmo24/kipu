@@ -319,7 +319,11 @@ neutra de siempre.
 - La sombra y el hover viven en `globals.css` (`.tarjeta-plastico`), **no** en
   clases arbitrarias de Tailwind: con paréntesis y comas dentro de `rgba()` esas
   clases no siempre se generan, y una sombra que no sale es difícil de notar.
-  Ahí mismo se respeta `prefers-reduced-motion`.
+- **El levantón y el destello son la excepción a `prefers-reduced-motion`**: se
+  ven aunque el sistema pida no animar. Son lo que hace que la tarjeta se lea
+  como un plástico, y el destello ya tiene un interruptor más fino —existe solo
+  con el **acabado metálico**, que se prende por tarjeta—. El resto del bloque
+  de movimiento reducido sigue apagando todo lo que se desplace.
 - `color_a`/`color_b` en `financial_accounts`; NULL = el degradado por defecto
   del tipo de cuenta, así que las cuentas viejas no necesitan nada.
 - El detalle de una cuenta se abre desde tres pantallas, así que el enlace de

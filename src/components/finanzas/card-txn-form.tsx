@@ -5,7 +5,7 @@ import { saveCardTxnAction, type CardTxnState } from "@/app/finanzas/cuenta/acti
 import { todayMx } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError, clasesTarjeta } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
@@ -41,22 +41,18 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
         ))}
       </Segmentado>
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Comercio / concepto</label>
+        <Campo label="Comercio / concepto" className="col-span-2">
           <input name="merchant" placeholder="Ej. Amazon" autoComplete="off" className={campoCls} />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Monto</label>
+        </Campo>
+        <Campo label="Monto">
           <CampoMonto name="amount" className={campoCls} />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha</label>
+        </Campo>
+        <Campo label="Fecha">
           <input name="txn_date" type="date" defaultValue={todayMx()} className={campoCls} />
-        </div>
+        </Campo>
         {/* Un cargo puede ser gasto de un proyecto; un pago de la tarjeta no. */}
         {kind === "charge" && proyectos.length > 0 && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Proyecto (opcional)</label>
+          <Campo label="Proyecto (opcional)" className="col-span-2">
             <select name="proyecto_id" defaultValue="" className={campoCls}>
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
@@ -65,7 +61,7 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
                 </option>
               ))}
             </select>
-          </div>
+          </Campo>
         )}
       </div>
       <MensajeError errores={state.errors} />

@@ -16,7 +16,7 @@ import Modal from "@/components/ui/modal";
 import PronosticoForm from "./pronostico-form";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
@@ -225,23 +225,21 @@ export default function PronosticoItem({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={etiquetaCls}>Monto real</label>
+            <Campo label="Monto real">
               <CampoMonto
                 name="amount"
                 defaultValue={forecast.forecast_amount.toFixed(2)}
                 className={campoCls}
               />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Fecha del movimiento</label>
+            </Campo>
+            <Campo label="Fecha del movimiento">
               <input name="event_date" type="date" defaultValue={todayMx()} className={campoCls} />
-            </div>
+            </Campo>
             {accounts.length > 0 && (
-              <div className="col-span-2">
-                <label className={etiquetaCls}>
-                  {esIngreso ? "¿A qué cuenta entró?" : "¿De qué cuenta salió?"}
-                </label>
+              <Campo
+                className="col-span-2"
+                label={esIngreso ? "¿A qué cuenta entró?" : "¿De qué cuenta salió?"}
+              >
                 <select name="account_id" defaultValue="" className={campoCls}>
                   <option value="">Sin cuenta</option>
                   {accounts.map((a) => (
@@ -250,7 +248,7 @@ export default function PronosticoItem({
                     </option>
                   ))}
                 </select>
-              </div>
+              </Campo>
             )}
           </div>
           <MensajeError errores={state.errors} />

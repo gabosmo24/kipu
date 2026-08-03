@@ -5,7 +5,7 @@ import { cotejarCreditoAction, type CreditoState } from "@/app/finanzas/creditos
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -53,10 +53,7 @@ export default function CreditoCotejarForm({
       </p>
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={etiquetaCls}>
-            {esPrestamoModo ? "Saldo real" : "Saldo según el banco"}
-          </label>
+        <Campo label={esPrestamoModo ? "Saldo real" : "Saldo según el banco"}>
           <CampoMonto
             name="balance"
             value={saldo}
@@ -64,14 +61,12 @@ export default function CreditoCotejarForm({
             required
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha del corte</label>
+        </Campo>
+        <Campo label="Fecha del corte">
           <input name="as_of" type="date" defaultValue={todayMx()} className={campoCls} />
-        </div>
+        </Campo>
         {!esPrestamoModo && (
-          <div>
-            <label className={etiquetaCls}>Pagos hechos (opcional)</label>
+          <Campo label="Pagos hechos (opcional)">
             <input
               name="payments_made"
               type="number"
@@ -80,12 +75,11 @@ export default function CreditoCotejarForm({
               defaultValue={pagosHechos ?? ""}
               className={campoCls}
             />
-          </div>
+          </Campo>
         )}
-        <div>
-          <label className={etiquetaCls}>Nota (opcional)</label>
+        <Campo label="Nota (opcional)">
           <input name="nota" placeholder="Ej. estado de cuenta de julio" className={campoCls} autoComplete="off" />
-        </div>
+        </Campo>
       </div>
 
       {dif !== null && dif !== 0 && (

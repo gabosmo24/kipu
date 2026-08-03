@@ -6,7 +6,7 @@ import { useActionState, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/actions";
 import { ES_HEX } from "@/lib/agenda-ui";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -34,9 +34,9 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
       <input type="hidden" name="color" value={color} />
-      <input name="nombre" required autoFocus placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
-      <div>
-        <label className={etiquetaCls}>Color</label>
+      <input name="nombre" required autoFocus aria-label="Nombre del proyecto" placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
+      <div role="group" aria-label="Color">
+        <span className={etiquetaCls}>Color</span>
         <div className="flex flex-wrap items-center gap-2">
           {COLORES.map((c) => (
             <button
@@ -83,10 +83,9 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
           )}
         </div>
       </div>
-      <div>
-        <label className={etiquetaCls}>Fecha objetivo (opcional)</label>
+      <Campo label="Fecha objetivo (opcional)">
         <input name="fecha_objetivo" type="date" className={campoCls} />
-      </div>
+      </Campo>
       <MensajeError errores={state.errors} />
       <div className="flex justify-end">
         <button type="submit" disabled={pending} className={clasesBoton()}>

@@ -15,7 +15,7 @@ import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoClsSm, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoClsSm } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
@@ -189,8 +189,7 @@ export default function CobrarItem({
         <form {...d.propsPanel} action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
           <input type="hidden" name="receivable_id" value={receivable.id} />
           <div className="grid grid-cols-2 gap-2">
-            <div className="col-span-2">
-              <label className={etiquetaCls}>Cuenta destino</label>
+            <Campo label="Cuenta destino" className="col-span-2">
               <select
                 name="account_id"
                 required
@@ -206,20 +205,18 @@ export default function CobrarItem({
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className={etiquetaCls}>Cantidad</label>
+            </Campo>
+            <Campo label="Cantidad">
               <CampoMonto
                 name="amount"
                 max={receivable.amount}
                 defaultValue={(mensualidad ?? receivable.amount).toFixed(2)}
                 className={campoClsSm}
               />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Fecha de cobro</label>
+            </Campo>
+            <Campo label="Fecha de cobro">
               <input name="date" type="date" defaultValue={todayMx()} className={campoClsSm} />
-            </div>
+            </Campo>
           </div>
           <MensajeError errores={state.errors} />
           <div className="mt-2 flex justify-end gap-2">

@@ -7,7 +7,7 @@ import { mxn, todayMx, diaYMes } from "@/lib/finanzas/dominio";
 import type { ResumenPago } from "@/lib/finanzas/queries";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useModalClose } from "@/components/ui/modal";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { clasesChip } from "@/components/ui/chip";
 import { avisar } from "@/components/ui/avisar";
@@ -69,8 +69,7 @@ export default function PagoGeneralForm({
   return (
     <form action={formAction}>
       <div className="space-y-3">
-        <div>
-          <label className={etiquetaCls}>¿Qué vas a pagar?</label>
+        <Campo label="¿Qué vas a pagar?">
           <select
             name="target_id"
             value={destinoId}
@@ -84,7 +83,7 @@ export default function PagoGeneralForm({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
 
         {/* Informativo: lo que necesitas saber para decidir cuánto pagar. */}
         {destino && (
@@ -154,8 +153,7 @@ export default function PagoGeneralForm({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={etiquetaCls}>Sale de</label>
+          <Campo label="Sale de">
             <select name="source_id" className={campoCls}>
               {origenes.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -163,16 +161,19 @@ export default function PagoGeneralForm({
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className={etiquetaCls}>Fecha</label>
+          </Campo>
+          <Campo label="Fecha">
             <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
-          </div>
+          </Campo>
+          {/* Los atajos de monto van FUERA del `Campo`: dentro quedarían
+              dentro del `<label>`, y un botón ahí adentro hace que tocarlo
+              cuente también como tocar la etiqueta. */}
           <div className="col-span-2">
-            <label className={etiquetaCls}>Monto</label>
-            <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
+            <Campo label="Monto">
+              <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
+            </Campo>
             {sugerencias.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Montos sugeridos">
                 {sugerencias.map((s) => (
                   <button
                     key={s.label}

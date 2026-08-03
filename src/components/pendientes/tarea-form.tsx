@@ -12,7 +12,7 @@ import {
 } from "@/app/pendientes/actions";
 import type { Etiqueta, Proyecto, Tarea } from "@/lib/tareas";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
@@ -96,14 +96,14 @@ export default function TareaForm({
           name="titulo"
           required
           autoFocus
+          aria-label="¿Qué tienes pendiente?"
           placeholder="¿Qué tienes pendiente?"
           defaultValue={tarea?.titulo}
           autoComplete="off"
           className={campoCls}
         />
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={etiquetaCls}>Proyecto</label>
+          <Campo label="Proyecto">
             <select name="proyecto_id" defaultValue={tarea?.proyecto_id ?? proyectoInicial ?? ""} className={campoCls}>
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
@@ -112,26 +112,27 @@ export default function TareaForm({
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className={etiquetaCls}>Prioridad</label>
+          </Campo>
+          <Campo label="Prioridad">
             <select name="prioridad" defaultValue={tarea?.prioridad ?? "media"} className={campoCls}>
               <option value="baja">Baja</option>
               <option value="media">Media</option>
               <option value="alta">Alta</option>
             </select>
-          </div>
+          </Campo>
         </div>
-        <div>
-          <label className={etiquetaCls}>Fecha límite (opcional)</label>
+        <Campo label="Fecha límite (opcional)">
           <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={campoCls} />
-        </div>
+        </Campo>
 
-        <div>
-          <label className={etiquetaCls}>
+        {/* Grupo y no campo: el input escribe una etiqueta, pero al lado
+            viven las ya puestas con su botón de quitar. */}
+        <div role="group" aria-label="Etiquetas">
+          <span className={etiquetaCls}>
             <Tag size={11} className="mr-1 inline" /> Etiquetas
-          </label>
+          </span>
           <input
+            aria-label="Escribe una etiqueta"
             list="etiquetas-sugeridas"
             value={etiqueta}
             onChange={(e) => setEtiqueta(e.target.value)}
@@ -173,9 +174,9 @@ export default function TareaForm({
 
         {(porElegir.length > 0 || depende.length > 0) && (
           <div>
-            <label className={etiquetaCls}>
+            <span className={etiquetaCls}>
               <Link2 size={11} className="mr-1 inline" /> Depende de (opcional)
-            </label>
+            </span>
             <select
               value=""
               onChange={(e) => {
@@ -232,16 +233,14 @@ export default function TareaForm({
           </label>
           {esPago && (
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <div>
-                <label className={etiquetaCls}>Monto (MXN)</label>
+              <Campo label="Monto (MXN)">
                 <CampoMonto
                   name="monto"
                   defaultValue={tarea?.monto != null ? tarea.monto.toFixed(2) : ""}
                   className={campoCls}
                 />
-              </div>
-              <div>
-                <label className={etiquetaCls}>Categoría</label>
+              </Campo>
+              <Campo label="Categoría">
                 <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={campoCls}>
                   <option value="">Automática</option>
                   {catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
@@ -250,14 +249,14 @@ export default function TareaForm({
                     </option>
                   ))}
                 </select>
-              </div>
+              </Campo>
             </div>
           )}
         </div>
 
         {!editar && (
-          <div>
-            <label className={etiquetaCls}>Subtareas (opcional)</label>
+          <div role="group" aria-label="Subtareas">
+            <span className={etiquetaCls}>Subtareas (opcional)</span>
             <div className="flex gap-2">
               <input
                 value={sub}
@@ -268,6 +267,7 @@ export default function TareaForm({
                     addSub();
                   }
                 }}
+                aria-label="Agregar subtarea"
                 placeholder="Agregar subtarea y Enter"
                 className={campoCls}
               />
