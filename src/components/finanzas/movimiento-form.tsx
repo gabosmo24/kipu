@@ -8,7 +8,7 @@ import {
   createMovimientoAction,
   type MovimientoState,
 } from "@/app/finanzas/actions";
-import { mxn, todayMx, esBien, esCredito, esPrestamo, esActivo } from "@/lib/finanzas/dominio";
+import { mxn, todayMx, esBien, esCredito, esPrestamo, esActivo, recibeCobro } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
@@ -80,7 +80,9 @@ export default function MovimientoForm({
   const cuentasMovimiento = accounts.filter(
     (a) => !esBien(a.kind) && !esCredito(a.kind) && !esPrestamo(a.kind)
   );
-  const cuentasCobro = cuentasMovimiento;
+  // Mismo criterio que en Por cobrar: las dos pantallas preguntan lo mismo
+  // —a dónde entró el dinero— y ofrecían listas distintas.
+  const cuentasCobro = accounts.filter((a) => recibeCobro(a.kind));
   // Un ingreso entra a una cuenta de la que puedes disponer. Meterlo directo a
   // una tarjeta sería contarlo dos veces: el dinero llega a algún lado y de ahí
   // se paga la tarjeta, que es un pago, no un ingreso.

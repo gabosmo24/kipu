@@ -406,6 +406,24 @@ export function sumaPatrimonio(kind: string): boolean {
   return esActivo(kind) || esBien(kind);
 }
 
+/**
+ * Dónde puede caer el dinero de un cobro: débito, efectivo y tarjeta de
+ * crédito. La tarjeta entra porque a alguien sí puede pagarte directo ahí y la
+ * deuda baja de verdad.
+ *
+ * Quedan fuera, y cada una por su motivo:
+ * - **Bien** — una casa no recibe dinero. Su valor se captura a mano.
+ * - **Inversión** — es dinero tuyo, pero un cobro no aterriza ahí: entra a una
+ *   cuenta y de ahí lo inviertes, que son dos movimientos y no uno.
+ * - **Crédito y préstamo** — su saldo NO se mueve con movimientos sueltos, sino
+ *   con pagos registrados (`aplicarPagoCredito`), que es lo que lleva el
+ *   desglose de capital e intereses. Un cobro cobrado ahí se saltaría todo eso
+ *   y dejaría el saldo desalineado con el banco.
+ */
+export function recibeCobro(kind: string): boolean {
+  return esLiquida(kind) || kind === "credit_card";
+}
+
 // Frentes base. El usuario puede agregar los suyos ("Personalizar"), que se
 // guardan en la tabla `frentes`; estos dos siempre están.
 export const FRENTES_BASE: Array<{ key: string; label: string }> = [
