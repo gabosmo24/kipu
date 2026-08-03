@@ -893,14 +893,19 @@ body.arrastrando-orden [data-orden-id] a {
   button:not(:disabled):active {
     transform: none;
   }
-  /* Sin el brinco ni el destello que cruza, pero la sombra y los filos sí
-     crecen: el hover se sigue notando. */
-  .tarjeta-plastico:hover {
-    transform: none;
-  }
-  .tarjeta-plastico.metal:hover::after {
-    animation: none;
-  }
+  /* La tarjeta de plástico NO se apaga aquí, y es a propósito.
+
+     El levantón de 4 px y el destello que la cruza son lo que la hace leerse
+     como un plástico y no como una caja de color; apagarlos deja la pantalla de
+     Tarjetas sin la única señal de que eso representa algo físico.
+
+     Y el destello ya tiene su propio interruptor, más fino que esta media
+     query: existe solo con el **acabado metálico**, que se prende y se apaga
+     por tarjeta desde su botón de paleta. Quien no lo quiera lo quita donde
+     estorba, sin perderlo en toda la app.
+
+     Es la excepción, no la regla: el resto de este bloque sigue apagando todo
+     lo que se desplace. */
   /* El resto del movimiento que se había quedado fuera: el giro continuo del
      spinner —la única animación sin fin de la app— y cualquier utilidad que
      mueva o escale. El color y la opacidad se conservan: ayudan a entender qué
