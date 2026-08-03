@@ -93,9 +93,7 @@ export function Renglon({
   barra,
 }: {
   label: string;
-  /** Nodo y no solo texto: hay cifras que llevan algo al lado —el faltante de
-   *  la capacidad de ahorro— y partirlas en dos props no valía la pena. */
-  value: React.ReactNode;
+  value: string;
   tone?: "text" | "success" | "danger";
   sub?: string;
   barra?: number;

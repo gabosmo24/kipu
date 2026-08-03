@@ -20,7 +20,6 @@ import {
   getBudgetComparison,
 } from "@/lib/finanzas/queries";
 import { mxn, todayMx, finDeMes, nombreMes } from "@/lib/finanzas/dominio";
-import CifraAhorro from "@/components/finanzas/cifra-ahorro";
 import { getCategoriaMap } from "@/lib/finanzas/categorias";
 import { getProximosEventos } from "@/lib/agenda";
 import { query } from "@/lib/db";
@@ -299,18 +298,26 @@ export default async function Home() {
                 Por pagar en {nombreMes(hoy)}{" "}
                 <span className="font-mono text-danger">{mxn(porPagar)}</span>
               </span>
+              {/* En cero por déficit no es lo mismo que en cero por justo:
+                  el número solo ya no lo distingue, así que lo dice al lado. */}
               <span className="text-muted">
                 Capacidad de ahorro{" "}
                 <span
                   className={`font-mono ${
-                    cmp.income.cap_ahorro > 0 ? "text-success" : "text-text"
+                    cmp.income.deficit > 0
+                      ? "text-danger"
+                      : cmp.income.cap_ahorro > 0
+                        ? "text-success"
+                        : "text-text"
                   }`}
                 >
-                  <CifraAhorro
-                    capacidad={cmp.income.cap_ahorro}
-                    deficit={cmp.income.deficit}
-                  />
+                  {mxn(cmp.income.cap_ahorro)}
                 </span>
+                {cmp.income.deficit > 0 && (
+                  <span className="text-danger">
+                    {" "}· te pasas {mxn(cmp.income.deficit)}
+                  </span>
+                )}
               </span>
             </div>
           </div>

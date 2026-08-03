@@ -26,7 +26,6 @@ import {
   diaYMes,
 } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import CifraAhorro from "@/components/finanzas/cifra-ahorro";
 import CuentaCard from "@/components/finanzas/cuenta-card";
 import NuevaCuentaForm from "@/components/finanzas/nueva-cuenta-form";
 import CuentasArchivadas from "@/components/finanzas/cuentas-archivadas";
@@ -181,14 +180,19 @@ export default async function FinanzasPage() {
               />
               <Renglon
                 label="Capacidad de ahorro"
-                value={
-                  <CifraAhorro
-                    capacidad={cmp.income.cap_ahorro}
-                    deficit={cmp.income.deficit}
-                  />
+                value={fmt(cmp.income.cap_ahorro)}
+                tone={
+                  cmp.income.deficit > 0
+                    ? "danger"
+                    : cmp.income.cap_ahorro > 0
+                      ? "success"
+                      : "text"
                 }
-                tone={cmp.income.cap_ahorro > 0 ? "success" : "text"}
-                sub="Ingreso menos egresos del mes"
+                sub={
+                  cmp.income.deficit > 0
+                    ? `Gastas ${fmt(cmp.income.deficit)} más de lo que ingresas`
+                    : "Ingreso menos egresos del mes"
+                }
               />
             </Renglones>
           </Bloque>
