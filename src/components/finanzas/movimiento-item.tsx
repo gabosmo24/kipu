@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2, Users } from "lucide-react";
 import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useCategorias, useCategoriaMap } from "./categorias-context";
@@ -12,6 +13,8 @@ import {
   updateTraspasoAction,
 } from "@/app/finanzas/actions";
 import { esActivo } from "@/lib/finanzas/dominio";
+import Modal from "@/components/ui/modal";
+import EnlazarCobro, { type CobroSuelto } from "./enlazar-cobro";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
@@ -23,9 +26,12 @@ import { Chip } from "@/components/ui/chip";
 export default function MovimientoItem({
   mov,
   accounts = [],
+  cobrosSueltos = [],
 }: {
   mov: Movimiento;
   accounts?: FinancialAccount[];
+  /** Por-cobrar abiertos sin egreso detrás, para enlazar este con uno. */
+  cobrosSueltos?: CobroSuelto[];
 }) {
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState(false);
@@ -69,13 +75,16 @@ export default function MovimientoItem({
     });
   }
 
-  if (editando && esTraspaso) {
-    // En la pata de entrada la cuenta propia es el destino; en la de salida,
-    // el origen. La contraparte viene resuelta por el par.
-    const origen = (inflow ? mov.pair_account_id : mov.account_id) ?? "";
-    const destino = (inflow ? mov.account_id : mov.pair_account_id) ?? "";
-    return (
-      <li className="rounded-app border border-warning/50 bg-surface p-3">
+  // Los dos formularios de edición. Antes cada uno hacía `return` y sustituía
+  // la fila entera: la lista brincaba, se perdía de vista dónde estabas y el
+  // formulario quedaba apretado al ancho del renglón. Ahora van en un modal,
+  // como el resto de la app.
+  // En la pata de entrada la cuenta propia es el destino; en la de salida, el
+  // origen. La contraparte viene resuelta por el par.
+  const origen = (inflow ? mov.pair_account_id : mov.account_id) ?? "";
+  const destino = (inflow ? mov.account_id : mov.pair_account_id) ?? "";
+
+  const formularioTraspaso = (
         <form ref={formRef} onSubmit={guardar}>
           <input type="hidden" name="pair_id" value={mov.pair_id ?? ""} />
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-warning">
@@ -135,13 +144,9 @@ export default function MovimientoItem({
             </button>
           </div>
         </form>
-      </li>
-    );
-  }
+  );
 
-  if (editando) {
-    return (
-      <li className="rounded-app border border-accent/50 bg-surface p-3">
+  const formularioMovimiento = (
         <form ref={formRef} onSubmit={guardar}>
           <input type="hidden" name="id" value={mov.id} />
           <input type="hidden" name="event_type" value={tipo} />
@@ -158,41 +163,97 @@ export default function MovimientoItem({
             ))}
           </Segmentado>
           <div className="grid grid-cols-2 gap-2">
-            <input
-            maxLength={60} name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
-            <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={campoClsSm} />
-            <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
-            <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
-              <option value="">Sin cuenta</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
-              <option value="">Categoría (auto)</option>
-              {cats.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            {proyectos.length > 0 && (
-              <select
-                name="proyecto_id"
-                defaultValue={mov.proyecto_id ?? ""}
-                className={`${campoClsSm} col-span-2`}
-              >
-                <option value="">Sin proyecto</option>
-                {proyectos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
+            <Campo label="Concepto" className="col-span-2">
+              <input
+                maxLength={60}
+                name="name"
+                defaultValue={mov.name}
+                required
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label="Monto">
+              <CampoMonto
+                name="amount"
+                defaultValue={(mov.amount ?? 0).toFixed(2)}
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label="Fecha">
+              <input
+                name="event_date"
+                type="date"
+                defaultValue={mov.event_date}
+                className={campoClsSm}
+              />
+            </Campo>
+            <Campo label={inflow ? "Cuenta destino" : "Cuenta / forma de pago"}>
+              <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
+                <option value="">Sin cuenta</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
                   </option>
                 ))}
               </select>
+            </Campo>
+            <Campo label="Categoría">
+              <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
+                <option value="">Categoría (auto)</option>
+                {cats.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            {proyectos.length > 0 && (
+              <Campo label="Proyecto (opcional)" className="col-span-2">
+                <select
+                  name="proyecto_id"
+                  defaultValue={mov.proyecto_id ?? ""}
+                  className={campoClsSm}
+                >
+                  <option value="">Sin proyecto</option>
+                  {proyectos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            )}
+            {/* Quién te lo debe, editable desde aquí. Antes solo se podía
+                cambiar desde Por cobrar, y quien estaba corrigiendo el egreso
+                tenía que salirse a buscarlo. */}
+            {mov.receivable_id && (
+              <>
+              <input type="hidden" name="receivable_id" value={mov.receivable_id} />
+              <Campo label="Quién te lo debe" className="col-span-2">
+                <input
+                  name="espejo_deudor"
+                  defaultValue={mov.receivable_debtor ?? ""}
+                  maxLength={60}
+                  required
+                  placeholder="¿Quién te debe?"
+                  className={campoClsSm}
+                />
+              </Campo>
+              </>
             )}
           </div>
+
+          {/* El gasto ya estaba anotado y la deuda también, pero cada uno por su
+              lado: aquí se juntan sin volver a capturar nada. */}
+          {!mov.receivable_id && !inflow && cobrosSueltos.length > 0 && (
+            <div className="mt-3 border-t border-line pt-3">
+              <EnlazarCobro
+                cobros={cobrosSueltos}
+                fijo={{ egresoId: mov.id }}
+                onDone={() => setEditando(false)}
+              />
+            </div>
+          )}
           {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
@@ -203,11 +264,10 @@ export default function MovimientoItem({
             </button>
           </div>
         </form>
-      </li>
-    );
-  }
+  );
 
   return (
+    <>
     <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
       <span
         className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
@@ -234,11 +294,40 @@ export default function MovimientoItem({
               {mov.proyecto_nombre}
             </Chip>
           )}
+          {/* Espejo: este gasto se lo debe alguien. El enlace al por-cobrar ya
+              estaba guardado desde que se creó; lo que faltaba era enseñarlo,
+              porque en la lista un egreso espejo se veía como cualquier otro y
+              había que acordarse de cuál era cuál. */}
+          {mov.receivable_id && (
+            <Link
+              href="/finanzas/cobrar"
+              title={
+                mov.receivable_status === "collected"
+                  ? `Ya lo cobraste a ${mov.receivable_debtor}`
+                  : `Te lo debe ${mov.receivable_debtor}`
+              }
+              className="shrink-0"
+            >
+              <Chip
+                tono={mov.receivable_status === "collected" ? "success" : "warning"}
+                className="gap-1"
+              >
+                <Users size={11} />
+                {mov.receivable_debtor}
+                {mov.receivable_status === "collected" && " · cobrado"}
+              </Chip>
+            </Link>
+          )}
         </div>
         <div className="truncate text-xs text-muted">
           {fechaMx(mov.event_date)}
           {cat ? ` · ${cat.label}` : ""}
           {mov.account_name ? ` · ${mov.account_name}` : ""}
+          {/* Lo que falta por cobrar, cuando ya abonaron algo: el egreso sigue
+              valiendo lo que costó, pero la deuda viva es otra cifra. */}
+          {mov.receivable_status === "partial" && mov.receivable_amount != null
+            ? ` · te deben ${mxn(mov.receivable_amount)}`
+            : ""}
         </div>
       </div>
       <div
@@ -278,5 +367,18 @@ export default function MovimientoItem({
         <Trash2 size={15} />
       </button>
     </li>
+
+    {/* La edición va en modal y no sustituyendo la fila: así la lista no se
+        mueve bajo el cursor y el formulario tiene ancho para respirar. */}
+    <Modal
+      open={editando}
+      onClose={() => setEditando(false)}
+      title={esTraspaso ? "Editar traspaso" : inflow ? "Editar ingreso" : "Editar egreso"}
+      icon="editar"
+      wide
+    >
+      {esTraspaso ? formularioTraspaso : formularioMovimiento}
+    </Modal>
+    </>
   );
 }

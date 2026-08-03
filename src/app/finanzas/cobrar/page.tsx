@@ -6,6 +6,7 @@ import {
   getFinancialAccounts,
   getDeudores,
   getOrdenDeudores,
+  getEgresosSinCobro,
 } from "@/lib/finanzas/queries";
 import { mxn, KIND_LABEL, recibeCobro } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
@@ -29,7 +30,7 @@ export const dynamic = "force-dynamic";
 const SECCIONES = [
   {
     tipo: "mirror_debt" as const,
-    titulo: "Espejo",
+    titulo: "Adeudos",
     icon: Users,
     nota: "Lo pagaste tú, pero es de alguien más.",
   },
@@ -89,7 +90,7 @@ export default async function CobrarPage({
   // quién te debe. La segunda contesta "¿cuánto me debe fulano en total?", que
   // por tipo queda repartido en tres secciones.
   const porTipo = sp.vista !== "deudor";
-  const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta, ordenDeudores] =
+  const [receivables, accounts, deudores, liquidados, cobros, archivados, reglasAlerta, ordenDeudores, egresosSueltos] =
     await Promise.all([
       getReceivables(),
       getFinancialAccounts(),
@@ -99,6 +100,8 @@ export default async function CobrarPage({
       getReceivablesArchivados(),
       getReglas(["cobro_proximo"]),
       getOrdenDeudores(),
+      // Para enlazar un por-cobrar con un gasto que ya estaba anotado.
+      getEgresosSinCobro(),
     ]);
   // Dónde puede caer el dinero: débito, efectivo y tarjeta de crédito. Antes
   // se ofrecían TODAS —bienes, inversiones y créditos incluidos—, y cobrar a un
@@ -194,6 +197,8 @@ export default async function CobrarPage({
                       <CobrarItem
                         receivable={r}
                         sources={sources}
+                        accounts={accounts}
+                        egresosSueltos={egresosSueltos}
                         deudores={deudores}
                         cobros={cobros.get(r.id) ?? []}
                       />
@@ -220,6 +225,7 @@ export default async function CobrarPage({
                     key={r.id}
                     receivable={r}
                     sources={sources}
+                    accounts={accounts}
                     deudores={deudores}
                     cobros={cobros.get(r.id) ?? []}
                     liquidado

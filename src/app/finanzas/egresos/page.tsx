@@ -6,6 +6,7 @@ import {
   getRecurringItems,
   getSubcategories,
   getUnlinkedMovements,
+  getCobrosSinEgreso,
 } from "@/lib/finanzas/queries";
 import MovimientoForm from "@/components/finanzas/movimiento-form";
 import MovimientoItem from "@/components/finanzas/movimiento-item";
@@ -36,7 +37,7 @@ export default async function EgresosPage({
   const proyectoId = uuidDeUrl(sp.proyecto);
 
   // Solo egresos: los ingresos viven en su propia sección.
-  const [accounts, movimientos, subcats, deudores, recurrentes, forecasts, candidatos] =
+  const [accounts, movimientos, subcats, deudores, recurrentes, forecasts, candidatos, cobrosSueltos] =
     await Promise.all([
       getFinancialAccounts(),
       getMovements({ type: "outflow", proyectoId }),
@@ -45,6 +46,8 @@ export default async function EgresosPage({
       getRecurringItems(),
       getForecasts(),
       getUnlinkedMovements("outflow"),
+      // Para enlazar un egreso con un por-cobrar que ya estaba capturado.
+      getCobrosSinEgreso(),
     ]);
   // Esta pantalla es solo del lado negativo.
   const recurrentesOut = recurrentes.filter((r) => r.flow === "outflow");
@@ -112,7 +115,7 @@ export default async function EgresosPage({
         ) : (
           <ul className="flex flex-col gap-2 stagger">
             {egresos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosSueltos={cobrosSueltos} />
             ))}
           </ul>
         )}
@@ -128,7 +131,7 @@ export default async function EgresosPage({
           </h2>
           <ul className="flex flex-col gap-2">
             {traspasos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosSueltos={cobrosSueltos} />
             ))}
           </ul>
         </section>

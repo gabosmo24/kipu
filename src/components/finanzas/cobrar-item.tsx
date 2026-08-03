@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Archive, Check, HandCoins, Pencil, Trash2 } from "lucide-react";
-import type { CobroRegistrado, Receivable } from "@/lib/finanzas/types";
+import Link from "next/link";
+import { Archive, ArrowUpRight, Check, HandCoins, Link2, Pencil, Trash2 } from "lucide-react";
+import type { CobroRegistrado, FinancialAccount, Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
 import {
   archiveReceivableAction,
@@ -14,6 +15,8 @@ import { useConfirm } from "@/components/ui/confirm";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
+import MovimientoForm from "./movimiento-form";
+import EnlazarCobro, { type EgresoSuelto } from "./enlazar-cobro";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
@@ -33,6 +36,8 @@ export default function CobrarItem({
   deudores = [],
   cobros = [],
   liquidado = false,
+  accounts = [],
+  egresosSueltos = [],
 }: {
   receivable: Receivable;
   sources: Source[];
@@ -41,9 +46,15 @@ export default function CobrarItem({
   cobros?: CobroRegistrado[];
   /** Ya se cobró completo: en vez de cobrar, se archiva o se borra. */
   liquidado?: boolean;
+  /** Para registrar el egreso que le falta, sin salir de aquí. */
+  accounts?: FinancialAccount[];
+  /** Egresos ya registrados que todavía no cuelgan de ningún por-cobrar. */
+  egresosSueltos?: EgresoSuelto[];
 }) {
   const d = useDesplegable();
   const [editar, setEditar] = useState(false);
+  const [registrarEgreso, setRegistrarEgreso] = useState(false);
+  const [enlazar, setEnlazar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -148,6 +159,54 @@ export default function CobrarItem({
         </button>
       </div>
 
+      {/* De qué gasto salió esta deuda. Lo pagaste tú y te lo deben: son la
+          misma cosa vista de dos lados, y sin esto había que acordarse de cuál
+          egreso correspondía a cuál cobro.
+
+          Se muestra el monto del egreso cuando ya NO coincide con lo que falta
+          por cobrar —porque ya abonaron algo—; si son iguales, repetirlo solo
+          añadiría ruido. */}
+      {/* Sin egreso detrás: se puede registrar aquí mismo. Pasa con los
+          por-cobrar capturados a mano —"me debe 500"— donde el gasto existió
+          pero nunca se anotó, y así el dinero que salió no aparecía en ningún
+          lado. */}
+      {!receivable.origen && !liquidado && accounts.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setRegistrarEgreso(true)}
+          className="mt-2 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <ArrowUpRight size={11} className="shrink-0" />
+          Registrar el egreso de este cobro
+        </button>
+      )}
+      {/* Y si el gasto ya estaba anotado, se enlaza en vez de duplicarlo. */}
+      {!receivable.origen && !liquidado && egresosSueltos.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setEnlazar(true)}
+          className="mt-1 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <Link2 size={11} className="shrink-0" />
+          Enlazar con un egreso que ya registré
+        </button>
+      )}
+
+      {receivable.origen && (
+        <Link
+          href="/finanzas/egresos"
+          className="mt-2 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <ArrowUpRight size={11} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            Del egreso “{receivable.origen.nombre}” · {fechaMx(receivable.origen.fecha)}
+            {receivable.origen.monto !== receivable.amount
+              ? ` · ${mxn(receivable.origen.monto)}`
+              : ""}
+          </span>
+        </Link>
+      )}
+
       {/* Historial: cuándo y a dónde entró cada cobro */}
       {cobros.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
@@ -237,6 +296,39 @@ export default function CobrarItem({
           </div>
         </form>
       )}
+
+      <Modal
+        open={enlazar}
+        onClose={() => setEnlazar(false)}
+        title="Enlazar con un egreso"
+        icon="cobrar"
+      >
+        <EnlazarCobro
+          egresos={egresosSueltos}
+          fijo={{ cobroId: receivable.id }}
+          onDone={() => setEnlazar(false)}
+        />
+      </Modal>
+
+      <Modal
+        open={registrarEgreso}
+        onClose={() => setRegistrarEgreso(false)}
+        title="Registrar el egreso"
+        icon="out"
+        tone="danger"
+        wide
+      >
+        <MovimientoForm
+          accounts={accounts}
+          tipoFijo="outflow"
+          ligarACobro={{
+            id: receivable.id,
+            concepto: receivable.concept,
+            monto: receivable.amount,
+          }}
+          onDone={() => setRegistrarEgreso(false)}
+        />
+      </Modal>
 
       <Modal
         open={editar}

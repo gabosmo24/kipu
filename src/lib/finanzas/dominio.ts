@@ -5,7 +5,7 @@ export const GRUPOS = {
   ingresos: "Ingresos",
   fijos: "Egresos fijos",
   variables: "Egresos variables",
-  espejo: "Espejo (te lo deben)",
+  espejo: "Adeudo",
   otros: "Otros",
 } as const;
 
@@ -35,7 +35,7 @@ export const CATEGORIAS: Categoria[] = [
   { key: "ocio", label: "Ocio", grupo: "variables", tone: "out" },
   { key: "hogar", label: "Hogar", grupo: "variables", tone: "out" },
   // Espejo: lo pagas tú pero es de alguien más; genera un por-cobrar.
-  { key: "espejo", label: "Espejo", grupo: "espejo", tone: "out" },
+  { key: "espejo", label: "Adeudo", grupo: "espejo", tone: "out" },
   { key: "otros", label: "Otros", grupo: "otros", tone: "out" },
   // Traspaso interno: se EXCLUYE de analítica/flujo (dinero entre cuentas propias).
   { key: "traspaso", label: "Traspaso interno", grupo: "otros", tone: "out" },
@@ -463,7 +463,7 @@ export const MONEDAS: Array<{ code: string; label: string }> = [
 ];
 
 export const RECEIVABLE_TYPE_LABEL: Record<string, string> = {
-  mirror_debt: "Espejo",
+  mirror_debt: "Adeudo",
   liquid: "Préstamo",
   compensation: "Proyecto / otro",
 };

@@ -260,6 +260,10 @@ type MovimientoRow = {
   metadata: { source?: string; pair?: string } | null;
   account_name: string | null;
   pair_account_id?: string | null;
+  receivable_id?: string | null;
+  receivable_debtor?: string | null;
+  receivable_status?: string | null;
+  receivable_amount?: number | null;
 };
 
 export async function getMovements(
@@ -307,9 +311,18 @@ export async function getMovements(
             e.proyecto_id, pr.nombre AS proyecto_nombre,
             a.name AS account_name,
             -- Traspaso: la cuenta de la otra pata, para poder editarlo completo.
-            par.account_id AS pair_account_id
+            par.account_id AS pair_account_id,
+            -- El por-cobrar que este egreso originó (espejo). La columna
+            -- existía y se llenaba desde el principio, pero solo se leía para
+            -- el lado contrario —los cobros recibidos—, así que en Egresos no
+            -- había forma de saber que ese gasto se lo debe alguien.
+            e.receivable_id,
+            r.debtor_name AS receivable_debtor,
+            r.status AS receivable_status,
+            r.amount_centavos AS receivable_amount
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
+     LEFT JOIN receivables r ON r.id = e.receivable_id
      LEFT JOIN proyectos pr ON pr.id = e.proyecto_id
      LEFT JOIN financial_events par
             ON par.metadata->>'pair' = e.metadata->>'pair'
@@ -337,6 +350,11 @@ export async function getMovements(
     added_by_app: r.metadata?.source === "claudio",
     pair_id: r.metadata?.pair ?? null,
     pair_account_id: r.pair_account_id ?? null,
+    receivable_id: r.receivable_id ?? null,
+    receivable_debtor: r.receivable_debtor ?? null,
+    receivable_status: (r.receivable_status ?? null) as Movimiento["receivable_status"],
+    receivable_amount:
+      r.receivable_amount != null ? Number(r.receivable_amount) / 100 : null,
   }));
 }
 
@@ -1723,14 +1741,33 @@ export async function getReceivables(): Promise<Receivable[]> {
     notes: string | null;
     installments_total: number | null;
     installments_paid: number;
+    origen_id: string | null;
+    origen_fecha: string | null;
+    origen_nombre: string | null;
+    origen_monto: number | null;
   }>(
-    `SELECT id, debtor_name, concept, amount_centavos, receivable_type, status, due_date, notes,
-            installments_total, installments_paid
-     FROM receivables
-     WHERE archived_at IS NULL AND status <> 'collected'
+    `SELECT r.id, r.debtor_name, r.concept, r.amount_centavos, r.receivable_type, r.status,
+            r.due_date, r.notes, r.installments_total, r.installments_paid,
+            -- El egreso que lo originó. Es la otra mitad de un enlace que ya se
+            -- guardaba (\`financial_events.receivable_id\`) pero solo se leía
+            -- hacia el otro lado, así que desde aquí no había forma de llegar
+            -- al gasto que dio pie a la deuda.
+            g.id AS origen_id,
+            to_char(g.event_date, 'YYYY-MM-DD') AS origen_fecha,
+            g.name AS origen_nombre,
+            g.amount_centavos AS origen_monto
+     FROM receivables r
+     LEFT JOIN LATERAL (
+       SELECT e.id, e.event_date, e.name, e.amount_centavos
+         FROM financial_events e
+        WHERE e.receivable_id = r.id AND e.event_type = 'outflow'
+        ORDER BY e.event_date ASC
+        LIMIT 1
+     ) g ON true
+     WHERE r.archived_at IS NULL AND r.status <> 'collected'
      -- Manda el orden que puso el usuario arrastrando; lo que nunca acomodó
      -- (orden NULL) sigue por monto, de mayor a menor.
-     ORDER BY orden ASC NULLS LAST, amount_centavos DESC`
+     ORDER BY r.orden ASC NULLS LAST, r.amount_centavos DESC`
   );
   return rows.map((r) => ({
     id: r.id,
@@ -1743,6 +1780,15 @@ export async function getReceivables(): Promise<Receivable[]> {
     notes: r.notes,
     installments_total: r.installments_total,
     installments_paid: r.installments_paid ?? 0,
+    origen:
+      r.origen_id != null
+        ? {
+            id: r.origen_id,
+            fecha: r.origen_fecha!,
+            nombre: r.origen_nombre!,
+            monto: c2p(r.origen_monto ?? 0),
+          }
+        : null,
   }));
 }
 
@@ -1805,6 +1851,9 @@ export async function getReceivablesLiquidados(): Promise<Receivable[]> {
     notes: r.notes,
     installments_total: r.installments_total,
     installments_paid: r.installments_paid ?? 0,
+    // Estas dos listas —liquidados y archivados— son de consulta, no de
+    // seguimiento: ahí ya no hay nada que rastrear.
+    origen: null,
   }));
 }
 
@@ -1843,6 +1892,7 @@ export async function getReceivablesArchivados(): Promise<
     notes: r.notes,
     installments_total: r.installments_total,
     installments_paid: r.installments_paid ?? 0,
+    origen: null,
     archived_at: r.archived_at,
   }));
 }
@@ -2025,6 +2075,12 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
     added_by_app: r.metadata?.source === "claudio",
     pair_id: r.metadata?.pair ?? null,
     pair_account_id: r.pair_account_id ?? null,
+    // Esta lista es de candidatos a enlazar con un pronóstico: el espejo no
+    // pinta ahí, así que no se consulta de más.
+    receivable_id: null,
+    receivable_debtor: null,
+    receivable_status: null,
+    receivable_amount: null,
   }));
 }
 
@@ -2411,4 +2467,75 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
       proximo_pago: a.next_due_date,
     };
   });
+}
+
+/* ============================================================
+   Enlazar un egreso con un por-cobrar que ya existen
+   ============================================================ */
+
+/**
+ * Egresos que todavía no cuelgan de ningún por-cobrar.
+ *
+ * Son los candidatos para enlazar desde Por cobrar: el gasto ya se registró en
+ * su momento y solo falta decir que alguien te lo debe. Se excluyen los que ya
+ * tienen uno —enlazar dos veces movería la deuda de sitio sin avisar— y los
+ * traspasos, que son dinero entre cuentas propias y no se le deben a nadie.
+ */
+export async function getEgresosSinCobro(): Promise<
+  Array<{ id: string; fecha: string; nombre: string; monto: number; cuenta: string | null }>
+> {
+  const rows = await query<{
+    id: string;
+    fecha: string;
+    nombre: string;
+    amount_centavos: number;
+    cuenta: string | null;
+  }>(
+    `SELECT e.id, to_char(e.event_date, 'YYYY-MM-DD') AS fecha, e.name AS nombre,
+            e.amount_centavos, a.name AS cuenta
+       FROM financial_events e
+       LEFT JOIN financial_accounts a ON a.id = e.account_id
+      WHERE e.event_type = 'outflow'
+        AND e.receivable_id IS NULL
+        AND e.is_forecast = false
+        AND coalesce(e.category, '') <> 'traspaso'
+      ORDER BY e.event_date DESC
+      LIMIT 100`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    fecha: r.fecha,
+    nombre: r.nombre,
+    monto: c2p(r.amount_centavos),
+    cuenta: r.cuenta,
+  }));
+}
+
+/** Por-cobrar abiertos que todavía no tienen egreso detrás. */
+export async function getCobrosSinEgreso(): Promise<
+  Array<{ id: string; deudor: string; concepto: string; monto: number }>
+> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+  }>(
+    `SELECT r.id, r.debtor_name, r.concept, r.amount_centavos
+       FROM receivables r
+      WHERE r.archived_at IS NULL
+        AND r.status <> 'collected'
+        AND NOT EXISTS (
+          SELECT 1 FROM financial_events e
+           WHERE e.receivable_id = r.id AND e.event_type = 'outflow'
+        )
+      ORDER BY r.created_at DESC
+      LIMIT 100`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    deudor: r.debtor_name,
+    concepto: r.concept,
+    monto: c2p(r.amount_centavos),
+  }));
 }

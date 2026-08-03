@@ -140,3 +140,53 @@ export async function collectAction(_prev: ReceivableState, fd: FormData): Promi
   revalidatePath("/finanzas/egresos");
   return { ok: true, errors: [] };
 }
+
+/**
+ * Enlaza un egreso que ya existe con un por-cobrar que ya existe.
+ *
+ * Sirve en los dos sentidos —desde el por-cobrar eligiendo el gasto, o desde el
+ * gasto eligiendo el por-cobrar— porque es la misma operación: poner el
+ * `receivable_id` que faltaba. Se hace así y no copiando datos de uno a otro
+ * justamente para que sigan siendo un solo hecho con dos caras.
+ *
+ * La categoría del egreso pasa a `espejo`: si no, quedaría enlazado pero
+ * clasificado como otra cosa, y los totales por categoría dirían que ese dinero
+ * fue un gasto normal cuando en realidad te lo van a devolver.
+ *
+ * El `WHERE` exige que el egreso NO tenga ya un por-cobrar: enlazar sobre uno
+ * enlazado movería la deuda de sitio sin que nadie se entere.
+ */
+export async function enlazarEgresoConCobroAction(
+  eventId: string,
+  receivableId: string
+): Promise<ReceivableState> {
+  const ev = String(eventId ?? "").trim();
+  const rec = String(receivableId ?? "").trim();
+  if (!ev || !rec) return { ok: false, errors: ["Faltan datos para enlazar"] };
+
+  const filas = await query<{ id: string }>(
+    `UPDATE financial_events
+        SET receivable_id = $1, category = 'espejo'
+      WHERE id = $2 AND event_type = 'outflow' AND receivable_id IS NULL
+      RETURNING id`,
+    [rec, ev]
+  );
+  if (filas.length === 0)
+    return { ok: false, errors: ["Ese egreso ya está enlazado o no existe"] };
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/egresos");
+  revalidatePath("/finanzas/cobrar");
+  return { ok: true, errors: [] };
+}
+
+/** Quita el enlace, sin borrar ninguno de los dos. */
+export async function desenlazarEgresoAction(eventId: string): Promise<ReceivableState> {
+  const ev = String(eventId ?? "").trim();
+  if (!ev) return { ok: false, errors: ["Egreso no identificado"] };
+  await query(`UPDATE financial_events SET receivable_id = NULL WHERE id = $1`, [ev]);
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/egresos");
+  revalidatePath("/finanzas/cobrar");
+  return { ok: true, errors: [] };
+}

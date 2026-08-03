@@ -306,7 +306,10 @@ export async function createMovimientoAction(
   if (!name) errors.push("Concepto requerido");
   if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
-  if (category === "espejo" && !editId && !espejoDeudor)
+  // Se exige deudor solo cuando hay que CREAR el por-cobrar. Viniendo de uno
+  // que ya existe (`receivableId`) el deudor ya está puesto, y pedirlo otra vez
+  // rechazaba el guardado sin que se entendiera por qué.
+  if (category === "espejo" && !editId && !receivableId && !espejoDeudor)
     errors.push("Indica quién te debe");
   if (category === "espejo" && espejoPlan === "msi" && !espejoMeses)
     errors.push("Los meses deben ser 2 o más");
@@ -324,6 +327,28 @@ export async function createMovimientoAction(
     revalidatePath("/finanzas");
     revalidatePath("/finanzas/egresos");
     revalidatePath("/finanzas/ingresos");
+    revalidatePath("/finanzas/cobrar");
+    if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+    return { ok: true, errors: [] };
+  }
+
+  // Egreso creado desde un por-cobrar que ya existía: solo se enlaza. Sin esto
+  // se crearía un segundo por-cobrar y la misma deuda saldría dos veces.
+  if (!editId && type === "outflow" && category === "espejo" && receivableId) {
+    try {
+      await query(
+        `INSERT INTO financial_events
+           (event_date, event_type, name, amount_centavos, account_id, receivable_id,
+            is_recurring, status, category, subcategory, proyecto_id, metadata)
+         VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,$7,
+                 '{"source":"claudio","espejo":true}'::jsonb)`,
+        [date, name, centavos, accountId, receivableId, subcategory, proyectoId]
+      );
+    } catch (e) {
+      return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+    }
+    revalidatePath("/finanzas");
+    revalidatePath("/finanzas/egresos");
     revalidatePath("/finanzas/cobrar");
     if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
     return { ok: true, errors: [] };
@@ -383,6 +408,27 @@ export async function createMovimientoAction(
         `UPDATE financial_events SET ${sets.join(", ")} WHERE id = $${params.length}`,
         params
       );
+
+      // Si el egreso trae un por-cobrar colgado, se le pasan el concepto, el
+      // monto y —si vino en el formulario— el deudor: son la misma deuda vista
+      // de dos lados y no deben separarse.
+      //
+      // **Salvo que ya hayan abonado algo.** El monto del por-cobrar es lo que
+      // FALTA, no lo que costó: en cuanto entra un cobro deja de ser una copia
+      // del egreso y pasa a ser un saldo vivo. Pisarlo ahí borraría los abonos
+      // registrados. Por eso solo se sincroniza mientras esté intacto, y el
+      // concepto —que no es un saldo— siempre.
+      await query(
+        `UPDATE receivables r
+            SET concept = $1,
+                amount_centavos = CASE
+                  WHEN r.status = 'open' AND r.installments_paid = 0
+                  THEN $2 ELSE r.amount_centavos END,
+                debtor_name = COALESCE(NULLIF($4, ''), r.debtor_name)
+          FROM financial_events e
+         WHERE e.id = $3 AND e.receivable_id = r.id AND e.event_type = 'outflow'`,
+        [name, centavos, editId, espejoDeudor]
+      );
     } else {
       await query(
         `INSERT INTO financial_events
@@ -398,6 +444,7 @@ export async function createMovimientoAction(
 
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/egresos");
+  revalidatePath("/finanzas/cobrar");
   revalidatePath("/proyectos");
   if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
   return { ok: true, errors: [] };
