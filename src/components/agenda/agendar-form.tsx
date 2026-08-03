@@ -19,7 +19,7 @@ import type { AgendaEvento } from "@/lib/agenda";
 import { useProyectosAgenda } from "./proyectos-context";
 import { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls, etiquetaCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { clasesChipFiltro } from "@/components/ui/chip";
@@ -155,8 +155,7 @@ export default function AgendarForm({
       </Segmentado>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Título</label>
+        <Campo label="Título" className="col-span-2">
           <input
             name="titulo"
             required
@@ -165,10 +164,13 @@ export default function AgendarForm({
             autoComplete="off"
             className={campoCls}
           />
-        </div>
+        </Campo>
 
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Color</label>
+        {/* Un grupo de botones no lleva `<label>`: una etiqueta nombra a UN
+            control, y aquí hay ocho. `role="group"` con su propio nombre es lo
+            que hace que un lector anuncie "Color, grupo" al entrar. */}
+        <div className="col-span-2" role="group" aria-label="Color">
+          <span className={etiquetaCls}>Color</span>
           <div className="flex flex-wrap items-center gap-1.5">
             {COLORES_AGENDA.map((c) => (
               <button
@@ -218,8 +220,7 @@ export default function AgendarForm({
           </div>
         </div>
 
-        <div className={todoElDia ? "col-span-2" : ""}>
-          <label className={etiquetaCls}>{editar && repetir !== "no" ? "Empieza" : "Fecha"}</label>
+        <Campo label={editar && repetir !== "no" ? "Empieza" : "Fecha"} className={todoElDia ? "col-span-2" : ""}>
           {/* En una serie se edita el arranque, no el día que se abrió. */}
           <input
             name="fecha"
@@ -229,27 +230,25 @@ export default function AgendarForm({
             onChange={(e) => setFecha(e.target.value)}
             className={campoCls}
           />
-        </div>
+        </Campo>
         {!todoElDia && (
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className={etiquetaCls}>De</label>
+            <Campo label="De">
               <input
                 name="hora"
                 type="time"
                 defaultValue={evento?.hora ?? ""}
                 className={campoCls}
               />
-            </div>
-            <div>
-              <label className={etiquetaCls}>A</label>
+            </Campo>
+            <Campo label="A">
               <input
                 name="hora_fin"
                 type="time"
                 defaultValue={evento?.hora_fin ?? ""}
                 className={campoCls}
               />
-            </div>
+            </Campo>
           </div>
         )}
         <label className="col-span-2 -mt-1 flex cursor-pointer items-center gap-2 text-sm">
@@ -263,8 +262,7 @@ export default function AgendarForm({
         </label>
 
         {esEvento && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Ubicación</label>
+          <Campo label="Ubicación" className="col-span-2">
             <input
               name="lugar"
               defaultValue={evento?.lugar ?? ""}
@@ -272,12 +270,11 @@ export default function AgendarForm({
               autoComplete="off"
               className={campoCls}
             />
-          </div>
+          </Campo>
         )}
 
         {proyectos.length > 0 && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Proyecto</label>
+          <Campo label="Proyecto" className="col-span-2">
             <select
               name="proyecto_id"
               defaultValue={evento?.proyecto_id ?? proyectoId ?? ""}
@@ -293,11 +290,10 @@ export default function AgendarForm({
             <p className="mt-1 text-micro text-muted">
               Si lo ligas a un proyecto, aparecerá en su agenda.
             </p>
-          </div>
+          </Campo>
         )}
 
-        <div className={alerta === PERSONALIZADA ? "" : "col-span-2"}>
-          <label className={etiquetaCls}>Alerta</label>
+        <Campo label="Alerta" className={alerta === PERSONALIZADA ? "" : "col-span-2"}>
           <select value={alerta} onChange={(e) => setAlerta(e.target.value)} className={campoCls}>
             {ALERTAS.map((a) => (
               <option key={String(a.minutos)} value={a.minutos == null ? "" : String(a.minutos)}>
@@ -306,19 +302,26 @@ export default function AgendarForm({
             ))}
             <option value={PERSONALIZADA}>Personalizada…</option>
           </select>
-        </div>
+        </Campo>
+        {/* Cantidad y unidad son dos controles para un solo dato: el grupo
+            lleva el nombre y cada uno el suyo, si no el segundo se anuncia
+            como un selector suelto sin decir de qué. */}
         {alerta === PERSONALIZADA && (
-          <div>
-            <label className={etiquetaCls}>Antes del evento</label>
+          <div role="group" aria-label="Antes del evento">
+            <span className={etiquetaCls}>Antes del evento</span>
             <div className="flex gap-2">
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
+                aria-label="Cantidad"
                 value={alertaCustom}
-                onChange={(e) => setAlertaCustom(e.target.value)}
+                onChange={(e) => setAlertaCustom(e.target.value.replace(/\D/g, ""))}
                 className={campoCls}
               />
               <select
+                aria-label="Unidad de tiempo"
                 value={alertaUnidad}
                 onChange={(e) => setAlertaUnidad(e.target.value as "min" | "h")}
                 className={`${campoCls} w-28`}
@@ -330,8 +333,7 @@ export default function AgendarForm({
           </div>
         )}
 
-        <div className={repetir === "no" ? "col-span-2" : ""}>
-          <label className={etiquetaCls}>Repetir</label>
+        <Campo label="Repetir" className={repetir === "no" ? "col-span-2" : ""}>
           <select
             value={repetir}
             onChange={(e) => setRepetir(e.target.value as RepetirTipo)}
@@ -343,10 +345,9 @@ export default function AgendarForm({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
         {repetir !== "no" && (
-          <div>
-            <label className={etiquetaCls}>Cada</label>
+          <Campo label="Cada">
             <div className="flex items-center gap-2">
               <input
                 name="repetir_cada"
@@ -358,11 +359,10 @@ export default function AgendarForm({
               />
               <span className="shrink-0 text-xs text-muted">{unidad}</span>
             </div>
-          </div>
+          </Campo>
         )}
         {repetir === "semanal" && (
-          <div className="col-span-2 -mt-1">
-            <label className={etiquetaCls}>¿Qué días?</label>
+          <Campo label="¿Qué días?" className="col-span-2 -mt-1">
             <div className="flex gap-1.5">
               {DIAS_SEMANA.map((d, i) => (
                 <label
@@ -381,7 +381,7 @@ export default function AgendarForm({
                 </label>
               ))}
             </div>
-          </div>
+          </Campo>
         )}
 
         {ajustaFinDeMes && (
@@ -393,10 +393,11 @@ export default function AgendarForm({
         )}
 
         {repetir !== "no" && (
-          <div className="col-span-2 -mt-1">
-            <label className={etiquetaCls}>Termina</label>
+          <div className="col-span-2 -mt-1" role="group" aria-label="Termina">
+            <span className={etiquetaCls}>Termina</span>
             <div className="flex gap-2">
               <select
+                aria-label="Cuándo termina la serie"
                 value={hasta ? "fecha" : "nunca"}
                 onChange={(e) => setHasta(e.target.value === "fecha" ? enUnAnio() : "")}
                 className={campoCls}
@@ -408,6 +409,7 @@ export default function AgendarForm({
                 <input
                   name="repetir_hasta"
                   type="date"
+                  aria-label="Fecha en que termina"
                   value={hasta}
                   onChange={(e) => setHasta(e.target.value)}
                   className={campoCls}
@@ -419,8 +421,7 @@ export default function AgendarForm({
 
         {esEvento && (
           <>
-            <div className="col-span-2">
-              <label className={etiquetaCls}>Notas</label>
+            <Campo label="Notas" className="col-span-2">
               <textarea
                 name="notas"
                 rows={2}
@@ -428,7 +429,7 @@ export default function AgendarForm({
                 placeholder="Lo que quieras recordar del evento"
                 className={`${campoCls} resize-y`}
               />
-            </div>
+            </Campo>
           </>
         )}
       </div>
