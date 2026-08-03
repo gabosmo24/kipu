@@ -6,7 +6,7 @@ import { pagarTareaAction, type PagoTareaState } from "@/app/pendientes/actions"
 import { todayMx, money, KIND_LABEL, esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -50,8 +50,7 @@ export default function PagarTareaModal({
         </p>
 
         <div className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted">Cuenta o tarjeta</label>
+          <Campo label="Cuenta o tarjeta" error={state.campos?.account_id}>
             <select name="account_id" required defaultValue="" className={campoCls}>
               <option value="" disabled>
                 Elige…
@@ -79,22 +78,20 @@ export default function PagarTareaModal({
               <Wallet size={11} /> De una cuenta baja el saldo ·{" "}
               <CreditCard size={11} /> con tarjeta sube la deuda
             </p>
-          </div>
+          </Campo>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted">Monto</label>
+            <Campo label="Monto" error={state.campos?.amount}>
               <CampoMonto
                 name="monto"
                 required
                 defaultValue={monto != null ? monto.toFixed(2) : ""}
                 className={campoCls}
               />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted">Fecha</label>
+            </Campo>
+            <Campo label="Fecha">
               <input name="fecha" type="date" defaultValue={todayMx()} className={campoCls} />
-            </div>
+            </Campo>
           </div>
         </div>
 

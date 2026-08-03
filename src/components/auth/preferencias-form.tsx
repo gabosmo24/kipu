@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { guardarPreferenciasAction, type PrefState } from "@/app/perfil/actions";
 import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { Usuario } from "@/lib/auth";
-import { campoCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 
@@ -22,13 +22,11 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
 
   return (
     <form action={formAction} className="max-w-md space-y-5">
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted">Nombre</label>
+      <Campo label="Nombre">
         <input name="nombre" defaultValue={user.nombre} required className={campoCls} />
-      </div>
+      </Campo>
 
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted">Moneda base</label>
+      <Campo label="Moneda base">
         <select name="moneda_base" defaultValue={user.moneda_base} className={campoCls}>
           {MONEDAS.map((m) => (
             <option key={m.code} value={m.code}>
@@ -39,10 +37,9 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
         <p className="mt-1 text-xs text-muted">
           Tu patrimonio se muestra convertido a esta moneda.
         </p>
-      </div>
+      </Campo>
 
-      <div>
-        <label className="mb-2 block text-xs font-medium text-muted">Módulos activos</label>
+      <Campo label="Módulos activos">
         <div className="space-y-2">
           {MODULOS.map((m) => (
             <label
@@ -63,7 +60,7 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
             </label>
           ))}
         </div>
-      </div>
+      </Campo>
 
       <MensajeError errores={state.error} />
       {state.ok && (

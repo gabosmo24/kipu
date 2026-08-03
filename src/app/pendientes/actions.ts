@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
+import type { EstadoForm } from "@/lib/validacion";
 
 function revalidar() {
   revalidatePath("/pendientes");
@@ -69,12 +70,13 @@ const leerDependencias = (fd: FormData) =>
 const PRIORIDADES = new Set(["baja", "media", "alta"]);
 const fechaOk = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-export type TareaState = { ok: boolean; errors: string[] };
+export type TareaState = EstadoForm;
 
 // Alta completa: título, proyecto, prioridad, fecha límite, notas y subtareas.
 export async function crearTareaAction(_prev: TareaState, fd: FormData): Promise<TareaState> {
   const titulo = String(fd.get("titulo") ?? "").trim();
-  if (!titulo) return { ok: false, errors: ["Título requerido"] };
+  if (!titulo)
+    return { ok: false, errors: ["Ponle un título"], campos: { titulo: "Ponle un título" } };
   const proyecto_id = String(fd.get("proyecto_id") ?? "").trim() || null;
   const prioridad = PRIORIDADES.has(String(fd.get("prioridad"))) ? String(fd.get("prioridad")) : "media";
   const fechaRaw = String(fd.get("fecha_limite") ?? "").trim();
@@ -231,11 +233,12 @@ export async function borrarBloqueAction(id: number) {
 
 /* ---- Proyectos ---- */
 
-export type ProyectoState = { ok: boolean; errors: string[] };
+export type ProyectoState = EstadoForm;
 
 export async function crearProyectoAction(_prev: ProyectoState, fd: FormData): Promise<ProyectoState> {
   const nombre = String(fd.get("nombre") ?? "").trim();
-  if (!nombre) return { ok: false, errors: ["Nombre requerido"] };
+  if (!nombre)
+    return { ok: false, errors: ["Ponle un nombre"], campos: { nombre: "Ponle un nombre" } };
   // Solo hex: ahora el color puede venir del selector del sistema, así que se
   // valida en vez de guardar lo que llegue.
   const colorRaw = String(fd.get("color") ?? "").trim();
@@ -269,7 +272,7 @@ function leerPago(fd: FormData): { montoCentavos: number | null; categoria: stri
   return { montoCentavos: centavos && centavos > 0 ? centavos : null, categoria };
 }
 
-export type PagoTareaState = { ok: boolean; errors: string[] };
+export type PagoTareaState = EstadoForm;
 
 /**
  * Completa un pendiente-pago registrando el movimiento real en finanzas:
@@ -288,8 +291,18 @@ export async function pagarTareaAction(
   const centavos = Math.round((Number(montoRaw) || 0) * 100);
 
   if (!id) return { ok: false, errors: ["Pendiente inválido"] };
-  if (!accountId) return { ok: false, errors: ["Elige la cuenta o tarjeta"] };
-  if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
+  if (!accountId)
+    return {
+      ok: false,
+      errors: ["Elige la cuenta o tarjeta"],
+      campos: { account_id: "Elige la cuenta o tarjeta" },
+    };
+  if (centavos <= 0)
+    return {
+      ok: false,
+      errors: ["El monto debe ser mayor a 0"],
+      campos: { amount: "El monto debe ser mayor a 0" },
+    };
 
   // El proyecto de la tarea se hereda al movimiento: es el mismo dinero, y sin
   // esto el gasto quedaba huérfano aunque el pendiente sí tuviera proyecto.

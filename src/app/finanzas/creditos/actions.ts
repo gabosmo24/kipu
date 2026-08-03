@@ -14,25 +14,9 @@ import {
 } from "@/lib/finanzas/dominio";
 import { aplicarPagoCredito, revertirPagoCredito } from "@/lib/finanzas/creditos";
 import { esquemaDatosCredito } from "@/lib/finanzas/esquemas";
+import { fallo, type EstadoForm } from "@/lib/validacion";
 
-export type CreditoState = {
-  ok: boolean;
-  errors: string[];
-  /** Mensaje por campo, para pintarlo junto al control que lo causó. */
-  campos?: Record<string, string>;
-  /**
-   * Lo que se acababa de teclear, devuelto tal cual.
-   *
-   * React 19 **resetea el formulario** cuando la acción termina, también si
-   * terminó en error: sin esto te señala el campo malo y de paso te borra todo
-   * lo que habías escrito. Se devuelve para volver a sembrarlo.
-   */
-  valores?: Record<string, string>;
-  /** Sube en cada intento fallido; la pantalla lo usa de `key` para que los
-   *  `defaultValue` vuelvan a aplicarse con los valores devueltos. */
-  intento?: number;
-  aviso?: string;
-};
+export type CreditoState = EstadoForm & { aviso?: string };
 
 const centavos = (v: FormDataEntryValue | null): number =>
   Math.round((Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0) * 100);
@@ -304,22 +288,7 @@ export async function guardarDatosCreditoAction(
     due_day: diaPago,
     balance: saldoNuevo,
   });
-  if (!revision.success) {
-    const campos: Record<string, string> = {};
-    for (const p of revision.error.issues) {
-      const campo = p.path[0];
-      if (typeof campo === "string" && !campos[campo]) campos[campo] = p.message;
-    }
-    const valores: Record<string, string> = {};
-    for (const [k, v] of fd.entries()) if (typeof v === "string") valores[k] = v;
-    return {
-      ok: false,
-      errors: revision.error.issues.map((p) => p.message),
-      campos,
-      valores,
-      intento: (_prev.intento ?? 0) + 1,
-    };
-  }
+  if (!revision.success) return fallo(revision.error, fd, _prev);
 
   const cuentas = await getFinancialAccounts();
   const credito = cuentas.find((a) => a.id === accountId);

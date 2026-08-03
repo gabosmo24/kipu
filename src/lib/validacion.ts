@@ -5,51 +5,80 @@ import type { z } from "zod";
  *
  * Kipu ya validaba, pero a mano y devolviendo `errors: string[]` en bolsa: la
  * pantalla pintaba la lista completa al pie y el usuario tenía que adivinar
- * cuál de los doce campos era. Peor con los controles nativos, que dejan
- * escribir cosas que la base rechaza —una tasa de 5000%, un plazo de 0 meses—
- * y ahí el aviso llegaba sin decir dónde.
- *
- * `campos` es el añadido: un mensaje por nombre de campo, que `Campo` engancha
- * al control con `aria-describedby` y `aria-invalid`. `errors` se queda para
- * no romper las pantallas que ya lo pintan, y lleva lo mismo en lista.
+ * cuál de los doce campos era.
  *
  * **Esta es la validación que manda.** Lo del navegador —`maxLength`,
  * `CampoNumero`, `required`— es comodidad de captura y se puede saltar
  * cualquiera; sirve para no dejar teclear una `e` en un plazo, no para
  * garantizar nada.
  */
-export type EstadoValidado<T = unknown> = {
+export type EstadoForm = {
   ok: boolean;
   errors: string[];
   /** Mensaje por campo, para pintarlo junto al control que lo causó. */
   campos?: Record<string, string>;
-  datos?: T;
+  /**
+   * Lo que se acababa de teclear, devuelto tal cual.
+   *
+   * React 19 **resetea el formulario** cuando la acción termina, también si
+   * terminó en error: sin esto te señala el campo malo y de paso te borra todo
+   * lo que habías escrito. Se devuelve para volver a sembrarlo.
+   */
+  valores?: Record<string, string>;
+  /** Sube en cada intento fallido. La pantalla lo usa de `key` para que los
+   *  `defaultValue` vuelvan a aplicarse con los valores devueltos. */
+  intento?: number;
 };
 
 /**
- * Corre un esquema contra un `FormData`.
+ * Arma el estado de un fallo de validación: mensaje por campo, lo tecleado de
+ * vuelta y el contador de intento.
  *
- * Los `FormData` llegan siempre como texto: un campo vacío es `""`, no
- * `undefined`, así que los esquemas usan `z.coerce` y tratan `""` como
- * ausente. Eso vive en los propios esquemas y no aquí, porque cada campo
- * decide si estar vacío es válido.
+ * Va en un solo sitio porque las tres cosas se olvidan por separado —y cada una
+ * se nota tarde—: sin `campos` el error queda en bolsa, sin `valores` se
+ * borra lo escrito, y sin `intento` los valores devueltos no se llegan a
+ * pintar porque `defaultValue` solo aplica al montar.
  */
-export function validar<T>(
-  esquema: z.ZodType<T>,
-  fd: FormData
-): { ok: true; datos: T } | { ok: false; errors: string[]; campos: Record<string, string> } {
-  const crudo = Object.fromEntries(fd.entries());
-  const res = esquema.safeParse(crudo);
-  if (res.success) return { ok: true, datos: res.data };
-
+export function fallo(
+  error: z.ZodError,
+  fd: FormData,
+  prev?: { intento?: number }
+): EstadoForm {
   const campos: Record<string, string> = {};
-  const errors: string[] = [];
-  for (const problema of res.error.issues) {
+  for (const problema of error.issues) {
     const campo = problema.path[0];
     // El primer mensaje por campo y no el último: si un campo falla dos
     // reglas, la primera es la más específica y la que ayuda a corregir.
     if (typeof campo === "string" && !campos[campo]) campos[campo] = problema.message;
-    errors.push(problema.message);
   }
-  return { ok: false, errors, campos };
+
+  const valores: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) if (typeof v === "string") valores[k] = v;
+
+  return {
+    ok: false,
+    errors: error.issues.map((p) => p.message),
+    campos,
+    valores,
+    intento: (prev?.intento ?? 0) + 1,
+  };
+}
+
+/**
+ * Corre un esquema contra lo que ya se parseó del formulario.
+ *
+ * Se valida sobre valores parseados y no sobre el `FormData` crudo a propósito:
+ * el parseo de Kipu —`centavos()` quitando comas, `entero()` devolviendo `null`
+ * en vacío— ya estaba probado y no gana nada reescrito en zod. Lo que faltaba
+ * eran los rangos y que el error supiera de dónde salió.
+ */
+export function revisar<T>(
+  esquema: z.ZodType<T>,
+  datos: unknown,
+  fd: FormData,
+  prev?: { intento?: number }
+): { ok: true; datos: T } | ({ ok: false } & EstadoForm) {
+  const res = esquema.safeParse(datos);
+  if (res.success) return { ok: true, datos: res.data };
+  return { ...fallo(res.error, fd, prev), ok: false };
 }

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useActionState, useState } from "react";
 import { Plus } from "lucide-react";
-import { createAccountAction } from "@/app/finanzas/actions";
+import { createAccountAction, type CuentaState } from "@/app/finanzas/actions";
+import { useAlGuardar } from "@/components/ui/al-guardar";
+import { MensajeError } from "@/components/ui/paneles";
+import { avisar } from "@/components/ui/avisar";
 import { KIND_LABEL, MONEDAS, CREDIT_TYPES } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
@@ -10,6 +13,8 @@ import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import CampoNumero from "@/components/ui/campo-numero";
 import { clasesBoton } from "@/components/ui/boton";
+
+const inicial: CuentaState = { ok: false, errors: [] };
 
 const KINDS = ["debit", "cash", "credit_card", "credito", "prestamo", "investment", "bien"] as const;
 
@@ -38,7 +43,14 @@ export default function NuevaCuentaForm({
   const [kind, setKind] = useState<(typeof KINDS)[number]>(kindInicial);
   // La divisa elegida se muestra en las etiquetas de los montos.
   const [moneda, setMoneda] = useState(MONEDAS[0].code);
-  const [pending, startTransition] = useTransition();
+  const [state, formAction, pending] = useActionState(createAccountAction, inicial);
+
+  // Cierra SOLO si guardó. Antes se cerraba pase lo que pase, así que un alta
+  // rechazada se veía igual que una exitosa.
+  useAlGuardar(state, () => {
+    avisar.exito("Cuenta creada");
+    setOpen(false);
+  });
 
   const isCard = kind === "credit_card";
   const isCredito = kind === "credito";
@@ -57,15 +69,11 @@ export default function NuevaCuentaForm({
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title={label} wide>
-        <form
-          action={(fd) =>
-            startTransition(async () => {
-              await createAccountAction(fd);
-              setOpen(false);
-            })
-          }
-        >
-          <div className="grid grid-cols-2 gap-3">
+        <form action={formAction}>
+          {/* `key` por intento: React 19 resetea el formulario al terminar la
+              acción, así que sin remontar los campos con los valores devueltos
+              un error de validación borraría todo lo tecleado. */}
+          <div className="grid grid-cols-2 gap-3" key={state.intento ?? 0}>
         <Campo label="Tipo">
           <select
             name="kind"
@@ -94,10 +102,11 @@ export default function NuevaCuentaForm({
           <FrenteSelect frentes={frentes} />
         )}
 
-        <Campo label="Nombre" className="col-span-2">
+        <Campo label="Nombre" className="col-span-2" error={state.campos?.name}>
           <input
             maxLength={60}
             name="name"
+            defaultValue={state.valores?.name ?? ""}
             required
             placeholder={isBien ? "Ej. Casa, Auto, Terreno" : "Ej. BBVA Nómina"}
             className={campoCls}
@@ -122,6 +131,7 @@ export default function NuevaCuentaForm({
           <input
             maxLength={40}
             name="institution"
+            defaultValue={state.valores?.institution ?? ""}
             placeholder="Ej. BBVA"
             className={campoCls}
             autoComplete="off"
@@ -130,12 +140,13 @@ export default function NuevaCuentaForm({
         {/* Solo donde hay plástico con número: sirve para distinguir dos
             tarjetas del mismo banco de un vistazo. */}
         {(isCard || kind === "debit") && (
-          <Campo label="Últimos 4 dígitos (opcional)">
+          <Campo label="Últimos 4 dígitos (opcional)" error={state.campos?.account_mask}>
             {/* `inputMode="numeric"` solo pide el teclado numérico en el
                 teléfono: en escritorio no impide nada, y aquí se colaban
                 letras. `CampoNumero` las bloquea antes de que entren. */}
             <CampoNumero
               name="account_mask"
+            defaultValue={state.valores?.account_mask ?? ""}
               maxLength={4}
               placeholder="Ej. 4732"
               className={campoCls}
@@ -186,17 +197,17 @@ export default function NuevaCuentaForm({
             <Campo label={`Límite de crédito (${moneda})`} className="col-span-2">
               <CampoMonto name="credit_limit" className={campoCls} />
             </Campo>
-            <Campo label="Día de corte">
+            <Campo label="Día de corte" error={state.campos?.cut_day}>
               <CampoNumero name="cut_day" className={campoCls} />
             </Campo>
-            <Campo label="Día de pago">
+            <Campo label="Día de pago" error={state.campos?.due_day}>
               <CampoNumero name="due_day" className={campoCls} />
             </Campo>
           </>
         )}
         {isCredito && (
           <>
-            <Campo label="Tasa de interés anual (%, informativa)">
+            <Campo label="Tasa de interés anual (%, informativa)" error={state.campos?.interest_rate}>
               <CampoNumero decimales={2}
             maxLength={6}
             name="interest_rate"
@@ -204,7 +215,7 @@ export default function NuevaCuentaForm({
             className={campoCls}
           />
             </Campo>
-            <Campo label="CAT (%, informativo)">
+            <Campo label="CAT (%, informativo)" error={state.campos?.interest_rate_cat}>
               <CampoNumero decimales={2}
             maxLength={6}
             name="interest_rate_cat"
@@ -215,10 +226,10 @@ export default function NuevaCuentaForm({
             <Campo label={`Próxima mensualidad (${moneda})`}>
               <CampoMonto name="installment_amount" className={campoCls} />
             </Campo>
-            <Campo label="Plazo total (meses)">
+            <Campo label="Plazo total (meses)" error={state.campos?.installments_total}>
               <CampoNumero name="installments_total" placeholder="Ej. 204" className={campoCls} />
             </Campo>
-            <Campo label="Pagos que llevas">
+            <Campo label="Pagos que llevas" error={state.campos?.installments_paid}>
               <CampoNumero name="installments_paid" placeholder="Ej. 38" className={campoCls} />
             </Campo>
             <Campo label="Día de pago (opcional)">
@@ -247,6 +258,11 @@ export default function NuevaCuentaForm({
           </Campo>
         )}
       </div>
+
+          {/* El resumen al pie: cada problema ya sale junto a su campo, pero
+              si el que falla quedó fuera de la vista al desplazarse, esto es lo
+              que evita que el formulario parezca no responder. */}
+          <MensajeError errores={state.errors} />
 
           <div className="mt-4 flex justify-end gap-2">
             <button
