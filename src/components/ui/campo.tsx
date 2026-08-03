@@ -1,3 +1,7 @@
+"use client";
+
+import { cloneElement, isValidElement, useId } from "react";
+
 /**
  * Campos de formulario.
  *
@@ -9,6 +13,17 @@
  * `Campo` envuelve el control en un `<label>` de verdad: la asociación queda
  * implícita, sin `id` que inventar ni que se pueda olvidar, y al hacer clic en
  * el texto se enfoca el control.
+ *
+ * **La ayuda va fuera de esa etiqueta, enlazada con `aria-describedby`.** Antes
+ * vivía dentro, y el algoritmo que calcula el nombre accesible concatena todo
+ * lo que encuentra ahí: el campo de MSI se anunciaba como *"Tarjeta donde se
+ * cargaLa mensualidad se sumará al pago de esa tarjeta cada mes."* —la
+ * explicación pegada al nombre, sin ni un espacio, y repetida cada vez que
+ * caes en el campo—. Como descripción se lee después, y quien ya la conoce
+ * puede saltársela.
+ *
+ * Es `"use client"` solo por el `useId` que hace falta para ese enlace. No
+ * cambia nada: los 30 archivos que importan de aquí ya eran de cliente.
  */
 
 /** Clases del control. Se exporta para los casos que no pasan por `Campo`. */
@@ -31,17 +46,32 @@ export default function Campo({
   className = "",
 }: {
   label: string;
-  /** Una línea de contexto bajo el control. Va como parte de la etiqueta, así
-   *  que un lector de pantalla la lee junto con el nombre del campo. */
+  /** Una línea de contexto bajo el control, como descripción del campo. */
   ayuda?: string;
   children: React.ReactNode;
   className?: string;
 }) {
+  const ayudaId = useId();
+
+  // Se le cuelga al control que venga dentro. Si `children` no es un elemento
+  // suelto —dos controles, un fragmento— se deja como está: enlazar la ayuda a
+  // uno solo de ellos sería peor que no enlazarla, y esos casos no usan `ayuda`.
+  const control =
+    ayuda && isValidElement<{ "aria-describedby"?: string }>(children)
+      ? cloneElement(children, { "aria-describedby": ayudaId })
+      : children;
+
   return (
-    <label className={`block ${className}`}>
-      <span className={etiquetaCls}>{label}</span>
-      {children}
-      {ayuda && <span className="mt-1 block text-micro leading-snug text-muted">{ayuda}</span>}
-    </label>
+    <div className={`block ${className}`}>
+      <label className="block">
+        <span className={etiquetaCls}>{label}</span>
+        {control}
+      </label>
+      {ayuda && (
+        <span id={ayudaId} className="mt-1 block text-micro leading-snug text-muted">
+          {ayuda}
+        </span>
+      )}
+    </div>
   );
 }

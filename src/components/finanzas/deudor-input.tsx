@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 const PAGINA = 4;
@@ -46,6 +46,7 @@ export default function DeudorInput({
   const [abierto, setAbierto] = useState(false);
   const [visibles, setVisibles] = useState(PAGINA);
   const [activo, setActivo] = useState(0);
+  const listaId = useId();
   const sentinela = useRef<HTMLLIElement>(null);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -81,12 +82,29 @@ export default function DeudorInput({
     setAbierto(false);
   }
 
+  const desplegado = abierto && lista.length > 0;
+
   return (
     <div className="relative">
+      {/* Semántica de combobox (ARIA 1.2). Sin esto el campo era una caja de
+          texto normal y la lista de sugerencias sencillamente no existía para
+          un lector de pantalla: se anunciaba lo que escribías y nada más, sin
+          decir que había opciones, cuántas, ni cuál estaba señalada.
+
+          El foco NO se mueve a la lista —se queda en el campo, que es lo que
+          deja seguir escribiendo— y la opción señalada se comunica con
+          `aria-activedescendant`. Por eso las opciones son `<li role="option">`
+          y no botones: un botón dentro de un `listbox` no es una opción válida,
+          y encima metería cada sugerencia en el recorrido del tabulador. */}
       <input
         name={name}
         required={required}
         autoComplete="off"
+        role="combobox"
+        aria-expanded={desplegado}
+        aria-controls={listaId}
+        aria-autocomplete="list"
+        aria-activedescendant={desplegado ? `${listaId}-${activo}` : undefined}
         value={valor}
         placeholder={placeholder}
         onChange={(e) => {
@@ -114,30 +132,41 @@ export default function DeudorInput({
         }}
         className={className}
       />
-      {abierto && lista.length > 0 && (
+      {desplegado && (
         <div
           ref={caja}
           className="menu-abajo absolute left-0 right-0 top-[calc(100%+2px)] z-30 scroll-estable max-h-[8.75rem] overflow-y-auto rounded-app border border-line bg-surface p-1 shadow-flotante"
         >
-          <ul>
+          <ul id={listaId} role="listbox" aria-label="Sugerencias">
             {lista.map((d, i) => (
-              <li key={d}>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => elegir(d)}
-                  onMouseEnter={() => setActivo(i)}
-                  className={`flex w-full items-center gap-2 rounded-chip px-2 py-1.5 text-left text-sm transition-colors ${
-                    i === activo ? "bg-surface-2 text-text" : "text-muted"
-                  }`}
-                >
-                  <span className="min-w-0 flex-1 truncate">{d}</span>
-                  {norm(d) === norm(valor) && <Check size={13} className="text-accent" />}
-                </button>
+              <li
+                key={d}
+                id={`${listaId}-${i}`}
+                role="option"
+                aria-selected={i === activo}
+                // `onMouseDown` con `preventDefault` para que el campo no
+                // pierda el foco antes de que corra el clic: sin eso, el
+                // `onBlur` cierra la lista y el clic cae en el vacío.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => elegir(d)}
+                onMouseEnter={() => setActivo(i)}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-chip px-2 py-1.5 text-left text-sm transition-colors ${
+                  i === activo ? "bg-surface-2 text-text" : "text-muted"
+                }`}
+              >
+                <span className="min-w-0 flex-1 truncate">{d}</span>
+                {norm(d) === norm(valor) && <Check size={13} className="text-accent" />}
               </li>
             ))}
             {hayMas && (
-              <li ref={sentinela} className="px-2 py-1 text-center text-micro text-muted">
+              // `presentation` porque dentro de un `listbox` solo caben
+              // opciones: esto es la marca de "hay más cargando", pura pinta.
+              <li
+                ref={sentinela}
+                role="presentation"
+                aria-hidden
+                className="px-2 py-1 text-center text-micro text-muted"
+              >
                 …
               </li>
             )}
