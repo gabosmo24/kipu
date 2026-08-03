@@ -207,7 +207,11 @@ export type IncomeRelation = {
   comprometido: number;
   pct_comprometido: number | null;
   disponible: number;
+  /** Nunca negativa: no se puede ahorrar de menos. Si sale en rojo, el faltante
+   *  va en `deficit` y esto queda en 0. */
   cap_ahorro: number;
+  /** Cuánto se gasta de más de lo que entra. 0 si el mes cierra en positivo. */
+  deficit: number;
   margen: number | null;
   saldo_cierre: number | null;
 };

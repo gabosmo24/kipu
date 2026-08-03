@@ -140,7 +140,12 @@ async function ComparativoView({ month }: { month: string }) {
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi tamano="md" label="Ingreso proyectado" value={mxn(inc.ing_proyectado)} tone="success" />
         <Kpi tamano="md" label="Comprometido" value={mxn(inc.comprometido)} tone="text" />
-        <Kpi tamano="md" label="Cap. de ahorro" value={mxn(inc.cap_ahorro)} tone={inc.cap_ahorro >= 0 ? "success" : "danger"} />
+        <Kpi
+          tamano="md"
+          label="Cap. de ahorro"
+          value={mxn(inc.cap_ahorro)}
+          tone={inc.deficit > 0 ? "danger" : inc.cap_ahorro > 0 ? "success" : "text"}
+        />
         <Kpi
           tamano="md"
           label="Saldo al cierre"
