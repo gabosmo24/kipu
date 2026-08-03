@@ -15,6 +15,8 @@ import {
   FRENTES_BASE,
 } from "@/lib/finanzas/dominio";
 import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
+import { esquemaCuentaNueva } from "@/lib/finanzas/esquemas";
+import { fallo, type EstadoForm } from "@/lib/validacion";
 
 /** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
 function addMonths(iso: string, n: number): string {
@@ -33,11 +35,13 @@ const intOrNull = (v: string | null): number | null => {
   return v && Number.isFinite(n) ? Math.trunc(n) : null;
 };
 
-export async function createAccountAction(formData: FormData) {
+export async function createAccountAction(
+  _prev: CuentaState,
+  formData: FormData
+): Promise<CuentaState> {
   const entity = String(formData.get("entity") ?? "personal");
   const kind = String(formData.get("kind") ?? "debit");
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) return;
 
   const institution = String(formData.get("institution") ?? "").trim() || null;
   // Solo dígitos: se muestra como ····4732 junto al nombre.
@@ -88,6 +92,22 @@ export async function createAccountAction(formData: FormData) {
   const bienCreditoId =
     kind === "bien" ? String(formData.get("bien_credito_id") ?? "").trim() || null : null;
 
+  // Antes esto era `if (!name) return;`: sin nombre no guardaba y no decía
+  // nada, mientras la pantalla cerraba el modal igual. Ahora cada problema
+  // vuelve pegado a su campo.
+  const revision = esquemaCuentaNueva.safeParse({
+    name,
+    account_mask: accountMask,
+    cut_day: cutDay,
+    due_day: dueDay,
+    interest_rate: tasa,
+    interest_rate_cat: cat,
+    installments_total: plazo,
+    installments_paid: pagosHechos,
+    saldo: saldoCentavos / 100,
+  });
+  if (!revision.success) return fallo(revision.error, formData, _prev);
+
   await withTx(async (q) => {
     const filas = await q<{ id: string }>(
       `INSERT INTO financial_accounts
@@ -133,6 +153,8 @@ export async function createAccountAction(formData: FormData) {
   });
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/creditos");
+  revalidatePath("/finanzas/tarjetas");
+  return { ok: true, errors: [] };
 }
 
 /** Próxima fecha con ese día del mes, a partir de hoy. */
@@ -510,7 +532,9 @@ export async function transferAction(
 
 /* ---- Editar una cuenta (incluye datos de tarjeta y deuda espejo) ---- */
 
-export type CuentaState = { ok: boolean; errors: string[] };
+/** Compartido por el alta y la edición: las dos pantallas pintan los mismos
+ *  errores por campo. */
+export type CuentaState = EstadoForm;
 
 export async function updateAccountAction(
   _prev: CuentaState,

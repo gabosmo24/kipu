@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useId } from "react";
+import { Children, cloneElement, isValidElement, useId } from "react";
 
 /**
  * Campos de formulario.
@@ -66,18 +66,30 @@ export default function Campo({
     .filter(Boolean)
     .join(" ");
 
-  // Se le cuelga al control que venga dentro. Si `children` no es un elemento
-  // suelto —dos controles, un fragmento— se deja como está: enlazar la ayuda a
-  // uno solo de ellos sería peor que no enlazarla, y esos casos no usan `ayuda`.
-  const control =
-    describedby && isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
-      ? cloneElement(children, {
-          "aria-describedby": describedby,
-          // `aria-invalid` es lo que hace que se anuncie COMO error y no como
-          // un comentario más: sin él, el mensaje se lee igual que la ayuda.
-          ...(error ? { "aria-invalid": true } : {}),
-        })
-      : children;
+  // La ayuda y el error se le cuelgan al control, que es **el primer elemento**
+  // de dentro. Va por posición y no adivinando cuál es un control: aquí entran
+  // `<input>`, `<select>` y componentes propios como `CampoMonto`, y no hay
+  // forma fiable de distinguirlos desde fuera.
+  //
+  // Recorrer los hijos y no mirar solo `children` importa: varios campos traen
+  // el control MÁS una nota o un chip al lado, y ahí `children` es un arreglo.
+  // Cuando eso pasaba, el enlace se saltaba en silencio —el mensaje se pintaba
+  // pero el control no lo señalaba—, que es peor que no tenerlo.
+  const control = (() => {
+    if (!describedby) return children;
+    const extra = {
+      "aria-describedby": describedby,
+      // `aria-invalid` es lo que hace que se anuncie COMO error y no como un
+      // comentario más: sin él, el mensaje se lee igual que la ayuda.
+      ...(error ? { "aria-invalid": true } : {}),
+    };
+    let yaMarcado = false;
+    return Children.map(children, (hijo) => {
+      if (yaMarcado || !isValidElement<Record<string, unknown>>(hijo)) return hijo;
+      yaMarcado = true;
+      return cloneElement(hijo, extra);
+    });
+  })();
 
   return (
     <div className={`block ${className}`}>
