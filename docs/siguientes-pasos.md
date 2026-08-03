@@ -1,0 +1,171 @@
+# Siguientes pasos
+
+Lo que quedó abierto, con el porqué y cómo comprobar que quedó. Ordenado por
+lo que más se nota al usar la app, no por tamaño.
+
+El estado de hoy: `main` en `b417804`, 24 ramas fusionadas y en GitHub.
+
+---
+
+## 0. Terminar la edición de cuenta (cabo suelto, ~10 min)
+
+`updateAccountAction` **ya valida con zod y ya devuelve `campos`**, pero
+`editar-cuenta-form.tsx` no los pinta: los errores existen y no se ven. Es la
+única pantalla donde el trabajo quedó a medias.
+
+**Qué hacer.** Copiar lo de `nueva-cuenta-form.tsx`: `error={state.campos?.X}`
+en cada `Campo`, `key={state.intento ?? 0}` en el contenedor y
+`defaultValue={state.valores?.X ?? …}`.
+
+**Cómo comprobarlo.** Editar una tarjeta, poner día de corte 45, guardar: el
+mensaje debe salir bajo ese campo, no en la lista del pie, y lo tecleado en los
+demás campos debe seguir ahí.
+
+---
+
+## 1. zod en el resto de las acciones
+
+Hoy solo dos archivos de acciones usan esquema: `finanzas/actions.ts` y
+`finanzas/creditos/actions.ts`. Quedan **11 archivos** devolviendo errores en
+bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
+
+**Cuáles primero**, por uso diario:
+
+| | archivo | qué gana |
+|---|---|---|
+| 1 | `movimiento-form` + `createMovimientoAction` | es el formulario más usado de la app |
+| 2 | `agenda/actions.ts` + `agendar-form` | fechas y repeticiones, donde más se equivoca uno |
+| 3 | `pendientes/actions.ts` | ya tiene 4 campos marcados; falta el resto |
+| 4 | `finanzas/presupuesto/actions.ts` | 11 errores en bolsa, el que más |
+| 5 | el resto | pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos |
+
+**La regla que no se debe perder:** no todo error es de un campo. "Saldo
+insuficiente en X", "Esta deuda ya está liquidada" o "El traspaso es solo entre
+cuentas de débito" son reglas de negocio y **deben quedarse a nivel de
+formulario** — colgarlas de un input miente sobre dónde está el problema. Solo
+va a `campos` lo que el usuario puede corregir en ese campo.
+
+**Y para los "falta este dato" no hace falta esquema.** Cinco casos se
+resolvieron devolviendo `campos: { titulo: "Ponle un título" }` y ya. Lo que
+faltaba era el nombre del campo en la respuesta, no la maquinaria de validación.
+Zod se gana el sitio cuando hay **rangos** o **reglas entre dos campos**.
+
+---
+
+## 2. El reseteo de React 19 viaja con zod
+
+**React 19 resetea el formulario cuando la acción termina, también si terminó en
+error.** O sea que sin esto, señalar el campo malo viene acompañado de borrar
+todo lo tecleado. Hoy está resuelto en **dos** formularios (`nueva-cuenta-form`,
+`credito-datos-form`).
+
+**No es un paso aparte: es parte de migrar cada formulario.** Si se hace zod sin
+esto, la pantalla queda peor que antes — ahora sí te dice qué está mal, y de
+paso te vacía el formulario.
+
+Las tres piezas van juntas y `fallo()` en `lib/validacion.ts` ya las arma:
+- `campos` — el mensaje pegado a su control
+- `valores` — lo tecleado, de vuelta
+- `intento` — sube en cada fallo; la pantalla lo usa de `key` para que los
+  `defaultValue` vuelvan a aplicarse
+
+Se olvidan por separado y cada una se nota tarde: sin `campos` el error queda en
+bolsa, sin `valores` se borra lo escrito, y sin `intento` los valores devueltos
+no se llegan a pintar porque `defaultValue` solo aplica al montar.
+
+---
+
+## 3. El `Segmentado` se lee al revés en oscuro
+
+Medido en Presupuesto:
+
+| | fondo de la caja | pastilla activa | |
+|---|---|---|---|
+| Claro | 242.9 | **255** | más clara → levantada |
+| Oscuro | 29.9 | **20.9** | más oscura → hundida |
+
+La opción activa usa `bg-surface` dentro de un contenedor `bg-surface-2`. En
+claro eso la levanta; en oscuro la hunde, porque ahí `surface` es **más oscuro**
+que `surface-2`. Es el único punto donde vi que la paleta no se traduce entre
+temas.
+
+**Qué hacer.** En `ui/segmentado.tsx`, que la opción activa quede un escalón por
+**encima** del contenedor también en oscuro. No sirve invertir los tokens: hay
+que dar a la activa un tono propio para el tema oscuro.
+
+**Ojo:** son 12 sitios y `Segmentado` no es solo un componente, también exporta
+`clasesSegmento()` para los casos donde la opción es un `<Link>` (el estado vive
+en la URL). El arreglo va en la función de clases, no solo en la caja.
+
+No es un defecto —se lee bien en ambos— es acabado.
+
+---
+
+## 4. Montos que no cuadran al enlazar (a propósito sin resolver)
+
+Al enlazar un egreso con un por-cobrar que ya existían, **cada uno conserva su
+cifra** aunque no coincidan: el gasto fue de $800 y la deuda que capturaste era
+de $500, y así se quedan.
+
+Se dejó abierto por decisión: no está claro cuál debería mandar, y forzar una
+regla ahora sería inventarse una respuesta. **Lo que hay que observar al usarlo:**
+
+- ¿Pasa seguido, o casi nunca?
+- Cuando pasa, ¿cuál es el número bueno — el del gasto o el de la deuda?
+- ¿Conviene avisar al enlazar ("estos montos no coinciden"), ajustar uno, o
+  dejarlo como está porque a veces es correcto (pagaste $800 pero solo $500 son
+  de la otra persona)?
+
+Ese último caso es real y es el motivo de no automatizar nada todavía.
+
+Mientras tanto sí hay señal: en Por cobrar, la línea del egreso muestra su monto
+**solo cuando no coincide** con lo que falta. Si los dos números están, es que
+no cuadran.
+
+---
+
+## Invariantes que cuesta caro romper
+
+Cosas que ya están bien y es fácil deshacer sin querer.
+
+**El monto de un por-cobrar es lo que FALTA, no lo que costó.** Baja con cada
+abono. Por eso al editar el egreso solo se copia el monto mientras
+`status = 'open'` y `installments_paid = 0`; pisarlo después borraría los abonos.
+El concepto y el deudor, que no son saldos, sí se sincronizan siempre.
+
+**El total original de un por-cobrar no se guarda**: se reconstruye como
+`lo que falta + lo cobrado`. No agregar una columna para eso — se desalinearía a
+la primera corrección.
+
+**Un portal manda sus eventos al padre de React, no al del DOM.** Por eso
+`dialog.tsx` y `alert-dialog.tsx` cortan la propagación: sin eso, cerrar un
+modal declarado dentro de una tarjeta te metía a la cuenta.
+
+**`inputMode` no impide nada**: solo pide el teclado numérico en el teléfono.
+Para que un campo no acepte letras va `CampoNumero`, que bloquea en
+`beforeinput`.
+
+**`Campo` enlaza la ayuda y el error al PRIMER elemento de sus hijos.** Si un
+campo lleva el control más una nota al lado, sigue funcionando; pero si algún
+día el control deja de ir primero, el enlace se va en silencio.
+
+**El movimiento no respeta `prefers-reduced-motion`, y es deliberado.** Si entra
+una animación **larga, en bucle o de recorrido amplio**, esa sí debe respetarlo:
+el criterio es el tamaño y la duración, no la preferencia en sí.
+
+**Al pegar un componente de shadcn, `bg-muted` va a `bg-surface-2`.** En Kipu
+`muted` es color de texto; en shadcn es un fondo.
+
+---
+
+## Cómo verificar
+
+Lo de siempre, en este orden: `npx tsc --noEmit`, `npm run lint`, y
+`NEXT_DIST_DIR=.next-build npm run build` —nunca `npm run build` a secas
+mientras corra `next dev`—.
+
+Y para todo lo que se ve o se teclea, **medirlo en el navegador**, no leerlo en
+el código. Hoy varios defectos solo aparecieron así: el `required` que tapaba el
+fallo silencioso del alta de cuentas, el `<ul>` de errores que no era
+`role="alert"`, y las 10 etiquetas huérfanas que el barrido por `etiquetaCls` no
+veía porque usaban clases literales.
