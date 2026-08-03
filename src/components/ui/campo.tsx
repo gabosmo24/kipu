@@ -42,23 +42,41 @@ export const etiquetaCls = "mb-1 block text-xs font-medium text-muted";
 export default function Campo({
   label,
   ayuda,
+  error,
   children,
   className = "",
 }: {
   label: string;
   /** Una línea de contexto bajo el control, como descripción del campo. */
   ayuda?: string;
+  /**
+   * Lo que el servidor rechazó de ESTE campo. Sale de `campos` en el estado de
+   * la acción (ver `lib/validacion.ts`). Se pinta debajo y se enlaza al
+   * control, así que un lector lo anuncia al llegar al campo en vez de dejar
+   * el motivo en una lista al pie del formulario.
+   */
+  error?: string;
   children: React.ReactNode;
   className?: string;
 }) {
   const ayudaId = useId();
+  const errorId = useId();
+
+  const describedby = [ayuda ? ayudaId : null, error ? errorId : null]
+    .filter(Boolean)
+    .join(" ");
 
   // Se le cuelga al control que venga dentro. Si `children` no es un elemento
   // suelto —dos controles, un fragmento— se deja como está: enlazar la ayuda a
   // uno solo de ellos sería peor que no enlazarla, y esos casos no usan `ayuda`.
   const control =
-    ayuda && isValidElement<{ "aria-describedby"?: string }>(children)
-      ? cloneElement(children, { "aria-describedby": ayudaId })
+    describedby && isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
+      ? cloneElement(children, {
+          "aria-describedby": describedby,
+          // `aria-invalid` es lo que hace que se anuncie COMO error y no como
+          // un comentario más: sin él, el mensaje se lee igual que la ayuda.
+          ...(error ? { "aria-invalid": true } : {}),
+        })
       : children;
 
   return (
@@ -70,6 +88,11 @@ export default function Campo({
       {ayuda && (
         <span id={ayudaId} className="mt-1 block text-micro leading-snug text-muted">
           {ayuda}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="mt-1 block text-micro leading-snug text-danger">
+          {error}
         </span>
       )}
     </div>

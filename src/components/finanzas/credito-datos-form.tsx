@@ -36,11 +36,14 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
     <form action={formAction}>
       <input type="hidden" name="account_id" value={cuenta.id} />
 
-      <div className="grid grid-cols-2 gap-3">
+      {/* `key` por intento: React 19 resetea el formulario al terminar la
+          acción, así que sin remontar los campos con los valores devueltos
+          un error de validación te borraría todo lo tecleado. */}
+      <div className="grid grid-cols-2 gap-3" key={state.intento ?? 0}>
         <Campo label="Tipo de crédito">
           <select
             name="credit_type"
-            defaultValue={cuenta.credit_type ?? "personal"}
+            defaultValue={state.valores?.credit_type ?? cuenta.credit_type ?? "personal"}
             className={campoCls}
           >
             {CREDIT_TYPES.map((t) => (
@@ -53,15 +56,18 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
         <Campo label="Monto original del crédito">
           <CampoMonto
             name="total_principal"
-            defaultValue={cuenta.total_principal ? cuenta.total_principal.toFixed(2) : ""}
+            defaultValue={
+              state.valores?.total_principal ??
+              (cuenta.total_principal ? cuenta.total_principal.toFixed(2) : "")
+            }
             className={campoCls}
           />
         </Campo>
 
-        <Campo label="Saldo para liquidar hoy" className="col-span-2">
+        <Campo label="Saldo para liquidar hoy" error={state.campos?.balance} className="col-span-2">
           <CampoMonto
             name="balance"
-            defaultValue={cuenta.balance.toFixed(2)}
+            defaultValue={state.valores?.balance ?? cuenta.balance.toFixed(2)}
             className={campoCls}
           />
           <p className="mt-1 text-micro leading-snug text-muted">
@@ -87,52 +93,52 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
           <input
             name="next_due_date"
             type="date"
-            defaultValue={cuenta.next_due_date ?? ""}
+            defaultValue={state.valores?.next_due_date ?? cuenta.next_due_date ?? ""}
             className={campoCls}
           />
         </Campo>
 
-        <Campo label="Plazo total (meses)">
+        <Campo label="Plazo total (meses)" error={state.campos?.installments_total}>
           <CampoNumero
             maxLength={3}
             name="installments_total"
-            defaultValue={cuenta.installments_total ?? ""}
+            defaultValue={state.valores?.installments_total ?? cuenta.installments_total ?? ""}
             className={campoCls}
           />
         </Campo>
-        <Campo label="Pagos que llevas">
+        <Campo label="Pagos que llevas" error={state.campos?.installments_paid}>
           <CampoNumero
             maxLength={3}
             name="installments_paid"
-            defaultValue={cuenta.installments_paid ?? ""}
+            defaultValue={state.valores?.installments_paid ?? cuenta.installments_paid ?? ""}
             className={campoCls}
           />
         </Campo>
 
-        <Campo label="Día de pago">
+        <Campo label="Día de pago" error={state.campos?.due_day}>
           <CampoNumero
             maxLength={2}
             name="due_day"
-            defaultValue={cuenta.due_day ?? ""}
+            defaultValue={state.valores?.due_day ?? cuenta.due_day ?? ""}
             className={campoCls}
           />
         </Campo>
         <div className="hidden sm:block" aria-hidden />
 
-        <Campo label="Tasa de interés anual (%)">
+        <Campo label="Tasa de interés anual (%)" error={state.campos?.interest_rate}>
           <CampoNumero decimales={2}
             maxLength={6}
             name="interest_rate"
-            defaultValue={cuenta.interest_rate_tia ?? ""}
+            defaultValue={state.valores?.interest_rate ?? cuenta.interest_rate_tia ?? ""}
             placeholder="Ej. 10.25"
             className={campoCls}
           />
         </Campo>
-        <Campo label="CAT (%)">
+        <Campo label="CAT (%)" error={state.campos?.interest_rate_cat}>
           <CampoNumero decimales={2}
             maxLength={6}
             name="interest_rate_cat"
-            defaultValue={cuenta.interest_rate_cat ?? ""}
+            defaultValue={state.valores?.interest_rate_cat ?? cuenta.interest_rate_cat ?? ""}
             placeholder="Ej. 11.90"
             className={campoCls}
           />
