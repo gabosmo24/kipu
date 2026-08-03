@@ -65,6 +65,14 @@ export default function CobrarItem({
     : 0;
   const mensualidad = mesesPendientes > 1 ? receivable.amount / mesesPendientes : null;
   const aMeses = (receivable.installments_total ?? 0) > 1;
+  // Cuánto llevas cobrado y de cuánto. El total original no está guardado —el
+  // monto del por-cobrar baja con cada abono— así que se reconstruye: lo que
+  // falta más lo ya cobrado. Mejor que una columna extra que habría que
+  // mantener sincronizada a mano.
+  const cobrado = cobros.reduce((s2, c) => s2 + c.amount, 0);
+  const totalOriginal = receivable.amount + cobrado;
+  const pctCobrado =
+    totalOriginal > 0 ? Math.round((cobrado / totalOriginal) * 100) : 0;
   const siguiente = (receivable.installments_paid ?? 0) + 1;
 
   // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
@@ -200,11 +208,38 @@ export default function CobrarItem({
           <ArrowUpRight size={11} className="shrink-0" />
           <span className="min-w-0 truncate">
             Del egreso “{receivable.origen.nombre}” · {fechaMx(receivable.origen.fecha)}
-            {receivable.origen.monto !== receivable.amount
+            {/* El monto del egreso solo cuando NO hay barra: si la hay, ella ya
+                dice "de $X" y repetirlo aquí es ruido. Queda para el caso de
+                un enlace donde los dos montos nacieron distintos. */}
+            {cobrado === 0 && receivable.origen.monto !== receivable.amount
               ? ` · ${mxn(receivable.origen.monto)}`
               : ""}
           </span>
         </Link>
+      )}
+
+      {/* Cuánto llevas cobrado. Va con la misma forma que la barra de
+          Objetivos —"X de Y", porcentaje y barra— para que se lea igual en
+          toda la app.
+
+          Solo cuando NO es a meses: ahí abajo ya hay una barra por
+          parcialidades, y dos barras seguidas compiten en vez de informar. En
+          ese caso el dinero se dice con texto, junto al conteo de meses. */}
+      {cobrado > 0 && !liquidado && !aMeses && (
+        <div className="mt-2.5">
+          <div className="mb-1 flex justify-between text-micro">
+            <span className="text-muted">
+              Cobrado {mxn(cobrado)} de {mxn(totalOriginal)}
+            </span>
+            <span className="font-medium text-success">{pctCobrado}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-success transition-[width]"
+              style={{ width: `${pctCobrado}%` }}
+            />
+          </div>
+        </div>
       )}
 
       {/* Historial: cuándo y a dónde entró cada cobro */}
@@ -230,6 +265,7 @@ export default function CobrarItem({
             <span>
               {receivable.installments_paid}/{receivable.installments_total} pagadas
               {mensualidad ? ` · ${mxn(mensualidad)} c/u` : ""}
+              {cobrado > 0 ? ` · llevas ${mxn(cobrado)} de ${mxn(totalOriginal)}` : ""}
             </span>
             <span>
               {receivable.due_date
