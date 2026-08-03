@@ -13,6 +13,7 @@ import {
   updateTraspasoAction,
 } from "@/app/finanzas/actions";
 import { esActivo } from "@/lib/finanzas/dominio";
+import Modal from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
@@ -70,13 +71,16 @@ export default function MovimientoItem({
     });
   }
 
-  if (editando && esTraspaso) {
-    // En la pata de entrada la cuenta propia es el destino; en la de salida,
-    // el origen. La contraparte viene resuelta por el par.
-    const origen = (inflow ? mov.pair_account_id : mov.account_id) ?? "";
-    const destino = (inflow ? mov.account_id : mov.pair_account_id) ?? "";
-    return (
-      <li className="rounded-app border border-warning/50 bg-surface p-3">
+  // Los dos formularios de edición. Antes cada uno hacía `return` y sustituía
+  // la fila entera: la lista brincaba, se perdía de vista dónde estabas y el
+  // formulario quedaba apretado al ancho del renglón. Ahora van en un modal,
+  // como el resto de la app.
+  // En la pata de entrada la cuenta propia es el destino; en la de salida, el
+  // origen. La contraparte viene resuelta por el par.
+  const origen = (inflow ? mov.pair_account_id : mov.account_id) ?? "";
+  const destino = (inflow ? mov.account_id : mov.pair_account_id) ?? "";
+
+  const formularioTraspaso = (
         <form ref={formRef} onSubmit={guardar}>
           <input type="hidden" name="pair_id" value={mov.pair_id ?? ""} />
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-warning">
@@ -136,13 +140,9 @@ export default function MovimientoItem({
             </button>
           </div>
         </form>
-      </li>
-    );
-  }
+  );
 
-  if (editando) {
-    return (
-      <li className="rounded-app border border-accent/50 bg-surface p-3">
+  const formularioMovimiento = (
         <form ref={formRef} onSubmit={guardar}>
           <input type="hidden" name="id" value={mov.id} />
           <input type="hidden" name="event_type" value={tipo} />
@@ -221,11 +221,10 @@ export default function MovimientoItem({
             </button>
           </div>
         </form>
-      </li>
-    );
-  }
+  );
 
   return (
+    <>
     <li className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2.5 transition-opacity ${pending ? "opacity-50" : ""}`}>
       <span
         className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
@@ -325,5 +324,18 @@ export default function MovimientoItem({
         <Trash2 size={15} />
       </button>
     </li>
+
+    {/* La edición va en modal y no sustituyendo la fila: así la lista no se
+        mueve bajo el cursor y el formulario tiene ancho para respirar. */}
+    <Modal
+      open={editando}
+      onClose={() => setEditando(false)}
+      title={esTraspaso ? "Editar traspaso" : inflow ? "Editar ingreso" : "Editar egreso"}
+      icon="editar"
+      wide
+    >
+      {esTraspaso ? formularioTraspaso : formularioMovimiento}
+    </Modal>
+    </>
   );
 }
