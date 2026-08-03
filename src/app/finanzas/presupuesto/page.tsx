@@ -10,6 +10,7 @@ import {
   getSubcategories,
 } from "@/lib/finanzas/queries";
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
+import CifraAhorro from "@/components/finanzas/cifra-ahorro";
 import type { BudgetStatus, SpendClass } from "@/lib/finanzas/types";
 import PresupuestoForm, {
   type BudgetPrefill,
@@ -143,8 +144,8 @@ async function ComparativoView({ month }: { month: string }) {
         <Kpi
           tamano="md"
           label="Cap. de ahorro"
-          value={mxn(inc.cap_ahorro)}
-          tone={inc.deficit > 0 ? "danger" : inc.cap_ahorro > 0 ? "success" : "text"}
+          value={<CifraAhorro capacidad={inc.cap_ahorro} deficit={inc.deficit} />}
+          tone={inc.cap_ahorro > 0 ? "success" : "text"}
         />
         <Kpi
           tamano="md"
