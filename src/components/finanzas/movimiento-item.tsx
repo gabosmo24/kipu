@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2, Users } from "lucide-react";
 import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useCategorias, useCategoriaMap } from "./categorias-context";
@@ -234,11 +235,40 @@ export default function MovimientoItem({
               {mov.proyecto_nombre}
             </Chip>
           )}
+          {/* Espejo: este gasto se lo debe alguien. El enlace al por-cobrar ya
+              estaba guardado desde que se creó; lo que faltaba era enseñarlo,
+              porque en la lista un egreso espejo se veía como cualquier otro y
+              había que acordarse de cuál era cuál. */}
+          {mov.receivable_id && (
+            <Link
+              href="/finanzas/cobrar"
+              title={
+                mov.receivable_status === "collected"
+                  ? `Ya lo cobraste a ${mov.receivable_debtor}`
+                  : `Te lo debe ${mov.receivable_debtor}`
+              }
+              className="shrink-0"
+            >
+              <Chip
+                tono={mov.receivable_status === "collected" ? "success" : "warning"}
+                className="gap-1"
+              >
+                <Users size={11} />
+                {mov.receivable_debtor}
+                {mov.receivable_status === "collected" && " · cobrado"}
+              </Chip>
+            </Link>
+          )}
         </div>
         <div className="truncate text-xs text-muted">
           {fechaMx(mov.event_date)}
           {cat ? ` · ${cat.label}` : ""}
           {mov.account_name ? ` · ${mov.account_name}` : ""}
+          {/* Lo que falta por cobrar, cuando ya abonaron algo: el egreso sigue
+              valiendo lo que costó, pero la deuda viva es otra cifra. */}
+          {mov.receivable_status === "partial" && mov.receivable_amount != null
+            ? ` · te deben ${mxn(mov.receivable_amount)}`
+            : ""}
         </div>
       </div>
       <div

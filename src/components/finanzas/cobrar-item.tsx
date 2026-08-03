@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Archive, Check, HandCoins, Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Archive, ArrowUpRight, Check, HandCoins, Pencil, Trash2 } from "lucide-react";
 import type { CobroRegistrado, Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
 import {
@@ -147,6 +148,28 @@ export default function CobrarItem({
           <Trash2 size={15} />
         </button>
       </div>
+
+      {/* De qué gasto salió esta deuda. Lo pagaste tú y te lo deben: son la
+          misma cosa vista de dos lados, y sin esto había que acordarse de cuál
+          egreso correspondía a cuál cobro.
+
+          Se muestra el monto del egreso cuando ya NO coincide con lo que falta
+          por cobrar —porque ya abonaron algo—; si son iguales, repetirlo solo
+          añadiría ruido. */}
+      {receivable.origen && (
+        <Link
+          href="/finanzas/egresos"
+          className="mt-2 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <ArrowUpRight size={11} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            Del egreso “{receivable.origen.nombre}” · {fechaMx(receivable.origen.fecha)}
+            {receivable.origen.monto !== receivable.amount
+              ? ` · ${mxn(receivable.origen.monto)}`
+              : ""}
+          </span>
+        </Link>
+      )}
 
       {/* Historial: cuándo y a dónde entró cada cobro */}
       {cobros.length > 0 && (

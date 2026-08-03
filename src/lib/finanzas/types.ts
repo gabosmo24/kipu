@@ -55,6 +55,13 @@ export type Receivable = {
   /** null o 1 = una sola exhibición; >1 = cobro a meses. */
   installments_total: number | null;
   installments_paid: number;
+  /**
+   * El egreso que dio pie a esta deuda (espejo): lo pagaste tú y te lo deben.
+   *
+   * Solo lo tienen los que nacieron de un gasto; un por-cobrar capturado a mano
+   * —le presté dinero a alguien— no tiene egreso detrás y va en `null`.
+   */
+  origen: { id: string; fecha: string; nombre: string; monto: number } | null;
 };
 
 /** Un cobro registrado contra un por-cobrar. */
@@ -331,6 +338,19 @@ export type Movimiento = {
   pair_id: string | null;
   /** Traspaso: cuenta de la otra pata (destino si esta es la salida). */
   pair_account_id: string | null;
+  /**
+   * Espejo: el por-cobrar que este egreso originó.
+   *
+   * Lo pagaste tú pero se lo debe alguien más, así que el gasto y la deuda son
+   * la misma cosa vista de dos lados. El enlace ya se guardaba; lo que faltaba
+   * era enseñarlo, para no tener que acordarse de cuál egreso corresponde a
+   * cuál cobro.
+   */
+  receivable_id: string | null;
+  receivable_debtor: string | null;
+  receivable_status: "open" | "partial" | "collected" | "written_off" | null;
+  /** Lo que falta por cobrar; el egreso pudo ser mayor si ya abonaron. */
+  receivable_amount: number | null;
 };
 
 /* Agenda de pagos (/finanzas/pagos) — desembolsos comprometidos */
