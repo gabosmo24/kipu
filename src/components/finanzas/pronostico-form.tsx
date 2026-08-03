@@ -8,7 +8,7 @@ import { createForecastAction, type ForecastState } from "@/app/finanzas/pronost
 import { todayMx } from "@/lib/finanzas/dominio";
 import type { Forecast } from "@/lib/finanzas/types";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -67,8 +67,7 @@ export default function PronosticoForm({
       </div>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Concepto</label>
+        <Campo label="Concepto" className="col-span-2">
           <input
             maxLength={60}
             name="name"
@@ -78,24 +77,22 @@ export default function PronosticoForm({
             autoComplete="off"
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Monto estimado</label>
+        </Campo>
+        <Campo label="Monto estimado">
           <CampoMonto
             name="amount"
             defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha estimada</label>
+        </Campo>
+        <Campo label="Fecha estimada">
           <input
             name="event_date"
             type="date"
             defaultValue={forecast?.event_date ?? todayMx()}
             className={campoCls}
           />
-        </div>
+        </Campo>
       </div>
       <MensajeError errores={state.errors} />
       <div className="mt-3 flex justify-end">

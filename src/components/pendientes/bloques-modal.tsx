@@ -10,7 +10,7 @@ import {
 import { todayMx, diaYMes } from "@/lib/finanzas/dominio";
 import type { BloqueTiempo } from "@/lib/tareas";
 import Modal from "@/components/ui/modal";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
 
@@ -84,8 +84,7 @@ export default function BloquesModal({
       <form ref={formRef} action={formAction}>
         <input type="hidden" name="tarea_id" value={tareaId} />
         <div className="grid grid-cols-3 gap-2">
-          <div className="col-span-3 sm:col-span-1">
-            <label className={etiquetaCls}>Día</label>
+          <Campo label="Día" className="col-span-3 sm:col-span-1">
             <input
               name="fecha"
               type="date"
@@ -94,15 +93,13 @@ export default function BloquesModal({
               onChange={(e) => setFecha(e.target.value)}
               className={campoCls}
             />
-          </div>
-          <div>
-            <label className={etiquetaCls}>De</label>
+          </Campo>
+          <Campo label="De">
             <input name="hora_inicio" type="time" required defaultValue="09:00" className={campoCls} />
-          </div>
-          <div>
-            <label className={etiquetaCls}>A</label>
+          </Campo>
+          <Campo label="A">
             <input name="hora_fin" type="time" required defaultValue="10:00" className={campoCls} />
-          </div>
+          </Campo>
         </div>
 
         {state.errors.length > 0 && (
