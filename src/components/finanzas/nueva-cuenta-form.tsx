@@ -131,9 +131,11 @@ export default function NuevaCuentaForm({
             tarjetas del mismo banco de un vistazo. */}
         {(isCard || kind === "debit") && (
           <Campo label="Últimos 4 dígitos (opcional)">
-            <input
+            {/* `inputMode="numeric"` solo pide el teclado numérico en el
+                teléfono: en escritorio no impide nada, y aquí se colaban
+                letras. `CampoNumero` las bloquea antes de que entren. */}
+            <CampoNumero
               name="account_mask"
-              inputMode="numeric"
               maxLength={4}
               placeholder="Ej. 4732"
               className={campoCls}

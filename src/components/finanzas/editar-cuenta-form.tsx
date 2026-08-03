@@ -94,7 +94,12 @@ export default function EditarCuentaForm({
           <FrenteSelect frentes={frentes} defaultValue={account.entity} />
         )}
         <Campo label="Últimos 4 dígitos (opcional)">
-          <input name="account_mask" defaultValue={account.account_mask ?? ""} maxLength={4} className={campoCls} />
+          <CampoNumero
+            name="account_mask"
+            defaultValue={account.account_mask ?? ""}
+            maxLength={4}
+            className={campoCls}
+          />
         </Campo>
 
         {esTarjeta && (

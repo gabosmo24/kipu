@@ -6,6 +6,7 @@ import { updateBalancesAction, type SaldosState } from "@/app/finanzas/saldos/ac
 import { KIND_LABEL_PLURAL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio";
 import type { FinancialAccount } from "@/lib/finanzas/types";
 import { clasesBoton } from "@/components/ui/boton";
+import CampoNumero from "@/components/ui/campo-numero";
 
 const initial: SaldosState = { ok: false, updated: 0, skipped: 0, errors: [] };
 
@@ -19,10 +20,11 @@ function formatear(v: number): string {
 function SaldoInput({ id, valor }: { id: string; valor: number }) {
   const [texto, setTexto] = useState(formatear(valor));
   return (
-    <input
+    <CampoNumero
       name={`balance_${id}`}
-      type="text"
-      inputMode="decimal"
+      decimales={2}
+      miles
+      negativo
       value={texto}
       onChange={(e) => setTexto(e.target.value)}
       onFocus={(e) => e.currentTarget.select()}

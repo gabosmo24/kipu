@@ -24,11 +24,21 @@
  */
 export default function CampoNumero({
   decimales = 0,
+  miles = false,
+  negativo = false,
   className,
   ...resto
 }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode"> & {
   /** Cuántos decimales admite. 0 = entero (meses, plazos, últimos dígitos). */
   decimales?: number;
+  /**
+   * El campo se muestra con separador de miles (`1,234.56`). La coma se deja
+   * pasar: si se bloqueara, el propio formateo del campo quedaría atrapado —el
+   * usuario no podría reescribir encima de lo que la app acaba de poner—.
+   */
+  miles?: boolean;
+  /** Admite un menos al principio. Para saldos, que pueden ir en rojo. */
+  negativo?: boolean;
 }) {
   return (
     <input
@@ -44,6 +54,10 @@ export default function CampoNumero({
         // El punto pasa una vez, y solo si se admiten decimales.
         const yaTienePunto = e.currentTarget.value.includes(".");
         if (decimales > 0 && escrito === "." && !yaTienePunto) return;
+        if (miles && escrito === ",") return;
+        // El menos, solo al principio y una vez.
+        if (negativo && escrito === "-" && e.currentTarget.selectionStart === 0
+            && !e.currentTarget.value.includes("-")) return;
         e.preventDefault();
       }}
       className={className}
