@@ -7,7 +7,7 @@ import {
   getDeudores,
   getOrdenDeudores,
 } from "@/lib/finanzas/queries";
-import { mxn, KIND_LABEL } from "@/lib/finanzas/dominio";
+import { mxn, KIND_LABEL, recibeCobro } from "@/lib/finanzas/dominio";
 import type { Receivable } from "@/lib/finanzas/types";
 import CobrarForm from "@/components/finanzas/cobrar-form";
 import CobrarItem from "@/components/finanzas/cobrar-item";
@@ -100,9 +100,10 @@ export default async function CobrarPage({
       getReglas(["cobro_proximo"]),
       getOrdenDeudores(),
     ]);
-  // Cualquier cuenta puede recibir el cobro: también te pueden pagar directo a
-  // una tarjeta o a un crédito, y ahí baja la deuda.
-  const sources = accounts.map((a) => ({
+  // Dónde puede caer el dinero: débito, efectivo y tarjeta de crédito. Antes
+  // se ofrecían TODAS —bienes, inversiones y créditos incluidos—, y cobrar a un
+  // crédito se salta el registro de pago que lleva capital e intereses.
+  const sources = accounts.filter((a) => recibeCobro(a.kind)).map((a) => ({
     id: a.id,
     name: `${a.name} · ${KIND_LABEL[a.kind] ?? a.kind}`,
   }));
