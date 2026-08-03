@@ -1453,12 +1453,22 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
           : "El runway del flujo cae en este mes",
     });
   }
-  const cap_ahorro = ingProy - pronNoAhorro;
-  if (!isClosed && ingProy > 0 && cap_ahorro <= 0) {
+  // Lo que sobra del ingreso una vez pagado todo. **No baja de cero**: ahorrar
+  // de menos no existe. Cuando la resta sale en rojo lo que hay no es "ahorro
+  // negativo" sino un faltante, y ese es otro dato: se guarda aparte en
+  // `deficit` para no perderlo, porque saber CUÁNTO te pasas es justo lo que
+  // sirve para corregir.
+  const sobrante = ingProy - pronNoAhorro;
+  const cap_ahorro = Math.max(0, sobrante);
+  const deficit = sobrante < 0 ? -sobrante : 0;
+  if (!isClosed && ingProy > 0 && sobrante <= 0) {
     alerts.push({
       kind: "ahorro_minimo",
       severity: "warning",
-      message: `Sin capacidad de ahorro este mes (${mxn(cap_ahorro)})`,
+      message:
+        deficit > 0
+          ? `Sin capacidad de ahorro este mes: gastas ${mxn(deficit)} más de lo que ingresas`
+          : "Sin capacidad de ahorro este mes",
     });
   }
   if (!isClosed) {
@@ -1499,6 +1509,7 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
       pct_comprometido: ingProy > 0 ? comprometido / ingProy : null,
       disponible: ingProy - totalPron,
       cap_ahorro,
+      deficit,
       margen: ingProy > 0 ? (ingProy - totalP) / ingProy : null,
       saldo_cierre,
     },
@@ -1560,7 +1571,9 @@ export async function getGoalsProgress(month: string): Promise<GoalsProgress> {
     getBudgetComparison(month),
   ]);
   const ov = accountsOverview(accounts);
-  const capAhorro = Math.max(0, comparison.income.cap_ahorro);
+  // Ya viene sin negativos de `getBudgetComparison`; el `Math.max` de aquí era
+  // el único sitio que lo acotaba y ahora la regla vive en el origen.
+  const capAhorro = comparison.income.cap_ahorro;
   const amortMensual = accounts
     .filter((a) => esCredito(a.kind) && !a.mirror_holder)
     .reduce((s, a) => s + pagoDelPeriodo(a), 0);

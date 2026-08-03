@@ -181,8 +181,18 @@ export default async function FinanzasPage() {
               <Renglon
                 label="Capacidad de ahorro"
                 value={fmt(cmp.income.cap_ahorro)}
-                tone={cmp.income.cap_ahorro >= 0 ? "success" : "danger"}
-                sub="Ingreso menos egresos del mes"
+                tone={
+                  cmp.income.deficit > 0
+                    ? "danger"
+                    : cmp.income.cap_ahorro > 0
+                      ? "success"
+                      : "text"
+                }
+                sub={
+                  cmp.income.deficit > 0
+                    ? `Gastas ${fmt(cmp.income.deficit)} más de lo que ingresas`
+                    : "Ingreso menos egresos del mes"
+                }
               />
             </Renglones>
           </Bloque>
