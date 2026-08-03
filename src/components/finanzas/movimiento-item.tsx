@@ -193,6 +193,23 @@ export default function MovimientoItem({
                 ))}
               </select>
             )}
+            {/* Quién te lo debe, editable desde aquí. Antes solo se podía
+                cambiar desde Por cobrar, y quien estaba corrigiendo el egreso
+                tenía que salirse a buscarlo. */}
+            {mov.receivable_id && (
+              <div className="col-span-2">
+                <input type="hidden" name="receivable_id" value={mov.receivable_id} />
+                <input
+                  name="espejo_deudor"
+                  defaultValue={mov.receivable_debtor ?? ""}
+                  maxLength={60}
+                  required
+                  aria-label="Quién te lo debe"
+                  placeholder="¿Quién te debe?"
+                  className={campoClsSm}
+                />
+              </div>
+            )}
           </div>
           {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">

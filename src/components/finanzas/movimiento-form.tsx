@@ -29,6 +29,7 @@ export default function MovimientoForm({
   tipoFijo,
   accountId,
   proyectoId,
+  ligarACobro,
   onDone,
 }: {
   accounts: FinancialAccount[];
@@ -43,12 +44,20 @@ export default function MovimientoForm({
   accountId?: string;
   /** Proyecto preseleccionado (al capturar desde la tarjeta del proyecto). */
   proyectoId?: string;
+  /**
+   * Registrar el egreso de un por-cobrar que YA existe, en vez de crear uno
+   * nuevo. Viene de la pantalla de Por cobrar, con el concepto y el monto ya
+   * puestos: lo único que falta capturar es de dónde salió el dinero.
+   */
+  ligarACobro?: { id: string; concepto: string; monto: number };
   onDone?: () => void;
 }) {
   const proyectos = useProyectosAgenda();
   const [tipo, setTipo] = useState<"outflow" | "inflow">(tipoFijo ?? "outflow");
   const [categoria, setCategoria] = useState("");
-  const [monto, setMonto] = useState("");
+  const [monto, setMonto] = useState(
+    ligarACobro ? ligarACobro.monto.toFixed(2) : ""
+  );
   const [esCobro, setEsCobro] = useState(false);
   // Egreso que alguien te va a devolver. Antes se activaba eligiendo la
   // categoría "Espejo", que no le decía nada a nadie: había que saber de
@@ -76,7 +85,7 @@ export default function MovimientoForm({
   });
 
   const subOptions = subcats.filter((s) => s.category === categoria);
-  const esEspejo = tipo === "outflow" && esPorCobrar;
+  const esEspejo = tipo === "outflow" && (esPorCobrar || !!ligarACobro);
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
   // Cualquier cuenta puede recibir el cobro (incluso una tarjeta: ahí baja la
@@ -130,6 +139,7 @@ export default function MovimientoForm({
             maxLength={60}
             name="name"
             required
+            defaultValue={ligarACobro?.concepto ?? ""}
             placeholder={
               tipo === "inflow" ? "Ej. Nómina, Venta…" : "Ej. Súper, Renta…"
             }
@@ -216,7 +226,7 @@ export default function MovimientoForm({
         {/* Egreso que te van a devolver: lo pagas tú y te lo deben. Crea el
             por-cobrar. Va por casilla y no por categoría porque "Espejo" no se
             entiende sin que alguien te lo explique. */}
-        {tipo === "outflow" && (
+        {tipo === "outflow" && !ligarACobro && (
           <div className="col-span-2 rounded-app border border-line bg-surface-2/50 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               <input
@@ -232,7 +242,21 @@ export default function MovimientoForm({
             </p>
           </div>
         )}
-        {esEspejo && (
+        {/* Viniendo de Por cobrar el deudor ya está decidido: aquí solo se
+            registra el gasto y se cuelga del por-cobrar existente. Pedir el
+            deudor otra vez abriría la puerta a crear uno duplicado. */}
+        {ligarACobro && (
+          <div className="col-span-2 flex items-center gap-1.5 rounded-app border border-line bg-surface-2/50 p-3 text-xs text-muted">
+            <Users size={13} className="shrink-0 text-accent" />
+            <span>
+              Se enlaza con el por-cobrar de{" "}
+              <span className="text-text">{ligarACobro.concepto}</span>. Si cambias el
+              monto o el concepto, se actualiza también allá.
+            </span>
+            <input type="hidden" name="receivable_id" value={ligarACobro.id} />
+          </div>
+        )}
+        {esEspejo && !ligarACobro && (
           <div className="col-span-2 grid grid-cols-2 gap-3 rounded-app border border-line bg-surface-2/50 p-3">
             <div className="col-span-2 flex items-center gap-1.5 text-xs font-medium text-muted">
               <Users size={13} className="text-accent" /> Se creará un por-cobrar

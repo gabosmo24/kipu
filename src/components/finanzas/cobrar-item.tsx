@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Archive, ArrowUpRight, Check, HandCoins, Pencil, Trash2 } from "lucide-react";
-import type { CobroRegistrado, Receivable } from "@/lib/finanzas/types";
+import type { CobroRegistrado, FinancialAccount, Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
 import {
   archiveReceivableAction,
@@ -15,6 +15,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import SegmentedBar from "@/components/ui/segmented-bar";
 import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
+import MovimientoForm from "./movimiento-form";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
@@ -34,6 +35,7 @@ export default function CobrarItem({
   deudores = [],
   cobros = [],
   liquidado = false,
+  accounts = [],
 }: {
   receivable: Receivable;
   sources: Source[];
@@ -42,9 +44,12 @@ export default function CobrarItem({
   cobros?: CobroRegistrado[];
   /** Ya se cobró completo: en vez de cobrar, se archiva o se borra. */
   liquidado?: boolean;
+  /** Para registrar el egreso que le falta, sin salir de aquí. */
+  accounts?: FinancialAccount[];
 }) {
   const d = useDesplegable();
   const [editar, setEditar] = useState(false);
+  const [registrarEgreso, setRegistrarEgreso] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -156,6 +161,21 @@ export default function CobrarItem({
           Se muestra el monto del egreso cuando ya NO coincide con lo que falta
           por cobrar —porque ya abonaron algo—; si son iguales, repetirlo solo
           añadiría ruido. */}
+      {/* Sin egreso detrás: se puede registrar aquí mismo. Pasa con los
+          por-cobrar capturados a mano —"me debe 500"— donde el gasto existió
+          pero nunca se anotó, y así el dinero que salió no aparecía en ningún
+          lado. */}
+      {!receivable.origen && !liquidado && accounts.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setRegistrarEgreso(true)}
+          className="mt-2 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
+        >
+          <ArrowUpRight size={11} className="shrink-0" />
+          Registrar el egreso de este cobro
+        </button>
+      )}
+
       {receivable.origen && (
         <Link
           href="/finanzas/egresos"
@@ -260,6 +280,26 @@ export default function CobrarItem({
           </div>
         </form>
       )}
+
+      <Modal
+        open={registrarEgreso}
+        onClose={() => setRegistrarEgreso(false)}
+        title="Registrar el egreso"
+        icon="out"
+        tone="danger"
+        wide
+      >
+        <MovimientoForm
+          accounts={accounts}
+          tipoFijo="outflow"
+          ligarACobro={{
+            id: receivable.id,
+            concepto: receivable.concept,
+            monto: receivable.amount,
+          }}
+          onDone={() => setRegistrarEgreso(false)}
+        />
+      </Modal>
 
       <Modal
         open={editar}

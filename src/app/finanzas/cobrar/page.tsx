@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 const SECCIONES = [
   {
     tipo: "mirror_debt" as const,
-    titulo: "Te lo deben",
+    titulo: "Adeudos",
     icon: Users,
     nota: "Lo pagaste tú, pero es de alguien más.",
   },
@@ -194,6 +194,7 @@ export default async function CobrarPage({
                       <CobrarItem
                         receivable={r}
                         sources={sources}
+                        accounts={accounts}
                         deudores={deudores}
                         cobros={cobros.get(r.id) ?? []}
                       />
@@ -220,6 +221,7 @@ export default async function CobrarPage({
                     key={r.id}
                     receivable={r}
                     sources={sources}
+                    accounts={accounts}
                     deudores={deudores}
                     cobros={cobros.get(r.id) ?? []}
                     liquidado
