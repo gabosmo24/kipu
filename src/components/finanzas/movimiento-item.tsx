@@ -162,7 +162,8 @@ export default function MovimientoItem({
             ))}
           </Segmentado>
           <div className="grid grid-cols-2 gap-2">
-            <input name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
+            <input
+            maxLength={60} name="name" defaultValue={mov.name} required className={`${campoClsSm} col-span-2`} />
             <CampoMonto name="amount" defaultValue={(mov.amount ?? 0).toFixed(2)} className={campoClsSm} />
             <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
             <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>

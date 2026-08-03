@@ -70,6 +70,7 @@ export default function PronosticoForm({
         <div className="col-span-2">
           <label className={etiquetaCls}>Concepto</label>
           <input
+            maxLength={60}
             name="name"
             required
             defaultValue={forecast?.name ?? ""}

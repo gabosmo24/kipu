@@ -76,6 +76,7 @@ export default function CobrarForm({
         <div className="col-span-2">
           <label className={etiquetaCls}>Concepto</label>
           <input
+            maxLength={120}
             name="concept"
             required
             defaultValue={receivable?.concept ?? ""}

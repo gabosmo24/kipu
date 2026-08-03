@@ -89,6 +89,7 @@ export default function RecurrenteForm({
         <div className="col-span-2">
           <label className={etiquetaCls}>Nombre</label>
           <input
+            maxLength={60}
             name="name"
             required
             defaultValue={item?.name ?? ""}

@@ -6,7 +6,7 @@ import { editarPagoCreditoAction, pagarCreditoAction, type CreditoState } from "
 import { mxn, todayMx } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import type { PagoCredito } from "@/lib/finanzas/types";
@@ -119,22 +119,19 @@ export default function CreditoPagoForm({
       <input type="hidden" name="mensualidad" value={mensual ? "on" : "off"} />
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={etiquetaCls}>Monto total del pago</label>
+        <Campo label="Monto total del pago">
           <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha</label>
+        </Campo>
+        <Campo label="Fecha">
           <input
             name="date"
             type="date"
             defaultValue={pago ? pago.paid_on.slice(0, 10) : todayMx()}
             className={campoCls}
           />
-        </div>
+        </Campo>
 
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Sale de</label>
+        <Campo label="Sale de" className="col-span-2">
           <select
             name="source_id"
             defaultValue={pago ? (pago.source_account_id ?? "") : (origenes[0]?.id ?? "")}
@@ -147,7 +144,7 @@ export default function CreditoPagoForm({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
       </div>
 
       {/* Desglose como viene en el estado de cuenta */}
@@ -266,16 +263,14 @@ export default function CreditoPagoForm({
             desmárcalo si es un pago extra fuera del plan
           </span>
         </label>
-        <div>
-          <label className={etiquetaCls}>Próxima mensualidad (opcional)</label>
+        <Campo label="Próxima mensualidad (opcional)">
           <CampoMonto name="proxima_mensualidad" placeholder="Lo que sigue" className={campoCls} />
           <p className="mt-1 text-micro leading-snug text-muted">
             Si tu banco ya te dice el siguiente pago, captúralo. Si lo dejas vacío se toma el monto
             de este pago.
           </p>
-        </div>
-        <div>
-          <label className={etiquetaCls}>Nota (opcional)</label>
+        </Campo>
+        <Campo label="Nota (opcional)">
           <input
             name="nota"
             defaultValue={pago?.nota ?? ""}
@@ -283,7 +278,7 @@ export default function CreditoPagoForm({
             className={campoCls}
             autoComplete="off"
           />
-        </div>
+        </Campo>
       </div>
 
       {hayDesglose && (Number(capital) || 0) === 0 && !excede && (
@@ -339,16 +334,13 @@ function AbonoSimple({
     <form action={formAction}>
       <input type="hidden" name="account_id" value={accountId} />
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={etiquetaCls}>Monto del abono</label>
+        <Campo label="Monto del abono">
           <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha</label>
+        </Campo>
+        <Campo label="Fecha">
           <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
-        </div>
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Sale de</label>
+        </Campo>
+        <Campo label="Sale de" className="col-span-2">
           <select name="source_id" defaultValue={origenes[0]?.id ?? ""} className={campoCls}>
             <option value="">Sin afectar cuentas</option>
             {origenes.map((o) => (
@@ -357,7 +349,7 @@ function AbonoSimple({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
         {montoNum > 0 && (
           <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro text-muted">
             Tu deuda quedaría en{" "}
@@ -367,10 +359,9 @@ function AbonoSimple({
             .
           </p>
         )}
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Nota (opcional)</label>
+        <Campo label="Nota (opcional)" className="col-span-2">
           <input name="nota" className={campoCls} autoComplete="off" />
-        </div>
+        </Campo>
       </div>
 
       {errores.length > 0 && <p role="alert" className="mt-3 text-xs text-danger">{errores.join("; ")}</p>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Check, Pencil, Trash2, X } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm";
 import { campoCls, etiquetaCls } from "@/components/ui/campo";
@@ -57,6 +57,8 @@ export default function SelectorCatalogo({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const confirmar = useConfirm();
+  const idCampo = useId();
+  const errorId = useId();
 
   const actual = opciones.find((o) => o.key === valor);
 
@@ -77,6 +79,8 @@ export default function SelectorCatalogo({
   const enEdicion = (
     <div className="flex items-center gap-1.5">
       <input
+        id={idCampo}
+        aria-describedby={error ? errorId : undefined}
         autoFocus
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
@@ -116,6 +120,8 @@ export default function SelectorCatalogo({
   const enSeleccion = (
     <div className="flex items-center gap-1.5">
       <select
+        id={idCampo}
+        aria-describedby={error ? errorId : undefined}
         value={valor}
         onChange={(e) => {
           if (e.target.value === "__nueva") {
@@ -171,11 +177,19 @@ export default function SelectorCatalogo({
 
   return (
     <div>
-      {label && <span className={etiquetaCls}>{label}</span>}
+      {/* `<label htmlFor>` y no un `<span>`: sin la asociación el selector no
+          tiene nombre y un lector de pantalla lo anuncia como "cuadro
+          combinado" a secas, sin decir de qué. Solo se pinta uno de los dos
+          controles a la vez, así que los dos pueden llevar el mismo id. */}
+      {label && (
+        <label htmlFor={idCampo} className={etiquetaCls}>
+          {label}
+        </label>
+      )}
       <input type="hidden" name={name} value={valor} />
       {modo === "none" ? enSeleccion : enEdicion}
       {error && (
-        <p role="alert" className="mt-1 text-micro text-danger">
+        <p id={errorId} role="alert" className="mt-1 text-micro text-danger">
           {error}
         </p>
       )}

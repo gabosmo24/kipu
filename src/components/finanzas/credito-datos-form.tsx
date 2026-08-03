@@ -9,7 +9,8 @@ import { CREDIT_TYPES } from "@/lib/finanzas/dominio";
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import type { FinancialAccount } from "@/lib/finanzas/types";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
+import CampoNumero from "@/components/ui/campo-numero";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
@@ -36,8 +37,7 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
       <input type="hidden" name="account_id" value={cuenta.id} />
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={etiquetaCls}>Tipo de crédito</label>
+        <Campo label="Tipo de crédito">
           <select
             name="credit_type"
             defaultValue={cuenta.credit_type ?? "personal"}
@@ -49,18 +49,16 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className={etiquetaCls}>Monto original del crédito</label>
+        </Campo>
+        <Campo label="Monto original del crédito">
           <CampoMonto
             name="total_principal"
             defaultValue={cuenta.total_principal ? cuenta.total_principal.toFixed(2) : ""}
             className={campoCls}
           />
-        </div>
+        </Campo>
 
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Saldo para liquidar hoy</label>
+        <Campo label="Saldo para liquidar hoy" className="col-span-2">
           <CampoMonto
             name="balance"
             defaultValue={cuenta.balance.toFixed(2)}
@@ -70,10 +68,9 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
             Es el saldo que se muestra en toda la app. Si lo cambias aquí queda registrado como un
             cotejo con tu banco.
           </p>
-        </div>
+        </Campo>
 
-        <div>
-          <label className={etiquetaCls}>Próxima mensualidad</label>
+        <Campo label="Próxima mensualidad">
           <CampoMonto
             name="next_due_amount"
             defaultValue={
@@ -85,79 +82,61 @@ export default function CreditoDatosForm({ cuenta }: { cuenta: FinancialAccount 
             }
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Fecha del próximo pago</label>
+        </Campo>
+        <Campo label="Fecha del próximo pago">
           <input
             name="next_due_date"
             type="date"
             defaultValue={cuenta.next_due_date ?? ""}
             className={campoCls}
           />
-        </div>
+        </Campo>
 
-        <div>
-          <label className={etiquetaCls}>Plazo total (meses)</label>
-          <input
+        <Campo label="Plazo total (meses)">
+          <CampoNumero
+            maxLength={3}
             name="installments_total"
-            type="number"
-            min="1"
-            max="600"
             defaultValue={cuenta.installments_total ?? ""}
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>Pagos que llevas</label>
-          <input
+        </Campo>
+        <Campo label="Pagos que llevas">
+          <CampoNumero
+            maxLength={3}
             name="installments_paid"
-            type="number"
-            min="0"
-            max="600"
             defaultValue={cuenta.installments_paid ?? ""}
             className={campoCls}
           />
-        </div>
+        </Campo>
 
-        <div>
-          <label className={etiquetaCls}>Día de pago</label>
-          <input
+        <Campo label="Día de pago">
+          <CampoNumero
+            maxLength={2}
             name="due_day"
-            type="number"
-            min="1"
-            max="31"
             defaultValue={cuenta.due_day ?? ""}
             className={campoCls}
           />
-        </div>
+        </Campo>
         <div className="hidden sm:block" aria-hidden />
 
-        <div>
-          <label className={etiquetaCls}>Tasa de interés anual (%)</label>
-          <input
+        <Campo label="Tasa de interés anual (%)">
+          <CampoNumero decimales={2}
+            maxLength={6}
             name="interest_rate"
-            type="number"
-            step="0.01"
-            min="0"
-            max="200"
             defaultValue={cuenta.interest_rate_tia ?? ""}
             placeholder="Ej. 10.25"
             className={campoCls}
           />
-        </div>
-        <div>
-          <label className={etiquetaCls}>CAT (%)</label>
-          <input
+        </Campo>
+        <Campo label="CAT (%)">
+          <CampoNumero decimales={2}
+            maxLength={6}
             name="interest_rate_cat"
-            type="number"
-            step="0.01"
-            min="0"
-            max="200"
             defaultValue={cuenta.interest_rate_cat ?? ""}
             placeholder="Ej. 11.90"
             className={campoCls}
           />
-        </div>
+        </Campo>
         <p className="col-span-2 text-micro leading-snug text-muted">
           La tasa y el CAT son solo para tenerlos a la vista: Kipu no calcula intereses ni proyecta
           pagos. Tu saldo se mueve con los pagos que registras y con el cotejo contra tu banco.

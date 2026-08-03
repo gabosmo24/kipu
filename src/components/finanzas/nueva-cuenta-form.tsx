@@ -7,7 +7,8 @@ import { KIND_LABEL, MONEDAS, CREDIT_TYPES } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
-import { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
+import CampoNumero from "@/components/ui/campo-numero";
 import { clasesBoton } from "@/components/ui/boton";
 
 const KINDS = ["debit", "cash", "credit_card", "credito", "prestamo", "investment", "bien"] as const;
@@ -65,8 +66,7 @@ export default function NuevaCuentaForm({
           }
         >
           <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={etiquetaCls}>Tipo</label>
+        <Campo label="Tipo">
           <select
             name="kind"
             value={kind}
@@ -79,10 +79,9 @@ export default function NuevaCuentaForm({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
         {isCredito ? (
-          <div>
-            <label className={etiquetaCls}>Tipo de crédito</label>
+          <Campo label="Tipo de crédito">
             <select name="credit_type" defaultValue="personal" className={campoCls}>
               {CREDIT_TYPES.map((t) => (
                 <option key={t.key} value={t.key}>
@@ -90,14 +89,14 @@ export default function NuevaCuentaForm({
                 </option>
               ))}
             </select>
-          </div>
+          </Campo>
         ) : (
           <FrenteSelect frentes={frentes} />
         )}
 
-        <div className="col-span-2">
-          <label className={etiquetaCls}>Nombre</label>
+        <Campo label="Nombre" className="col-span-2">
           <input
+            maxLength={60}
             name="name"
             required
             placeholder={isBien ? "Ej. Casa, Auto, Terreno" : "Ej. BBVA Nómina"}
@@ -110,22 +109,28 @@ export default function NuevaCuentaForm({
               movimientos. Su valor lo actualizas cuando quieras.
             </p>
           )}
-        </div>
-        <div>
-          <label className={etiquetaCls}>
-            {kind === "cash"
+        </Campo>
+        <Campo
+          label={
+            kind === "cash"
               ? "Dónde lo guardas (opcional)"
               : isPrestamo
                 ? "Quién te prestó (opcional)"
-                : "Institución (opcional)"}
-          </label>
-          <input name="institution" placeholder="Ej. BBVA" className={campoCls} autoComplete="off" />
-        </div>
+                : "Institución (opcional)"
+          }
+        >
+          <input
+            maxLength={40}
+            name="institution"
+            placeholder="Ej. BBVA"
+            className={campoCls}
+            autoComplete="off"
+          />
+        </Campo>
         {/* Solo donde hay plástico con número: sirve para distinguir dos
             tarjetas del mismo banco de un vistazo. */}
         {(isCard || kind === "debit") && (
-          <div>
-            <label className={etiquetaCls}>Últimos 4 dígitos (opcional)</label>
+          <Campo label="Últimos 4 dígitos (opcional)">
             <input
               name="account_mask"
               inputMode="numeric"
@@ -134,10 +139,9 @@ export default function NuevaCuentaForm({
               className={campoCls}
               autoComplete="off"
             />
-          </div>
+          </Campo>
         )}
-        <div>
-          <label className={etiquetaCls}>Divisa</label>
+        <Campo label="Divisa">
           <select
             name="currency"
             value={moneda}
@@ -150,97 +154,83 @@ export default function NuevaCuentaForm({
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
 
-        <div className="col-span-2">
-          <label className={etiquetaCls}>
-            {isBien
+        {/* La explicación va por `ayuda` y no como un `<p>` suelto: así queda
+            enlazada al campo con `aria-describedby` y un lector la lee. Como
+            párrafo aparte se veía, pero para él no existía. */}
+        <Campo
+          className="col-span-2"
+          label={
+            isBien
               ? `Valor actual (${moneda})`
               : isCredito
                 ? `Saldo para liquidar hoy, según tu banco (${moneda})`
                 : esDeudaKind
-                ? `Saldo / deuda actual (${moneda})`
-                : `Saldo actual (${moneda})`}
-          </label>
+                  ? `Saldo / deuda actual (${moneda})`
+                  : `Saldo actual (${moneda})`
+          }
+          ayuda={
+            isCredito
+              ? "Este monto queda como el corte de arranque. De aquí en adelante el saldo baja con el capital de los pagos que registres, y con “Cotejar con el banco” lo vuelves a ajustar cuando quieras."
+              : undefined
+          }
+        >
           <CampoMonto name="saldo" className={campoCls} />
-          {isCredito && (
-            <p className="mt-1 text-micro leading-snug text-muted">
-              Este monto queda como el corte de arranque. De aquí en adelante el saldo baja con
-              el capital de los pagos que registres, y con “Cotejar con el banco” lo vuelves a
-              ajustar cuando quieras.
-            </p>
-          )}
-        </div>
+        </Campo>
 
         {isCard && (
           <>
-            <div className="col-span-2">
-              <label className={etiquetaCls}>Límite de crédito ({moneda})</label>
+            <Campo label={`Límite de crédito (${moneda})`} className="col-span-2">
               <CampoMonto name="credit_limit" className={campoCls} />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Día de corte</label>
-              <input name="cut_day" type="number" min="1" max="31" className={campoCls} />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Día de pago</label>
-              <input name="due_day" type="number" min="1" max="31" className={campoCls} />
-            </div>
+            </Campo>
+            <Campo label="Día de corte">
+              <CampoNumero name="cut_day" className={campoCls} />
+            </Campo>
+            <Campo label="Día de pago">
+              <CampoNumero name="due_day" className={campoCls} />
+            </Campo>
           </>
         )}
         {isCredito && (
           <>
-            <div>
-              <label className={etiquetaCls}>Tasa de interés anual (%, informativa)</label>
-              <input
-                name="interest_rate"
-                type="number"
-                step="0.01"
-                min="0"
-                max="200"
-                placeholder="Ej. 10.25"
-                className={campoCls}
-              />
-            </div>
-            <div>
-              <label className={etiquetaCls}>CAT (%, informativo)</label>
-              <input
-                name="interest_rate_cat"
-                type="number"
-                step="0.01"
-                min="0"
-                max="200"
-                placeholder="Ej. 11.90"
-                className={campoCls}
-              />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Próxima mensualidad ({moneda})</label>
+            <Campo label="Tasa de interés anual (%, informativa)">
+              <CampoNumero decimales={2}
+            maxLength={6}
+            name="interest_rate"
+            placeholder="Ej. 10.25"
+            className={campoCls}
+          />
+            </Campo>
+            <Campo label="CAT (%, informativo)">
+              <CampoNumero decimales={2}
+            maxLength={6}
+            name="interest_rate_cat"
+            placeholder="Ej. 11.90"
+            className={campoCls}
+          />
+            </Campo>
+            <Campo label={`Próxima mensualidad (${moneda})`}>
               <CampoMonto name="installment_amount" className={campoCls} />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Plazo total (meses)</label>
-              <input name="installments_total" type="number" min="1" max="600" placeholder="Ej. 204" className={campoCls} />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Pagos que llevas</label>
-              <input name="installments_paid" type="number" min="0" max="600" placeholder="Ej. 38" className={campoCls} />
-            </div>
-            <div>
-              <label className={etiquetaCls}>Día de pago (opcional)</label>
-              <input name="due_day" type="number" min="1" max="31" className={campoCls} />
-            </div>
+            </Campo>
+            <Campo label="Plazo total (meses)">
+              <CampoNumero name="installments_total" placeholder="Ej. 204" className={campoCls} />
+            </Campo>
+            <Campo label="Pagos que llevas">
+              <CampoNumero name="installments_paid" placeholder="Ej. 38" className={campoCls} />
+            </Campo>
+            <Campo label="Día de pago (opcional)">
+              <CampoNumero name="due_day" className={campoCls} />
+            </Campo>
           </>
         )}
         {isPrestamo && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Día de pago (opcional)</label>
-            <input name="due_day" type="number" min="1" max="31" className={campoCls} />
-          </div>
+          <Campo label="Día de pago (opcional)" className="col-span-2">
+            <CampoNumero name="due_day" className={campoCls} />
+          </Campo>
         )}
         {isBien && creditos.length > 0 && (
-          <div className="col-span-2">
-            <label className={etiquetaCls}>Crédito que lo financia (opcional)</label>
+          <Campo label="Crédito que lo financia (opcional)" className="col-span-2">
             <select name="bien_credito_id" defaultValue="" className={campoCls}>
               <option value="">Sin crédito</option>
               {creditos.map((cr) => (
@@ -252,7 +242,7 @@ export default function NuevaCuentaForm({
             <p className="mt-1 text-micro leading-snug text-muted">
               Si lo ligas, verás cuánto del bien ya es tuyo (valor menos deuda).
             </p>
-          </div>
+          </Campo>
         )}
       </div>
 

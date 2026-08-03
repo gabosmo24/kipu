@@ -121,6 +121,7 @@ export default function MovimientoForm({
         <div className="col-span-2">
           <label className={etiquetaCls}>Concepto</label>
           <input
+            maxLength={60}
             name="name"
             required
             placeholder={

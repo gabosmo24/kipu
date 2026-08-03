@@ -29,7 +29,8 @@ export default function IngresoForm({ onDone }: { onDone?: () => void }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
           <label className={etiquetaCls}>Nombre</label>
-          <input name="name" required placeholder="Ej. Nómina, Consultoría…" autoComplete="off" className={campoCls} />
+          <input
+            maxLength={60} name="name" required placeholder="Ej. Nómina, Consultoría…" autoComplete="off" className={campoCls} />
         </div>
         <div>
           <label className={etiquetaCls}>Monto mensual</label>
