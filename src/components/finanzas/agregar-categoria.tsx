@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { mensajesDe } from "@/lib/validacion";
 import { Plus } from "lucide-react";
 import { clasesBoton } from "@/components/ui/boton";
 import {
@@ -35,7 +36,7 @@ export default function AgregarCategoria({
         setLabel("");
         setAbierto(false);
         setError(null);
-      } else setError(res.errors.join("; "));
+      } else setError(mensajesDe(res));
     });
   }
 

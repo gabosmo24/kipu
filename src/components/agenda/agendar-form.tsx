@@ -307,7 +307,11 @@ export default function AgendarForm({
         )}
 
         <Campo label="Alerta" className={alerta === PERSONALIZADA ? "" : "col-span-2"}>
-          <select value={alerta} onChange={(e) => setAlerta(e.target.value)} className={campoCls}>
+          <select
+            defaultValue={alerta}
+            onChange={(e) => setAlerta(e.target.value)}
+            className={campoCls}
+          >
             {ALERTAS.map((a) => (
               <option key={String(a.minutos)} value={a.minutos == null ? "" : String(a.minutos)}>
                 {a.label}
@@ -334,7 +338,7 @@ export default function AgendarForm({
               />
               <select
                 aria-label="Unidad de tiempo"
-                value={alertaUnidad}
+                defaultValue={alertaUnidad}
                 onChange={(e) => setAlertaUnidad(e.target.value as "min" | "h")}
                 className={`${campoCls} w-28`}
               >
@@ -347,7 +351,7 @@ export default function AgendarForm({
 
         <Campo label="Repetir" className={repetir === "no" ? "col-span-2" : ""}>
           <select
-            value={repetir}
+            defaultValue={repetir}
             onChange={(e) => setRepetir(e.target.value as RepetirTipo)}
             className={campoCls}
           >
@@ -418,7 +422,7 @@ export default function AgendarForm({
             <div className="flex gap-2">
               <select
                 aria-label="Cuándo termina la serie"
-                value={hasta ? "fecha" : "nunca"}
+                defaultValue={hasta ? "fecha" : "nunca"}
                 onChange={(e) => setHasta(e.target.value === "fecha" ? enUnAnio() : "")}
                 className={campoCls}
               >

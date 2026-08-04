@@ -75,9 +75,15 @@ export default function NuevaCuentaForm({
               un error de validación borraría todo lo tecleado. */}
           <div className="grid grid-cols-2 gap-3" key={state.intento ?? 0}>
         <Campo label="Tipo">
+          {/* `defaultValue` y no `value`: un `<select>` controlado no
+              sobrevive al reseteo que React 19 hace al terminar la acción
+              —React le fija la propiedad pero no el atributo `selected`, así
+              que `reset()` lo manda a su primera opción mientras el estado
+              sigue diciendo otra cosa—. Los `<input>` controlados sí aguantan:
+              ahí React escribe el atributo. */}
           <select
             name="kind"
-            value={kind}
+            defaultValue={kind}
             onChange={(e) => setKind(e.target.value as (typeof KINDS)[number])}
             className={campoCls}
           >
@@ -157,7 +163,7 @@ export default function NuevaCuentaForm({
         <Campo label="Divisa">
           <select
             name="currency"
-            value={moneda}
+            defaultValue={moneda}
             onChange={(e) => setMoneda(e.target.value)}
             className={campoCls}
           >

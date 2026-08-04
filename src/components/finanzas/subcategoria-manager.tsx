@@ -45,7 +45,17 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
             </option>
           ))}
         </select>
-        <input name="label" required placeholder="Nombre de la subcategoría" autoComplete="off" className={`${campoCls} flex-1`} />
+        <input
+          name="label"
+          required
+          key={state.intento ?? 0}
+          defaultValue={state.valores?.label ?? ""}
+          aria-label="Nombre de la subcategoría"
+          aria-invalid={state.campos?.label ? true : undefined}
+          placeholder="Nombre de la subcategoría"
+          autoComplete="off"
+          className={`${campoCls} flex-1`}
+        />
         <button
           type="submit"
           disabled={pending}
@@ -54,7 +64,10 @@ export default function SubcategoriaManager({ subcats }: { subcats: Subcategory[
           Agregar
         </button>
       </form>
-      <MensajeError errores={state.errors} />
+      {/* Es una sola línea de captura: el error del nombre y el del formulario
+          caben en el mismo sitio, así que se juntan en vez de inventar un hueco
+          bajo un campo que ya es el único. */}
+      <MensajeError errores={[...state.errors, ...Object.values(state.campos ?? {})]} />
 
       {subcats.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">

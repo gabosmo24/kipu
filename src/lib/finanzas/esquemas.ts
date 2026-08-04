@@ -165,3 +165,40 @@ export const esquemaDatosCredito = z
       });
     }
   });
+
+/**
+ * Objetivos del presupuesto.
+ *
+ * Función y no esquema fijo porque el tipo de objetivo cambia qué se exige:
+ * pagar una deuda no lleva monto meta —la meta es llegar a cero— y reducir un
+ * gasto no sirve de nada sin decir cuál.
+ */
+export const esquemaObjetivo = (contexto: { tipo: string }) =>
+  z.object({
+    name: z.string().min(1, "Ponle un nombre"),
+    target: z
+      .number()
+      .refine(
+        (v) => contexto.tipo === "pagar_deuda" || v > 0,
+        "Pon a cuánto quieres llegar"
+      ),
+    category: z
+      .string()
+      .refine(
+        (v) => contexto.tipo !== "reducir_gasto" || v.length > 0,
+        "Elige qué gasto quieres reducir"
+      ),
+    target_date: z
+      .string()
+      .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Escoge una fecha con día, mes y año"),
+  });
+
+/** Una fila propia del presupuesto: alta y renombrado usan las mismas reglas. */
+export const esquemaCategoria = z.object({
+  label: z.string().min(1, "Escribe el nombre de la categoría"),
+});
+
+/** Subcategoría: una etiqueta dentro de una categoría. */
+export const esquemaSubcategoria = z.object({
+  label: z.string().min(1, "Escribe el nombre de la subcategoría"),
+});

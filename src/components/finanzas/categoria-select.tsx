@@ -7,6 +7,7 @@ import {
   renombrarCategoriaAction,
   type CategoriaState,
 } from "@/app/finanzas/presupuesto/actions";
+import { mensajesDe } from "@/lib/validacion";
 import { useCategorias } from "./categorias-context";
 import SelectorCatalogo from "./selector-catalogo";
 
@@ -63,14 +64,21 @@ export default function CategoriaSelect({
         if (modo === "editar" && actual) {
           fd.set("key", actual.key);
           res = await renombrarCategoriaAction({ ok: false, errors: [] }, fd);
-          return { ok: res.ok, errors: res.errors };
+          // `mensajesDe` y no `res.errors`: el motivo puede venir pegado a un
+          // campo, y aquí no hay campo donde pintarlo —es un renglón que se
+          // edita al vuelo—, así que se aplana a una línea.
+          return { ok: res.ok, errors: res.ok ? [] : [mensajesDe(res)] };
         }
         fd.set("grupo", grupo);
         fd.set("tone", tone);
         res = await agregarCategoriaAction({ ok: false, errors: [] }, fd);
         // La acción arma la clave con este mismo slug; se devuelve para dejar
         // preseleccionada la que se acaba de crear.
-        return { ok: res.ok, errors: res.errors, key: res.ok ? slug(texto) : undefined };
+        return {
+          ok: res.ok,
+          errors: res.ok ? [] : [mensajesDe(res)],
+          key: res.ok ? slug(texto) : undefined,
+        };
       }}
       borrar={(actual) => ({
         mensaje: `¿Quitar la categoría "${actual.label}"? Los movimientos que ya la usan la conservan.`,

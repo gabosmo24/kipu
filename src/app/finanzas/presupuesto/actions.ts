@@ -5,8 +5,14 @@ import { query } from "@/lib/db";
 import { getFinancialAccounts, accountsOverview } from "@/lib/finanzas/queries";
 import { CATEGORIA_MAP, GRUPOS, slugCategoria } from "@/lib/finanzas/dominio";
 import { CATEGORIAS_FIJAS } from "@/lib/finanzas/categorias";
+import {
+  esquemaObjetivo,
+  esquemaCategoria,
+  esquemaSubcategoria,
+} from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type BudgetState = { ok: boolean; updated: number; errors: string[] };
+export type BudgetState = EstadoForm & { updated: number };
 
 const CLASSES = new Set(["fijo", "variable", "discrecional", "deuda", "ahorro"]);
 
@@ -20,13 +26,27 @@ export async function saveBudgetsAction(
   if (!/^\d{4}-\d{2}$/.test(month)) return { ok: false, updated: 0, errors: ["Mes inválido"] };
   const scenario = String(fd.get("scenario") ?? "base").trim() || "base";
 
+  // Aquí no entra un esquema: los campos son dinámicos —`budget_alimentos`,
+  // `maxpct_renta`— y son decenas por pantalla. Lo que hacía falta era que el
+  // renglón malo dijera cuál es y por qué, no una lista de reglas.
+  const campos: Record<string, string> = {};
   const entries: Array<{ category: string; centavos: number }> = [];
   for (const [key, val] of fd.entries()) {
     if (!key.startsWith("budget_")) continue;
     const category = key.slice("budget_".length);
     const raw = String(val ?? "").replace(/[^0-9.\-]/g, "").trim();
     const pesos = raw === "" || raw === "-" ? 0 : Number(raw);
-    if (!Number.isFinite(pesos) || pesos < 0) continue;
+    // Antes esto era un `continue`: el renglón simplemente no se guardaba y la
+    // pantalla decía "listo". Al recargar la cifra vieja seguía ahí y no había
+    // forma de saber por qué.
+    if (!Number.isFinite(pesos)) {
+      campos[key] = "Escribe una cantidad";
+      continue;
+    }
+    if (pesos < 0) {
+      campos[key] = "No puede ser negativo";
+      continue;
+    }
     entries.push({ category, centavos: Math.round(pesos * 100) });
   }
 
@@ -36,8 +56,15 @@ export async function saveBudgetsAction(
     const active = fd.get(`active_${e.category}`) === "0" ? false : true;
     const clsRaw = String(fd.get(`class_${e.category}`) ?? "");
     const cls = CLASSES.has(clsRaw) ? clsRaw : "discrecional";
-    const pctRaw = Number(String(fd.get(`maxpct_${e.category}`) ?? "").trim());
-    const maxPct = Number.isFinite(pctRaw) && pctRaw > 0 && pctRaw <= 100 ? pctRaw / 100 : null;
+    const pctTexto = String(fd.get(`maxpct_${e.category}`) ?? "").trim();
+    const pctRaw = Number(pctTexto);
+    // Igual que arriba: un tope de 150% se descartaba solo y el campo se
+    // quedaba escrito, aparentando que había quedado guardado.
+    if (pctTexto !== "" && (!Number.isFinite(pctRaw) || pctRaw <= 0 || pctRaw > 100)) {
+      campos[`maxpct_${e.category}`] = "Va de 1 a 100";
+      continue;
+    }
+    const maxPct = pctTexto !== "" && pctRaw > 0 ? pctRaw / 100 : null;
     try {
       await query(
         `INSERT INTO budgets (month, category, subcategory, scenario,
@@ -58,29 +85,53 @@ export async function saveBudgetsAction(
 
   revalidatePath("/finanzas/flujo");
   revalidatePath("/finanzas/presupuesto");
-  return { ok: errors.length === 0, updated, errors };
+  const hayCampos = Object.keys(campos).length > 0;
+  return {
+    ok: errors.length === 0 && !hayCampos,
+    updated,
+    errors,
+    ...(hayCampos ? { campos } : {}),
+  };
 }
 
 /* ---- Categorías propias (filas extra por sección) ---- */
 
-export type CategoriaState = { ok: boolean; errors: string[] };
+export type CategoriaState = EstadoForm;
 
 /** Agrega una fila de categoría a un grupo. Al existir, aparece en el
  *  presupuesto, en el flujo, en el comparativo y en los selectores. */
 export async function agregarCategoriaAction(
-  _prev: CategoriaState,
+  prev: CategoriaState,
   fd: FormData
 ): Promise<CategoriaState> {
   const label = String(fd.get("label") ?? "").trim();
   const grupo = String(fd.get("grupo") ?? "").trim();
   const tone = String(fd.get("tone") ?? "out") === "in" ? "in" : "out";
-  if (!label) return { ok: false, errors: ["Escribe el nombre de la categoría"] };
+  // El grupo lo pone la pantalla, no el usuario: no hay campo que corregir.
   if (!(grupo in GRUPOS)) return { ok: false, errors: ["Grupo inválido"] };
 
+  const revision = revisar(esquemaCategoria, { label }, fd, prev);
+  if (!revision.ok) return revision;
+
   const key = slugCategoria(label);
-  if (!key) return { ok: false, errors: ["Nombre inválido"] };
+  // Un nombre de puros símbolos deja la clave vacía. Sí es del campo: se
+  // corrige escribiendo otra cosa.
+  if (!key)
+    return {
+      ok: false,
+      errors: [],
+      campos: { label: "Usa al menos una letra o un número" },
+      valores: { label },
+      intento: (prev.intento ?? 0) + 1,
+    };
   if (CATEGORIA_MAP.has(key))
-    return { ok: false, errors: [`Ya existe la categoría "${CATEGORIA_MAP.get(key)!.label}"`] };
+    return {
+      ok: false,
+      errors: [],
+      campos: { label: `Ya existe "${CATEGORIA_MAP.get(key)!.label}"` },
+      valores: { label },
+      intento: (prev.intento ?? 0) + 1,
+    };
 
   try {
     await query(
@@ -100,12 +151,16 @@ export async function agregarCategoriaAction(
 
 /** Renombra una fila del presupuesto (conserva su clave y sus movimientos). */
 export async function renombrarCategoriaAction(
-  _prev: CategoriaState,
+  prev: CategoriaState,
   fd: FormData
 ): Promise<CategoriaState> {
   const key = String(fd.get("key") ?? "").trim();
   const label = String(fd.get("label") ?? "").trim();
-  if (!key || !label) return { ok: false, errors: ["Datos inválidos"] };
+  // La clave viaja por dentro; el nombre lo escribe el usuario. Antes iban
+  // juntos en un "Datos inválidos" que no decía cuál de los dos faltaba.
+  if (!key) return { ok: false, errors: ["Categoría no identificada"] };
+  const revision = revisar(esquemaCategoria, { label }, fd, prev);
+  if (!revision.ok) return revision;
 
   const base = CATEGORIA_MAP.get(key);
   if (base) {
@@ -159,10 +214,10 @@ function revalidarPresupuesto() {
 
 /* ---- Objetivos / metas ---- */
 
-export type GoalState = { ok: boolean; errors: string[] };
+export type GoalState = EstadoForm;
 const GOAL_TYPES = new Set(["ahorro", "reducir_gasto", "pagar_deuda", "fondo_emergencia", "compra"]);
 
-export async function saveGoalAction(_prev: GoalState, fd: FormData): Promise<GoalState> {
+export async function saveGoalAction(prev: GoalState, fd: FormData): Promise<GoalState> {
   const editId = String(fd.get("id") ?? "").trim();
   const name = String(fd.get("name") ?? "").trim();
   const typeRaw = String(fd.get("goal_type") ?? "").trim();
@@ -175,12 +230,13 @@ export async function saveGoalAction(_prev: GoalState, fd: FormData): Promise<Go
   const category = String(fd.get("category") ?? "").trim() || null;
   const notes = String(fd.get("notes") ?? "").trim() || null;
 
-  const errors: string[] = [];
-  if (!name) errors.push("Nombre requerido");
-  if (goalType !== "pagar_deuda" && target <= 0) errors.push("Monto objetivo requerido");
-  if (goalType === "reducir_gasto" && !category)
-    errors.push("Categoría requerida para reducir gasto");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaObjetivo({ tipo: goalType }),
+    { name, target, category: category ?? "", target_date: targetDateRaw },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   // Baseline = snapshot del valor actual al CREAR (fijo).
   let baselineFinal: number | null = null;
@@ -226,22 +282,33 @@ export async function deleteGoalAction(id: string) {
 
 /* ---- Subcategorías (catálogo para etiquetado/presupuesto) ---- */
 
-export type SubcatState = { ok: boolean; errors: string[] };
+export type SubcatState = EstadoForm;
 
 export async function saveSubcategoryAction(
-  _prev: SubcatState,
+  prev: SubcatState,
   fd: FormData
 ): Promise<SubcatState> {
   const category = String(fd.get("category") ?? "").trim();
   const label = String(fd.get("label") ?? "").trim();
-  if (!category || !label) return { ok: false, errors: ["Categoría y nombre requeridos"] };
+  // La categoría sale de un selector que siempre trae algo: si llega vacía es
+  // que algo va mal por dentro, no que el usuario se equivocó.
+  if (!category) return { ok: false, errors: ["Elige la categoría"] };
+  const revision = revisar(esquemaSubcategoria, { label }, fd, prev);
+  if (!revision.ok) return revision;
   const slug = label
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  if (!slug) return { ok: false, errors: ["Nombre inválido"] };
+  if (!slug)
+    return {
+      ok: false,
+      errors: [],
+      campos: { label: "Usa al menos una letra o un número" },
+      valores: { label },
+      intento: (prev.intento ?? 0) + 1,
+    };
   const id = `${category}-${slug}`;
   try {
     await query(

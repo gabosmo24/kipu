@@ -70,9 +70,14 @@ export default function PagoGeneralForm({
     <form action={formAction}>
       <div className="space-y-3">
         <Campo label="¿Qué vas a pagar?">
+          {/* `defaultValue` + `key`, no `value`: un `<select>` controlado no
+              sobrevive al reseteo que React 19 hace al terminar la acción, y
+              quedaba enseñando otra cuenta de la que el formulario iba a
+              pagar. */}
           <select
             name="target_id"
-            value={destinoId}
+            key={`destino-${state.ok ? "ok" : (state.errors?.length ?? 0)}`}
+            defaultValue={destinoId}
             onChange={(e) => setDestinoId(e.target.value)}
             className={campoCls}
           >

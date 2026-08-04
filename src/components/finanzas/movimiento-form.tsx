@@ -326,10 +326,16 @@ export default function MovimientoForm({
             </label>
             {esCobro && (
               <div className="mt-3">
+                {/* `defaultValue` + `key`, no `value`: un `<select>`
+                    controlado no sobrevive al reseteo de React 19 al terminar
+                    la acción —le fija la propiedad pero no el atributo
+                    `selected`— y quedaba en la opción de arriba mientras el
+                    estado seguía apuntando al por-cobrar elegido. */}
                 <select
                   name="receivable_id"
                   required
-                  value={receivableId}
+                  key={`recv-${intento}`}
+                  defaultValue={receivableId}
                   onChange={(e) => {
                     const id = e.target.value;
                     setReceivableId(id);

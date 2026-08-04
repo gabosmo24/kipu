@@ -75,13 +75,15 @@ export default function PresupuestoForm({
                 .filter((c) => c.grupo === g)
                 .map((c) => {
                   const pf = prefill[c.key];
+                  const errorFila = state.campos?.[`budget_${c.key}`];
                   return (
                     <div
                       key={c.key}
-                      className={`group flex items-center gap-3 rounded-app border border-line bg-surface px-3 py-2 transition-opacity ${
-                        borrando ? "opacity-60" : ""
-                      }`}
+                      className={`rounded-app border bg-surface transition-opacity ${
+                        errorFila ? "border-danger" : "border-line"
+                      } ${borrando ? "opacity-60" : ""}`}
                     >
+                    <div className="group flex items-center gap-3 px-3 py-2">
                       {editando === c.key ? (
                         <input
                           autoFocus
@@ -146,9 +148,17 @@ export default function PresupuestoForm({
                         <span className="text-sm text-muted">$</span>
                         <CampoMonto
                           name={`budget_${c.key}`}
-                          defaultValue={pf && pf.monthly > 0 ? pf.monthly.toFixed(2) : ""}
+                          key={`${c.key}-${state.intento ?? 0}`}
+                          defaultValue={
+                            state.valores?.[`budget_${c.key}`] ??
+                            (pf && pf.monthly > 0 ? pf.monthly.toFixed(2) : "")
+                          }
                           placeholder="0"
-                          className="w-28 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"
+                          aria-invalid={errorFila ? true : undefined}
+                          aria-describedby={errorFila ? `err-${c.key}` : undefined}
+                          className={`w-28 rounded-app border bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent ${
+                            errorFila ? "border-danger" : "border-line"
+                          }`}
                         />
                       </div>
                       {FIJAS.has(c.key) ? (
@@ -172,6 +182,16 @@ export default function PresupuestoForm({
                         </button>
                       )}
                     </div>
+                    {/* El renglón que no se pudo guardar lo dice aquí mismo.
+                        Antes se saltaba en silencio: la pantalla decía
+                        "Guardado (N categorías)" sin contar esta, y al
+                        recargar la cifra vieja seguía en su sitio. */}
+                    {errorFila && (
+                      <p id={`err-${c.key}`} className="px-3 pb-2 text-micro text-danger">
+                        {errorFila}
+                      </p>
+                    )}
+                    </div>
                   );
                 })}
               <AgregarCategoria grupo={g} />
@@ -188,8 +208,19 @@ export default function PresupuestoForm({
         >
           {pending ? "Guardando…" : "Guardar presupuesto"}
         </button>
-        {state.ok && state.updated > 0 && (
+        {/* El conteo va aunque algo haya fallado: las demás sí entraron y
+            callarlo dejaba la duda de si se guardó algo. */}
+        {state.updated > 0 && (
           <span className="text-sm text-success">Guardado ({state.updated} categorías).</span>
+        )}
+        {/* Cuántas quedaron fuera, para que el "Guardado (N)" no se lea como
+            que entró todo. El detalle de cada una está en su renglón. */}
+        {state.campos && Object.keys(state.campos).length > 0 && (
+          <span role="alert" className="text-sm text-danger">
+            {Object.keys(state.campos).length === 1
+              ? "Una categoría no se guardó: revisa lo marcado."
+              : `${Object.keys(state.campos).length} categorías no se guardaron: revisa lo marcado.`}
+          </span>
         )}
         {state.errors.length > 0 && (
           <span role="alert" className="text-sm text-danger">{state.errors.join("; ")}</span>

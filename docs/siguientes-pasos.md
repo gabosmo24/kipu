@@ -36,7 +36,7 @@ bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
 | ~~1~~ | ~~`movimiento-form` + `createMovimientoAction`~~ | **hecho** |
 | ~~2~~ | ~~`agenda/actions.ts` + `agendar-form`~~ | **hecho** |
 | ~~3~~ | ~~`pendientes/actions.ts`~~ | **hecho** |
-| 4 | `finanzas/presupuesto/actions.ts` | 11 errores en bolsa, el que más |
+| ~~4~~ | ~~`finanzas/presupuesto/actions.ts`~~ | **hecho** |
 | 5 | el resto | pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos |
 
 **La regla que no se debe perder:** no todo error es de un campo. "Saldo
@@ -72,13 +72,24 @@ esquema tenga su `error={state.campos?.X}`.
 error.** O sea que sin esto, señalar el campo malo viene acompañado de borrar
 todo lo tecleado.
 
-**Solo alcanza a los campos no controlados.** Medido en el navegador: lo que
-guarda su valor en estado de React —`CampoMonto` con `value`, `DeudorInput`,
-`PlanCobro`, `CategoriaSelect`— sobrevive al reseteo sin hacer nada. Por eso en
-`movimiento-form` el `key={intento}` va **campo por campo** y no en el
-contenedor: remontar el contenedor vaciaría justo a los que no lo necesitaban.
-Donde todos los campos son no controlados (`nueva-cuenta-form`), el `key` en el
-contenedor sale más corto.
+**Un `<input>` controlado sobrevive; un `<select>` controlado NO.** Es la
+diferencia que más caro cuesta y no se ve leyendo el código. Para un `<input>`
+React sincroniza el **atributo** `value`, así que `reset()` lo devuelve a donde
+estaba. Para un `<select>` solo fija la propiedad y nunca escribe `selected` en
+la opción, así que `reset()` lo manda a la primera. El estado de React sigue
+diciendo otra cosa y **el `key` del contenedor no lo salva** —también se midió—.
+
+Eso deja la pantalla mintiendo: el desplegable enseñaba "No se repite" con los
+días de la semana debajo, o "Categoría (auto)" mientras el campo oculto que
+viaja al servidor seguía con "Vivienda". **La regla es `defaultValue` en todo
+`<select>` que viva en un formulario con acción**, más un `key` si el valor
+también cambia desde fuera (`selector-catalogo`, que preselecciona la categoría
+recién creada).
+
+Por eso en `movimiento-form` el `key={intento}` va **campo por campo** y no en
+el contenedor: ahí adentro viven `DeudorInput` y `PlanCobro`, que guardan su
+valor en estado propio y no lo necesitan. Donde todos los campos son no
+controlados (`nueva-cuenta-form`), el `key` en el contenedor sale más corto.
 
 **No es un paso aparte: es parte de migrar cada formulario.** Si se hace zod sin
 esto, la pantalla queda peor que antes — ahora sí te dice qué está mal, y de

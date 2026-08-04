@@ -119,10 +119,24 @@ export default function SelectorCatalogo({
 
   const enSeleccion = (
     <div className="flex items-center gap-1.5">
+      {/* `defaultValue` + `key`, no `value`. Un `<select>` controlado **no
+          sobrevive** al reseteo que React 19 hace al terminar una acción: React
+          le fija la propiedad pero no el atributo `selected`, así que `reset()`
+          lo manda a su primera opción. Quedaba enseñando "Categoría (auto)"
+          mientras el campo oculto de al lado —que es el que viaja al
+          servidor— seguía con la categoría elegida: lo que se veía y lo que se
+          mandaba dejaban de ser lo mismo, sin aviso.
+
+          Con `defaultValue` el atributo sí queda escrito y el reseteo devuelve
+          la opción correcta; el `key` lo remonta cuando el valor cambia desde
+          fuera (al crear una categoría nueva se preselecciona sola). El
+          `<input>` oculto no necesita nada: ahí React sí sincroniza el
+          atributo, y por eso los campos de texto controlados sí aguantan. */}
       <select
+        key={valor}
         id={idCampo}
         aria-describedby={error ? errorId : undefined}
-        value={valor}
+        defaultValue={valor}
         onChange={(e) => {
           if (e.target.value === "__nueva") {
             setTexto("");

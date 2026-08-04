@@ -74,6 +74,19 @@ export function fallo(
 }
 
 /**
+ * Todos los mensajes de un fallo, en una sola línea.
+ *
+ * Para quien llama a la acción **a mano** —sin `useActionState`— y no tiene
+ * dónde pintar un error por campo: un renglón que se edita al vuelo, un
+ * desplegable que crea una categoría. Como `errors` ya solo trae lo que no es
+ * de ningún campo, ahí `res.errors.join()` se quedaba vacío y el fallo pasaba
+ * por silencio: el control no hacía nada y nadie decía por qué.
+ */
+export function mensajesDe(estado: EstadoForm): string {
+  return [...estado.errors, ...Object.values(estado.campos ?? {})].join("; ");
+}
+
+/**
  * Corre un esquema contra lo que ya se parseó del formulario.
  *
  * Se valida sobre valores parseados y no sobre el `FormData` crudo a propósito:
