@@ -49,6 +49,10 @@ export default function MovimientoItem({
   const inflow = mov.event_type === "inflow";
   // Traspaso entre cuentas propias: ni ingreso ni egreso, se edita distinto.
   const esTraspaso = mov.category === "traspaso" && !!mov.pair_id;
+  // Ingreso que abona un por-cobrar. El egreso que la originó también lleva
+  // `receivable_id`, pero borrarlo no devuelve nada: lo que baja la deuda es el
+  // cobro, no el gasto.
+  const esCobro = inflow && !!mov.receivable_id;
   const propias = accounts.filter((a) => esActivo(a.kind));
   const catMap = useCategoriaMap();
   const catalogo = useCategorias();
@@ -369,7 +373,13 @@ export default function MovimientoItem({
         type="button"
         onClick={() =>
           confirmar({
-            mensaje: `¿Borrar el movimiento "${mov.name}"?`,
+            // Borrar un cobro no es borrar un movimiento cualquiera: la deuda
+            // vuelve a subir. Se dice antes, con el nombre y la cifra, porque
+            // el efecto ocurre en otra pantalla y sin avisar parecería que
+            // Kipu movió una cantidad por su cuenta.
+            mensaje: esCobro
+              ? `¿Borrar el cobro de ${mxn(mov.amount ?? 0)}? Lo que ${mov.receivable_debtor ?? "esa persona"} te debe volverá a subir esa cantidad.`
+              : `¿Borrar el movimiento "${mov.name}"?`,
             peligro: true,
             confirmLabel: "Borrar",
             onConfirm: () => startTransition(() => deleteMovimientoAction(mov.id)),

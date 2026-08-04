@@ -14,7 +14,7 @@ import {
   slugCategoria,
   FRENTES_BASE,
 } from "@/lib/finanzas/dominio";
-import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
+import { aplicarCobro, registrarDeudor, revertirCobro } from "@/lib/finanzas/cobros";
 import {
   esquemaCuentaNueva,
   esquemaCuentaEditada,
@@ -468,14 +468,21 @@ export async function deleteMovimientoAction(id: string) {
     [id]
   );
   const pair = rows[0]?.pair;
-  if (pair) {
-    await query(`DELETE FROM financial_events WHERE metadata->>'pair' = $1`, [pair]);
-  } else {
-    await query(`DELETE FROM financial_events WHERE id = $1`, [id]);
-  }
+  await withTx(async (q) => {
+    // Un ingreso que cobraba un por-cobrar deja de existir: la deuda tiene que
+    // volver a subir lo mismo. Va en la transacción del borrado, no antes ni
+    // después, para que no pueda quedarse a medias.
+    await revertirCobro(id, q);
+    if (pair) {
+      await q(`DELETE FROM financial_events WHERE metadata->>'pair' = $1`, [pair]);
+    } else {
+      await q(`DELETE FROM financial_events WHERE id = $1`, [id]);
+    }
+  });
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/ingresos");
+  revalidatePath("/finanzas/cobrar");
 }
 
 /** Edita un traspaso: cuentas, monto y fecha. El concepto se arma solo. */

@@ -156,7 +156,20 @@ El concepto y el deudor, que no son saldos, sí se sincronizan siempre.
 
 **El total original de un por-cobrar no se guarda**: se reconstruye como
 `lo que falta + lo cobrado`. No agregar una columna para eso — se desalinearía a
-la primera corrección.
+la primera corrección. **El corolario es que borrar un cobro sin devolverle el
+monto al por-cobrar es irrecuperable**: no queda ningún rastro de que la deuda
+fue más grande. De ahí `revertirCobro()`, que corre dentro de la transacción de
+`deleteMovimientoAction`.
+
+**El cobro que liquida NO baja `amount_centavos`**, solo marca `collected`: deja
+el monto en lo que faltaba, que es lo que se cobró. Los parciales sí restan y
+además adelantan `due_date` un mes. Son dos ramas distintas en `aplicarCobro` y
+deshacerlas igual duplica la deuda —pasó, y se ve solo si comparas la cifra
+contra el egreso—. `revertirCobro` las distingue por `status = 'collected'`.
+
+**`installments_paid` se reconstruye contando los cobros vivos, no restando 1.**
+Un cobro puede liquidar de golpe tres parcialidades pendientes: restarle uno
+dejaría la cuenta en 2 de 3 con una sola parcialidad pagada.
 
 **Un portal manda sus eventos al padre de React, no al del DOM.** Por eso
 `dialog.tsx` y `alert-dialog.tsx` cortan la propagación: sin eso, cerrar un

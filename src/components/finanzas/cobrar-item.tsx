@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { Archive, ArrowUpRight, Check, HandCoins, Link2, Pencil, Trash2 } from "lucide-react";
 import type { CobroRegistrado, FinancialAccount, Receivable } from "@/lib/finanzas/types";
@@ -18,7 +18,7 @@ import CobrarForm from "./cobrar-form";
 import MovimientoForm from "./movimiento-form";
 import EnlazarCobro, { type EgresoSuelto } from "./enlazar-cobro";
 import CampoMonto from "@/components/ui/campo-monto";
-import Campo, { campoClsSm } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
@@ -26,6 +26,7 @@ import { useDesplegable, Flecha } from "@/components/ui/desplegable";
 import { Chip } from "@/components/ui/chip";
 import { Asa } from "@/components/ui/lista-ordenable";
 import { avisar } from "@/components/ui/avisar";
+import { useAlGuardar } from "@/components/ui/al-guardar";
 
 const initial: ReceivableState = { ok: false, errors: [] };
 type Source = { id: string; name: string };
@@ -55,6 +56,7 @@ export default function CobrarItem({
   const [editar, setEditar] = useState(false);
   const [registrarEgreso, setRegistrarEgreso] = useState(false);
   const [enlazar, setEnlazar] = useState(false);
+  const [cobrar, setCobrar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -75,20 +77,24 @@ export default function CobrarItem({
     totalOriginal > 0 ? Math.round((cobrado / totalOriginal) * 100) : 0;
   const siguiente = (receivable.installments_paid ?? 0) + 1;
 
-  // Colapsar al cobrar con éxito (reacción a Server Action; keyeado por `state`).
-  useEffect(() => {
-    if (state.ok) {
-      d.cerrar();
-      avisar.exito("Cobro registrado");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  // Cerrar el modal al cobrar con éxito. Va por `useAlGuardar`, como el resto
+  // de la app: un `useEffect` propio se vuelve a disparar cada vez que el padre
+  // re-renderiza y el aviso salía por duplicado.
+  useAlGuardar(state, () => {
+    setCobrar(false);
+    avisar.exito("Cobro registrado");
+  });
+
+  // La fila se despliega para enseñar los abonos que ya entraron. Sin abonos no
+  // hay nada que enseñar, así que tampoco se hace clicable: una fila que
+  // responde al clic y no abre nada se siente rota.
+  const hayHistorial = cobros.length > 0;
 
   return (
     <div className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
       <div
-        {...(liquidado ? {} : d.propsFila)}
-        className={`flex items-center gap-3 ${liquidado ? "" : d.propsFila.className}`}
+        {...(hayHistorial ? d.propsFila : {})}
+        className={`flex items-center gap-3 ${hayHistorial ? d.propsFila.className : ""}`}
       >
         <Asa size={13} className="-ml-1.5 h-6 w-6" />
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/10 text-success">
@@ -116,6 +122,15 @@ export default function CobrarItem({
             <div className="text-micro text-muted">{mxn(mensualidad)}/mes</div>
           )}
         </div>
+        {hayHistorial && (
+          <button
+            {...d.propsBoton}
+            className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
+            aria-label={d.abierto ? "Ocultar los abonos" : "Ver los abonos"}
+          >
+            <Flecha abierto={d.abierto} size={13} />
+          </button>
+        )}
         {liquidado ? (
           <>
             <Chip tono="success" className="shrink-0">
@@ -132,11 +147,11 @@ export default function CobrarItem({
         ) : (
           <>
             <button
-              {...d.propsBoton}
+              type="button"
+              onClick={() => setCobrar(true)}
               className="inline-flex shrink-0 items-center gap-1 rounded-app border border-accent px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
             >
               {aMeses ? "Cobrar parcialidad" : "Cobrar"}
-              <Flecha abierto={d.abierto} size={11} />
             </button>
             <button
               type="button"
@@ -242,9 +257,16 @@ export default function CobrarItem({
         </div>
       )}
 
-      {/* Historial: cuándo y a dónde entró cada cobro */}
-      {cobros.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
+      {/* Historial: cuándo y a dónde entró cada abono.
+          Va guardado detrás del clic en la fila y no siempre a la vista: en una
+          deuda con seis parcialidades la lista pesaba más que la deuda misma, y
+          lo que uno busca de un vistazo es cuánto falta. El resumen —la barra o
+          el conteo de meses— se queda fuera; el detalle, adentro. */}
+      {hayHistorial && d.abierto && (
+        <ul {...d.propsPanel} className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
+          <li className="text-micro font-medium text-muted">
+            {cobros.length === 1 ? "1 abono recibido" : `${cobros.length} abonos recibidos`}
+          </li>
           {cobros.map((c) => (
             <li key={c.id} className="flex items-center gap-2 text-micro text-muted">
               <Check size={11} className="shrink-0 text-success" />
@@ -255,6 +277,13 @@ export default function CobrarItem({
               </span>
             </li>
           ))}
+          <li className="text-micro text-muted">
+            Para quitar uno, bórralo desde{" "}
+            <Link href="/finanzas/ingresos" className="text-accent hover:underline">
+              Ingresos
+            </Link>
+            : ahí vuelve a subir lo que falta.
+          </li>
         </ul>
       )}
 
@@ -280,16 +309,26 @@ export default function CobrarItem({
         </div>
       )}
 
-      {d.abierto && (
-        <form {...d.propsPanel} action={formAction} className="mt-2 rounded-app border border-line bg-surface-2 p-3">
+      <Modal
+        open={cobrar}
+        onClose={() => setCobrar(false)}
+        title={`Cobrar a ${receivable.debtor_name}`}
+        icon="cobrar"
+      >
+        <form action={formAction}>
           <input type="hidden" name="receivable_id" value={receivable.id} />
+          <p className="mb-3 text-micro leading-snug text-muted">
+            {receivable.concept} · falta{" "}
+            <span className="font-mono text-text">{mxn(receivable.amount)}</span>
+            {mensualidad ? ` · parcialidad de ${mxn(mensualidad)}` : ""}
+          </p>
           <div className="grid grid-cols-2 gap-2">
             <Campo label="Cuenta destino" className="col-span-2">
               <select
                 name="account_id"
                 required
                 defaultValue={sources[0]?.id ?? ""}
-                className={campoClsSm}
+                className={campoCls}
               >
                 <option value="" disabled>
                   Cobrar a…
@@ -306,32 +345,28 @@ export default function CobrarItem({
                 name="amount"
                 max={receivable.amount}
                 defaultValue={(mensualidad ?? receivable.amount).toFixed(2)}
-                className={campoClsSm}
+                className={campoCls}
               />
             </Campo>
             <Campo label="Fecha de cobro">
-              <input name="date" type="date" defaultValue={todayMx()} className={campoClsSm} />
+              <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
             </Campo>
           </div>
           <MensajeError errores={state.errors} />
-          <div className="mt-2 flex justify-end gap-2">
+          <div className="mt-4 flex justify-end gap-2">
             <button
               type="button"
-              onClick={d.cerrar}
-              className="rounded-app px-3 py-1 text-xs text-muted transition-colors hover:bg-surface hover:text-text"
+              onClick={() => setCobrar(false)}
+              className="rounded-app px-3 py-1.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-text"
             >
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={collecting}
-              className={clasesBoton("primario", "accent", "sm")}
-            >
+            <button type="submit" disabled={collecting} className={clasesBoton()}>
               {collecting ? "Cobrando…" : "Confirmar cobro"}
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       <Modal
         open={enlazar}

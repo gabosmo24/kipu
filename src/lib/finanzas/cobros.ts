@@ -130,3 +130,110 @@ export async function aplicarCobro(input: {
   }
   return { ok: true, errors: [] };
 }
+
+/**
+ * Deshace un cobro: devuelve al por-cobrar lo que ese ingreso le había bajado.
+ *
+ * Sin esto, borrar el ingreso dejaba la deuda encogida para siempre: el abono
+ * desaparecía de los movimientos pero el por-cobrar seguía diciendo que faltaba
+ * menos, y como el total original **no se guarda** —se reconstruye sumando lo
+ * cobrado— tampoco quedaba rastro de que alguna vez fue más. La deuda se
+ * achicaba sola y nada en la pantalla lo delataba.
+ *
+ * Corre **dentro de la misma transacción** que borra el evento: si se hicieran
+ * por separado, un fallo en medio dejaría justo el descuadre que esto viene a
+ * evitar.
+ *
+ * No recibe el monto por parámetro ni recalcula nada a ojo: lee el evento que
+ * se va a borrar y cuenta los que quedan. `installments_paid` se reconstruye
+ * como **cuántos cobros quedan vivos**, que es lo único que sigue siendo cierto
+ * después de borrar uno —restar 1 fallaría con el cobro que liquida de golpe
+ * las parcialidades que faltaban—.
+ */
+export async function revertirCobro(eventId: string, q: TxQuery): Promise<void> {
+  const evento = (
+    await q<{
+      receivable_id: string | null;
+      amount_centavos: number;
+      event_date: string;
+      account_id: string | null;
+      kind: string | null;
+    }>(
+      `SELECT e.receivable_id, e.amount_centavos, e.event_date, e.account_id, a.kind
+         FROM financial_events e
+         LEFT JOIN financial_accounts a ON a.id = e.account_id
+        WHERE e.id = $1 AND e.event_type = 'inflow'`,
+      [eventId]
+    )
+  )[0];
+  if (!evento?.receivable_id) return;
+  const { receivable_id: recvId, amount_centavos: centavos } = evento;
+
+  const recv = (
+    await q<{ status: string; installments_total: number | null }>(
+      `SELECT status, installments_total FROM receivables WHERE id = $1`,
+      [recvId]
+    )
+  )[0];
+  if (!recv) return;
+
+  const quedan = Number(
+    (
+      await q<{ n: string }>(
+        `SELECT count(*) AS n FROM financial_events
+          WHERE receivable_id = $1 AND event_type = 'inflow' AND id <> $2`,
+        [recvId, eventId]
+      )
+    )[0].n
+  );
+
+  // El cobro que liquida la deuda se comporta distinto: solo marca
+  // `collected` y **no baja `amount_centavos`** —lo deja en lo que faltaba,
+  // que es justo lo que se cobró—, ni adelanta la fecha. Así que al deshacerlo
+  // no hay que devolver nada ni echar el mes atrás: basta con reabrirlo. Sin
+  // esta distinción la deuda salía al doble.
+  const eraElQueLiquido = recv.status === "collected";
+
+  await q(
+    `UPDATE receivables
+        SET amount_centavos = CASE
+              WHEN $3::boolean THEN amount_centavos ELSE amount_centavos + $1 END,
+            status = CASE WHEN $2::int = 0 THEN 'open' ELSE 'partial' END,
+            collected_at = NULL,
+            installments_paid = LEAST($2::int, COALESCE(installments_total, $2::int)),
+            due_date = CASE
+              WHEN $3::boolean = false AND installments_total > 1 AND due_date IS NOT NULL
+                THEN due_date - INTERVAL '1 month'
+              ELSE due_date
+            END
+      WHERE id = $4`,
+    [centavos, quedan, eraElQueLiquido, recvId]
+  );
+
+  // Los saldos de débito y efectivo se derivan de los movimientos, así que
+  // borrar el evento ya los deja bien. Estos dos no: el cobro les dejó una
+  // huella aparte que hay que levantar a mano.
+  if (evento.kind === "credit_card") {
+    // No hay columna que ligue el cargo con su evento, así que se busca por lo
+    // que lo identifica —misma tarjeta, mismo día, mismo monto, mismo
+    // por-cobrar— y se borra uno solo: dos cobros idénticos el mismo día son
+    // dos cargos, y llevarse los dos descuadraría la tarjeta.
+    await q(
+      `DELETE FROM card_transactions WHERE id = (
+         SELECT id FROM card_transactions
+          WHERE account_id = $1 AND txn_date = $2 AND amount_centavos = $3
+            AND kind = 'payment' AND metadata->>'receivable_id' = $4
+          LIMIT 1)`,
+      [evento.account_id, evento.event_date, centavos, recvId]
+    );
+  } else if (evento.kind && (esCredito(evento.kind) || esPrestamo(evento.kind))) {
+    // Ojo: si al cobrar el saldo topó en 0 (`GREATEST`), aquí vuelve de más.
+    // Es preferible a dejarlo de menos, y se corrige con “Cotejar con el banco”.
+    await q(
+      `UPDATE financial_accounts
+          SET balance_centavos = balance_centavos + $1
+        WHERE id = $2`,
+      [centavos, evento.account_id]
+    );
+  }
+}
