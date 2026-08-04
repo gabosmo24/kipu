@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { colorValido, type RepetirTipo } from "@/lib/agenda-ui";
+import { esquemaAgenda } from "@/lib/agenda-esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type EventoState = { ok: boolean; errors: string[] };
+export type EventoState = EstadoForm;
 
 const TIPOS = new Set(["evento", "recordatorio"]);
 const REPETIR_TIPOS = new Set(["no", "diario", "semanal", "mensual", "anual"]);
@@ -19,7 +21,7 @@ function revalidar() {
 
 /** Crea o edita un evento o un recordatorio de la agenda. */
 export async function guardarAgendaAction(
-  _prev: EventoState,
+  prev: EventoState,
   fd: FormData
 ): Promise<EventoState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -49,29 +51,33 @@ export async function guardarAgendaAction(
 
   const repetirRaw = String(fd.get("repetir_tipo") ?? "no");
   const repetirTipo = (REPETIR_TIPOS.has(repetirRaw) ? repetirRaw : "no") as RepetirTipo;
-  const cadaRaw = Number(String(fd.get("repetir_cada") ?? "1"));
-  const repetirCada =
-    repetirTipo === "no" ? 1 : Math.min(99, Math.max(1, Math.trunc(cadaRaw) || 1));
+  const cadaRaw = String(fd.get("repetir_cada") ?? "").trim();
   const dias = fd
     .getAll("repetir_dias")
     .map((d) => Math.trunc(Number(d)))
     .filter((d) => d >= 0 && d <= 6);
-  const repetirDias = repetirTipo === "semanal" && dias.length > 0 ? dias : null;
   const hastaRaw = String(fd.get("repetir_hasta") ?? "").trim();
-  const repetirHasta =
-    repetirTipo !== "no" && /^\d{4}-\d{2}-\d{2}$/.test(hastaRaw) ? hastaRaw : null;
 
-  const errors: string[] = [];
-  if (!titulo) errors.push("Título requerido");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) errors.push("Fecha requerida");
-  if (!todoElDia && horaRaw && !HORA.test(horaRaw)) errors.push("Hora inválida");
-  if (hora && horaFin && horaFin < hora)
-    errors.push("La hora de fin debe ir después de la de inicio");
-  if (repetirTipo === "semanal" && !repetirDias)
-    errors.push("Elige al menos un día de la semana");
-  if (repetirHasta && repetirHasta < fecha)
-    errors.push("La repetición no puede terminar antes de empezar");
-  if (errors.length) return { ok: false, errors };
+  const repite = repetirTipo !== "no";
+  const revision = revisar(
+    esquemaAgenda({ todoElDia, repite, esSemanal: repetirTipo === "semanal" }),
+    {
+      titulo,
+      fecha,
+      hora: todoElDia ? "" : horaRaw,
+      hora_fin: todoElDia ? "" : horaFinRaw,
+      repetir_cada: cadaRaw === "" ? null : Number(cadaRaw),
+      repetir_dias: dias,
+      repetir_hasta: repite ? hastaRaw : "",
+    },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
+
+  const repetirCada = repite ? (revision.datos.repetir_cada ?? 1) : 1;
+  const repetirDias = repetirTipo === "semanal" ? dias : null;
+  const repetirHasta = repite && /^\d{4}-\d{2}-\d{2}$/.test(hastaRaw) ? hastaRaw : null;
 
   const valores = [
     titulo,

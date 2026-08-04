@@ -19,7 +19,9 @@ import type { AgendaEvento } from "@/lib/agenda";
 import { useProyectosAgenda } from "./proyectos-context";
 import { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
-import Campo, { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { Grupo, campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
+import CampoNumero from "@/components/ui/campo-numero";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { clasesChipFiltro } from "@/components/ui/chip";
@@ -85,6 +87,7 @@ export default function AgendarForm({
       : alerta;
 
   const [state, formAction, pending] = useActionState(guardarAgendaAction, initial);
+  const intento = state.intento ?? 0;
   const cerrarModal = useModalClose();
   const confirmar = useConfirm();
   const formRef = useRef<HTMLFormElement>(null);
@@ -154,12 +157,18 @@ export default function AgendarForm({
         ))}
       </Segmentado>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Campo label="Título" className="col-span-2">
+      {/* `key` por intento: React 19 resetea el formulario al terminar la
+          acción, también cuando terminó en error, y sin remontar los campos con
+          los valores devueltos señalar el fallo vendría con borrar lo tecleado.
+          Va en el contenedor y no campo por campo porque aquí todo el estado
+          —fecha, días, color, alerta— vive en este componente, no dentro de los
+          hijos: remontarlos no pierde nada. */}
+      <div className="grid grid-cols-2 gap-3" key={intento}>
+        <Campo label="Título" className="col-span-2" error={state.campos?.titulo}>
           <input
             name="titulo"
             required
-            defaultValue={evento?.titulo ?? ""}
+            defaultValue={state.valores?.titulo ?? evento?.titulo ?? ""}
             placeholder={esEvento ? "Ej. Junta con el contador" : "Ej. Pagar la tenencia"}
             autoComplete="off"
             className={campoCls}
@@ -167,10 +176,8 @@ export default function AgendarForm({
         </Campo>
 
         {/* Un grupo de botones no lleva `<label>`: una etiqueta nombra a UN
-            control, y aquí hay ocho. `role="group"` con su propio nombre es lo
-            que hace que un lector anuncie "Color, grupo" al entrar. */}
-        <div className="col-span-2" role="group" aria-label="Color">
-          <span className={etiquetaCls}>Color</span>
+            control, y aquí hay ocho. */}
+        <Grupo label="Color" className="col-span-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {COLORES_AGENDA.map((c) => (
               <button
@@ -218,9 +225,13 @@ export default function AgendarForm({
               <span className="font-mono text-micro text-muted">{color.toUpperCase()}</span>
             )}
           </div>
-        </div>
+        </Grupo>
 
-        <Campo label={editar && repetir !== "no" ? "Empieza" : "Fecha"} className={todoElDia ? "col-span-2" : ""}>
+        <Campo
+          label={editar && repetir !== "no" ? "Empieza" : "Fecha"}
+          className={todoElDia ? "col-span-2" : ""}
+          error={state.campos?.fecha}
+        >
           {/* En una serie se edita el arranque, no el día que se abrió. */}
           <input
             name="fecha"
@@ -233,19 +244,19 @@ export default function AgendarForm({
         </Campo>
         {!todoElDia && (
           <div className="grid grid-cols-2 gap-2">
-            <Campo label="De">
+            <Campo label="De" error={state.campos?.hora}>
               <input
                 name="hora"
                 type="time"
-                defaultValue={evento?.hora ?? ""}
+                defaultValue={state.valores?.hora ?? evento?.hora ?? ""}
                 className={campoCls}
               />
             </Campo>
-            <Campo label="A">
+            <Campo label="A" error={state.campos?.hora_fin}>
               <input
                 name="hora_fin"
                 type="time"
-                defaultValue={evento?.hora_fin ?? ""}
+                defaultValue={state.valores?.hora_fin ?? evento?.hora_fin ?? ""}
                 className={campoCls}
               />
             </Campo>
@@ -265,7 +276,7 @@ export default function AgendarForm({
           <Campo label="Ubicación" className="col-span-2">
             <input
               name="lugar"
-              defaultValue={evento?.lugar ?? ""}
+              defaultValue={state.valores?.lugar ?? evento?.lugar ?? ""}
               placeholder="Ej. Oficina, Zoom…"
               autoComplete="off"
               className={campoCls}
@@ -277,7 +288,9 @@ export default function AgendarForm({
           <Campo label="Proyecto" className="col-span-2">
             <select
               name="proyecto_id"
-              defaultValue={evento?.proyecto_id ?? proyectoId ?? ""}
+              defaultValue={
+                state.valores?.proyecto_id ?? evento?.proyecto_id ?? proyectoId ?? ""
+              }
               className={campoCls}
             >
               <option value="">Sin proyecto</option>
@@ -307,8 +320,7 @@ export default function AgendarForm({
             lleva el nombre y cada uno el suyo, si no el segundo se anuncia
             como un selector suelto sin decir de qué. */}
         {alerta === PERSONALIZADA && (
-          <div role="group" aria-label="Antes del evento">
-            <span className={etiquetaCls}>Antes del evento</span>
+          <Grupo label="Antes del evento">
             <div className="flex gap-2">
               <input
                 type="text"
@@ -330,7 +342,7 @@ export default function AgendarForm({
                 <option value="h">horas</option>
               </select>
             </div>
-          </div>
+          </Grupo>
         )}
 
         <Campo label="Repetir" className={repetir === "no" ? "col-span-2" : ""}>
@@ -347,14 +359,15 @@ export default function AgendarForm({
           </select>
         </Campo>
         {repetir !== "no" && (
-          <Campo label="Cada">
+          <Campo label="Cada" error={state.campos?.repetir_cada}>
             <div className="flex items-center gap-2">
-              <input
+              {/* `type="number"` acepta `e`, `+` y `-` y devuelve cadena vacía
+                  cuando no puede leerlo: escribir "2e5" mandaba nada al
+                  servidor. `CampoNumero` no los deja entrar. */}
+              <CampoNumero
                 name="repetir_cada"
-                type="number"
-                min="1"
-                max="99"
-                defaultValue={evento?.repetir_cada ?? 1}
+                maxLength={2}
+                defaultValue={state.valores?.repetir_cada ?? evento?.repetir_cada ?? 1}
                 className={campoCls}
               />
               <span className="shrink-0 text-xs text-muted">{unidad}</span>
@@ -362,7 +375,11 @@ export default function AgendarForm({
           </Campo>
         )}
         {repetir === "semanal" && (
-          <Campo label="¿Qué días?" className="col-span-2 -mt-1">
+          <Grupo
+            label="¿Qué días?"
+            className="col-span-2 -mt-1"
+            error={state.campos?.repetir_dias}
+          >
             <div className="flex gap-1.5">
               {DIAS_SEMANA.map((d, i) => (
                 <label
@@ -381,7 +398,7 @@ export default function AgendarForm({
                 </label>
               ))}
             </div>
-          </Campo>
+          </Grupo>
         )}
 
         {ajustaFinDeMes && (
@@ -393,8 +410,11 @@ export default function AgendarForm({
         )}
 
         {repetir !== "no" && (
-          <div className="col-span-2 -mt-1" role="group" aria-label="Termina">
-            <span className={etiquetaCls}>Termina</span>
+          <Grupo
+            label="Termina"
+            className="col-span-2 -mt-1"
+            error={state.campos?.repetir_hasta}
+          >
             <div className="flex gap-2">
               <select
                 aria-label="Cuándo termina la serie"
@@ -416,7 +436,7 @@ export default function AgendarForm({
                 />
               )}
             </div>
-          </div>
+          </Grupo>
         )}
 
         {esEvento && (
@@ -425,7 +445,7 @@ export default function AgendarForm({
               <textarea
                 name="notas"
                 rows={2}
-                defaultValue={evento?.notas ?? ""}
+                defaultValue={state.valores?.notas ?? evento?.notas ?? ""}
                 placeholder="Lo que quieras recordar del evento"
                 className={`${campoCls} resize-y`}
               />
@@ -434,13 +454,9 @@ export default function AgendarForm({
         )}
       </div>
 
-      {state.errors.length > 0 && (
-        <ul className="mt-3 text-xs text-danger">
-          {state.errors.map((e) => (
-            <li key={e}>• {e}</li>
-          ))}
-        </ul>
-      )}
+      {/* Aquí abajo ya solo cae lo que no es de ningún campo. Todo lo que el
+          esquema sabe señalar se pinta junto a su control. */}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex justify-end gap-2">
         <button

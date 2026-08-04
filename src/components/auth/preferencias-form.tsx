@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { guardarPreferenciasAction, type PrefState } from "@/app/perfil/actions";
 import { MONEDAS } from "@/lib/finanzas/dominio";
 import type { Usuario } from "@/lib/auth";
-import Campo, { campoCls } from "@/components/ui/campo";
+import Campo, { Grupo, campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 
@@ -39,7 +39,11 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
         </p>
       </Campo>
 
-      <Campo label="Módulos activos">
+      {/* `Grupo` y no `Campo`: son varias casillas, cada una con su etiqueta.
+          Un `<label>` alrededor de todas no nombra a ninguna —el nombre se
+          calcula concatenando lo de dentro, así que cada casilla se anunciaba
+          con el texto de las cinco— y encima quedaban etiquetas anidadas. */}
+      <Grupo label="Módulos activos">
         <div className="space-y-2">
           {MODULOS.map((m) => (
             <label
@@ -60,7 +64,7 @@ export default function PreferenciasForm({ user }: { user: Usuario }) {
             </label>
           ))}
         </div>
-      </Campo>
+      </Grupo>
 
       <MensajeError errores={state.error} />
       {state.ok && (

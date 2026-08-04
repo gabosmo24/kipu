@@ -34,7 +34,7 @@ bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
 | | archivo | qué gana |
 |---|---|---|
 | ~~1~~ | ~~`movimiento-form` + `createMovimientoAction`~~ | **hecho** |
-| 2 | `agenda/actions.ts` + `agendar-form` | fechas y repeticiones, donde más se equivoca uno |
+| ~~2~~ | ~~`agenda/actions.ts` + `agendar-form`~~ | **hecho** |
 | 3 | `pendientes/actions.ts` | ya tiene 4 campos marcados; falta el resto |
 | 4 | `finanzas/presupuesto/actions.ts` | 11 errores en bolsa, el que más |
 | 5 | el resto | pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos |
@@ -192,9 +192,19 @@ modal declarado dentro de una tarjeta te metía a la cuenta.
 Para que un campo no acepte letras va `CampoNumero`, que bloquea en
 `beforeinput`.
 
-**`Campo` enlaza la ayuda y el error al PRIMER elemento de sus hijos.** Si un
-campo lleva el control más una nota al lado, sigue funcionando; pero si algún
-día el control deja de ir primero, el enlace se va en silencio.
+**`Campo` enlaza la ayuda y el error al primer elemento de sus hijos, entrando
+en las cajas de maquetación.** Si el control va dentro de un `<div className=
+"flex">` —junto a su unidad, por ejemplo— lo encuentra igual. Antes no: el
+mensaje quedaba colgado del `<div>`, que para un lector no existe. Pasó en
+"Cada [2] semanas" y solo se vio midiendo `aria-invalid` en el navegador.
+
+**Varios controles para una pregunta van en `Grupo`, no en `Campo`.** Un
+`<label>` nombra a UN control: envolver siete casillas en uno no nombra a
+ninguna —el nombre se calcula concatenando lo de dentro, así que cada casilla se
+anuncia con el texto de todas— y si cada control ya trae su etiqueta, quedan
+etiquetas anidadas, que es HTML inválido. `Grupo` usa `role="group"` con
+`aria-label`. Ojo: **`aria-invalid` no vale en `group`**, así que ahí el error
+solo viaja por `aria-describedby`.
 
 **Un componente propio dentro de `Campo` tiene que reenviar `aria-describedby`
 y `aria-invalid`.** `Campo` se los cuelga al primer elemento, y si ese
