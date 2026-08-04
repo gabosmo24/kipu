@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import { Archive, Users } from "lucide-react";
+import { Archive } from "lucide-react";
 import {
   updateAccountAction,
   archiveAccountAction,
@@ -20,7 +20,7 @@ import { useModalClose } from "@/components/ui/modal";
 import { useConfirm } from "@/components/ui/confirm";
 import FrenteSelect, { type Frente } from "./frente-select";
 import CampoMonto from "@/components/ui/campo-monto";
-import Campo, { campoCls, etiquetaCls } from "@/components/ui/campo";
+import Campo, { campoCls } from "@/components/ui/campo";
 import CampoNumero from "@/components/ui/campo-numero";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
@@ -58,14 +58,17 @@ export default function EditarCuentaForm({
   return (
     <form action={formAction}>
       <input type="hidden" name="id" value={account.id} />
-      <div className="grid grid-cols-2 gap-3">
-        <Campo label="Nombre" className="col-span-2">
+      {/* `key` por intento: React 19 resetea el formulario al terminar la
+          acción, así que sin remontar los campos con los valores devueltos
+          un error de validación borraría todo lo tecleado. */}
+      <div className="grid grid-cols-2 gap-3" key={state.intento ?? 0}>
+        <Campo label="Nombre" className="col-span-2" error={state.campos?.name}>
           <input
-            maxLength={60} name="name" required defaultValue={account.name} className={campoCls} />
+            maxLength={60} name="name" required defaultValue={state.valores?.name ?? account.name} className={campoCls} />
         </Campo>
         <Campo label="Institución">
           <input
-            maxLength={40} name="institution" defaultValue={account.institution ?? ""} className={campoCls} />
+            maxLength={40} name="institution" defaultValue={state.valores?.institution ?? account.institution ?? ""} className={campoCls} />
         </Campo>
         <Campo label="Divisa">
           <select name="currency" defaultValue={account.currency} className={campoCls}>
@@ -93,10 +96,10 @@ export default function EditarCuentaForm({
         ) : (
           <FrenteSelect frentes={frentes} defaultValue={account.entity} />
         )}
-        <Campo label="Últimos 4 dígitos (opcional)">
+        <Campo label="Últimos 4 dígitos (opcional)" error={state.campos?.account_mask}>
           <CampoNumero
             name="account_mask"
-            defaultValue={account.account_mask ?? ""}
+            defaultValue={state.valores?.account_mask ?? account.account_mask ?? ""}
             maxLength={4}
             className={campoCls}
           />
@@ -111,18 +114,18 @@ export default function EditarCuentaForm({
                 className={campoCls}
               />
             </Campo>
-            <Campo label="Día de corte">
-              <CampoNumero name="cut_day" defaultValue={account.cut_day ?? ""} className={campoCls} />
+            <Campo label="Día de corte" error={state.campos?.cut_day}>
+              <CampoNumero name="cut_day" defaultValue={state.valores?.cut_day ?? account.cut_day ?? ""} className={campoCls} />
             </Campo>
-            <Campo label="Día de pago">
-              <CampoNumero name="due_day" defaultValue={account.due_day ?? ""} className={campoCls} />
+            <Campo label="Día de pago" error={state.campos?.due_day}>
+              <CampoNumero name="due_day" defaultValue={state.valores?.due_day ?? account.due_day ?? ""} className={campoCls} />
             </Campo>
           </>
         )}
 
         {(esCred || esPrestamo(account.kind)) && (
-          <Campo label="Día de pago" className="col-span-2">
-            <CampoNumero name="due_day" defaultValue={account.due_day ?? ""} className={campoCls} />
+          <Campo label="Día de pago" className="col-span-2" error={state.campos?.due_day}>
+            <CampoNumero name="due_day" defaultValue={state.valores?.due_day ?? account.due_day ?? ""} className={campoCls} />
           </Campo>
         )}
         {esBien(account.kind) && (
@@ -164,21 +167,22 @@ export default function EditarCuentaForm({
               />
             </Campo>
 
+            {/* Ojo, esto NO es el "Adeudo" de Por cobrar: allá tú pagaste algo
+                de alguien más, y aquí es al revés —la deuda es tuya pero la
+                paga otra persona—. Por eso conserva su nombre. */}
             <div className="col-span-2 rounded-app border border-line p-3">
-              <label className={`${etiquetaCls} flex items-center gap-1.5`}>
-                <Users size={13} className="text-accent" /> Deuda espejo
-              </label>
-              <input
-                name="mirror_holder"
-                defaultValue={account.mirror_holder ?? ""}
-                placeholder="¿Quién paga realmente esta deuda?"
-                className={campoCls}
-              />
-              <p className="mt-1 text-micro text-muted">
-                Déjalo vacío si la pagas tú. Si la paga alguien más (le prestaste la tarjeta,
-                sacaste el crédito para esa persona), escribe su nombre y la deuda dejará de
-                restar de tu patrimonio.
-              </p>
+              <Campo
+                label="Deuda espejo"
+                ayuda="Déjalo vacío si la pagas tú. Si la paga alguien más (le prestaste la tarjeta, sacaste el crédito para esa persona), escribe su nombre y la deuda dejará de restar de tu patrimonio."
+              >
+                <input
+                  name="mirror_holder"
+                  maxLength={60}
+                  defaultValue={account.mirror_holder ?? ""}
+                  placeholder="¿Quién paga realmente esta deuda?"
+                  className={campoCls}
+                />
+              </Campo>
             </div>
           </>
         )}
