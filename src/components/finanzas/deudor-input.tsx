@@ -34,6 +34,11 @@ export default function DeudorInput({
   placeholder = "¿Quién te debe?",
   required,
   className,
+  // `Campo` se los cuelga al primer elemento de sus hijos, que aquí es el
+  // `<div>` que posiciona la lista, no el campo. Se reciben a mano para
+  // ponerlos donde sirven.
+  "aria-describedby": describedby,
+  "aria-invalid": invalido,
 }: {
   name: string;
   deudores: string[];
@@ -41,6 +46,8 @@ export default function DeudorInput({
   placeholder?: string;
   required?: boolean;
   className?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
   const [valor, setValor] = useState(defaultValue);
   const [abierto, setAbierto] = useState(false);
@@ -105,6 +112,8 @@ export default function DeudorInput({
         aria-controls={listaId}
         aria-autocomplete="list"
         aria-activedescendant={desplegado ? `${listaId}-${activo}` : undefined}
+        aria-describedby={describedby}
+        aria-invalid={invalido}
         value={valor}
         placeholder={placeholder}
         onChange={(e) => {

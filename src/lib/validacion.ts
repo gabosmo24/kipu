@@ -57,7 +57,16 @@ export function fallo(
 
   return {
     ok: false,
-    errors: error.issues.map((p) => p.message),
+    // La bolsa se queda **solo con lo que no es de ningún campo**. Repetir aquí
+    // lo que ya está pegado a su control da el mismo mensaje dos veces en la
+    // misma pantalla, y el de abajo —sin nada al lado— parece uno distinto.
+    //
+    // El precio es que un formulario que no pinte `campos` se traga el error en
+    // silencio. Por eso van juntos: migrar una acción a esquema **es** también
+    // pintar el `error` de cada campo que el esquema puede señalar.
+    errors: error.issues
+      .filter((p) => typeof p.path[0] !== "string")
+      .map((p) => p.message),
     campos,
     valores,
     intento: (prev?.intento ?? 0) + 1,

@@ -83,9 +83,62 @@ export const esquemaCuentaEditada = z.object({
   due_day: rango(1, 31, "El día de pago va de 1 a 31"),
 });
 
+/**
+ * Alta y edición de un movimiento (ingreso o egreso).
+ *
+ * Es una función que devuelve el esquema, y no un esquema fijo, porque la mitad
+ * de las reglas dependen de **cómo venga armado el formulario**: el deudor solo
+ * se exige cuando hay que crear el por-cobrar, la cuenta solo cuando el ingreso
+ * salda uno, y los meses solo si se eligió "a meses". Esas banderas no son
+ * campos —no hay control que las pinte—, así que meterlas dentro del objeto las
+ * dejaría a un `path` de distancia de convertirse en un error colgado de un
+ * control que no existe.
+ *
+ * Lo que **no** está aquí son las reglas de negocio: "el cobro excede el
+ * restante", "este por cobrar ya está cerrado" y "cuenta destino no encontrada"
+ * salen de `aplicarCobro` y se quedan a nivel de formulario. Colgarlas de un
+ * input diría que el campo está mal escrito, cuando el problema es el estado de
+ * otra cosa.
+ */
+export const esquemaMovimiento = (contexto: {
+  /** Va a crear el por-cobrar: hace falta saber quién debe. */
+  creaPorCobrar: boolean;
+  /** Ingreso que salda un por-cobrar: el dinero tuvo que entrar a algún lado. */
+  saldaCobro: boolean;
+  /** Se eligió "a meses". */
+  aMeses: boolean;
+}) =>
+  z.object({
+    name: z.string().min(1, "Ponle un concepto").max(60, "Máximo 60 caracteres"),
+    amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+    event_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Escoge una fecha con día, mes y año"),
+    account_id: z
+      .string()
+      .nullable()
+      // Sin cuenta el movimiento normal sigue siendo válido —dinero que salió
+      // sin anotar de dónde—, pero un cobro no: el dinero entró a algún lado y
+      // sin eso no hay a qué sumarle.
+      .refine((v) => !contexto.saldaCobro || !!v, "Dime a qué cuenta entró"),
+    espejo_deudor: z
+      .string()
+      .refine((v) => !contexto.creaPorCobrar || v.length > 0, "Indica quién te debe"),
+    installments_total: z
+      .number()
+      .nullable()
+      .refine(
+        (v) => !contexto.aMeses || (v != null && Number.isInteger(v) && v >= 2 && v <= 60),
+        "Los meses van de 2 a 60"
+      ),
+  });
+
+// `account_id` no va aquí: no hay control que lo pinte —viaja en un campo
+// oculto— y la acción ya corta antes con "Crédito no identificado". Como campo
+// del esquema, el mensaje se habría colgado de un control inexistente y no lo
+// habría visto nadie.
 export const esquemaDatosCredito = z
   .object({
-    account_id: z.string().min(1, "Crédito no identificado"),
     interest_rate: rango(0, 200, "La tasa va de 0 a 200%"),
     interest_rate_cat: rango(0, 200, "El CAT va de 0 a 200%"),
     installments_total: rango(1, 600, "El plazo va de 1 a 600 meses"),

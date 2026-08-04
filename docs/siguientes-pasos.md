@@ -33,7 +33,7 @@ bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
 
 | | archivo | qué gana |
 |---|---|---|
-| 1 | `movimiento-form` + `createMovimientoAction` | es el formulario más usado de la app |
+| ~~1~~ | ~~`movimiento-form` + `createMovimientoAction`~~ | **hecho** |
 | 2 | `agenda/actions.ts` + `agendar-form` | fechas y repeticiones, donde más se equivoca uno |
 | 3 | `pendientes/actions.ts` | ya tiene 4 campos marcados; falta el resto |
 | 4 | `finanzas/presupuesto/actions.ts` | 11 errores en bolsa, el que más |
@@ -50,14 +50,35 @@ resolvieron devolviendo `campos: { titulo: "Ponle un título" }` y ya. Lo que
 faltaba era el nombre del campo en la respuesta, no la maquinaria de validación.
 Zod se gana el sitio cuando hay **rangos** o **reglas entre dos campos**.
 
+**Cuando las reglas dependen de cómo venga el formulario, el esquema es una
+función.** En el movimiento, el deudor solo se exige si hay que crear el
+por-cobrar, la cuenta solo si el ingreso salda uno, y los meses solo con "a
+meses". Esas banderas no son campos —no hay control que las pinte—, así que
+entran por parámetro (`esquemaMovimiento({...})`) y no como claves del objeto:
+dentro estarían a un `path` de acabar colgadas de un control inexistente.
+
+**La bolsa de `errors` ya solo trae lo que no es de ningún campo.** Antes
+`fallo()` devolvía todos los mensajes y también los pegaba a su control: el
+mismo texto dos veces en pantalla, y el de abajo parecía otro problema. El
+precio es que **un formulario que no pinte `campos` se traga el error en
+silencio**, así que migrar una acción es también repasar que cada clave del
+esquema tenga su `error={state.campos?.X}`.
+
 ---
 
 ## 2. El reseteo de React 19 viaja con zod
 
 **React 19 resetea el formulario cuando la acción termina, también si terminó en
 error.** O sea que sin esto, señalar el campo malo viene acompañado de borrar
-todo lo tecleado. Hoy está resuelto en **dos** formularios (`nueva-cuenta-form`,
-`credito-datos-form`).
+todo lo tecleado.
+
+**Solo alcanza a los campos no controlados.** Medido en el navegador: lo que
+guarda su valor en estado de React —`CampoMonto` con `value`, `DeudorInput`,
+`PlanCobro`, `CategoriaSelect`— sobrevive al reseteo sin hacer nada. Por eso en
+`movimiento-form` el `key={intento}` va **campo por campo** y no en el
+contenedor: remontar el contenedor vaciaría justo a los que no lo necesitaban.
+Donde todos los campos son no controlados (`nueva-cuenta-form`), el `key` en el
+contenedor sale más corto.
 
 **No es un paso aparte: es parte de migrar cada formulario.** Si se hace zod sin
 esto, la pantalla queda peor que antes — ahora sí te dice qué está mal, y de
@@ -148,6 +169,13 @@ Para que un campo no acepte letras va `CampoNumero`, que bloquea en
 **`Campo` enlaza la ayuda y el error al PRIMER elemento de sus hijos.** Si un
 campo lleva el control más una nota al lado, sigue funcionando; pero si algún
 día el control deja de ir primero, el enlace se va en silencio.
+
+**Un componente propio dentro de `Campo` tiene que reenviar `aria-describedby`
+y `aria-invalid`.** `Campo` se los cuelga al primer elemento, y si ese
+componente no los pasa a su `<input>` se pierden ahí: el mensaje se pinta y el
+campo no lo señala —lo peor de los dos mundos, porque *parece* que quedó—.
+`CampoNumero` ya los pasaba con su `{...resto}`; `CampoMonto` y `DeudorInput`
+los reciben por nombre, porque sacan más de un elemento y hay que elegir cuál.
 
 **El movimiento no respeta `prefers-reduced-motion`, y es deliberado.** Si entra
 una animación **larga, en bucle o de recorrido amplio**, esa sí debe respetarlo:

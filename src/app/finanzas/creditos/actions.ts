@@ -280,7 +280,6 @@ export async function guardarDatosCreditoAction(
   // Las mismas reglas de antes, pero cada mensaje sabe de qué campo salió: la
   // pantalla lo pinta junto al control en vez de dejar la lista al pie.
   const revision = esquemaDatosCredito.safeParse({
-    account_id: accountId,
     interest_rate: tasa,
     interest_rate_cat: cat,
     installments_total: plazo,

@@ -22,6 +22,8 @@ import { fechaMx } from "@/lib/fechas";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { Chip } from "@/components/ui/chip";
+import { MensajeError } from "@/components/ui/paneles";
+import type { EstadoForm } from "@/lib/validacion";
 
 export default function MovimientoItem({
   mov,
@@ -36,7 +38,12 @@ export default function MovimientoItem({
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState(false);
   const [tipo, setTipo] = useState<"inflow" | "outflow">(mov.event_type);
-  const [error, setError] = useState<string | null>(null);
+  // Aquí no se usa `useActionState`: el guardado pasa por una confirmación, así
+  // que la acción se llama a mano. Pero lo que devuelve es el mismo estado, y
+  // se guarda entero para poder pintar el error donde va. La ventaja de este
+  // camino es que React no resetea nada —no hay `action` en el `<form>`—, así
+  // que no hacen falta ni `valores` ni `intento`.
+  const [fallo, setFallo] = useState<EstadoForm | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmar = useConfirm();
   const inflow = mov.event_type === "inflow";
@@ -69,8 +76,8 @@ export default function MovimientoItem({
             : await createMovimientoAction({ ok: false, errors: [] }, fd);
           if (res.ok) {
             setEditando(false);
-            setError(null);
-          } else setError(res.errors.join("; "));
+            setFallo(null);
+          } else setFallo(res);
         }),
     });
   }
@@ -126,7 +133,7 @@ export default function MovimientoItem({
               <input name="event_date" type="date" defaultValue={mov.event_date} className={campoClsSm} />
             </Campo>
           </div>
-          {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
+          <MensajeError errores={fallo?.errors ?? null} />
           <div className="mt-3 flex justify-end gap-2">
             <button
               type="button"
@@ -163,7 +170,7 @@ export default function MovimientoItem({
             ))}
           </Segmentado>
           <div className="grid grid-cols-2 gap-2">
-            <Campo label="Concepto" className="col-span-2">
+            <Campo label="Concepto" className="col-span-2" error={fallo?.campos?.name}>
               <input
                 maxLength={60}
                 name="name"
@@ -172,14 +179,14 @@ export default function MovimientoItem({
                 className={campoClsSm}
               />
             </Campo>
-            <Campo label="Monto">
+            <Campo label="Monto" error={fallo?.campos?.amount}>
               <CampoMonto
                 name="amount"
                 defaultValue={(mov.amount ?? 0).toFixed(2)}
                 className={campoClsSm}
               />
             </Campo>
-            <Campo label="Fecha">
+            <Campo label="Fecha" error={fallo?.campos?.event_date}>
               <input
                 name="event_date"
                 type="date"
@@ -187,7 +194,10 @@ export default function MovimientoItem({
                 className={campoClsSm}
               />
             </Campo>
-            <Campo label={inflow ? "Cuenta destino" : "Cuenta / forma de pago"}>
+            <Campo
+              label={inflow ? "Cuenta destino" : "Cuenta / forma de pago"}
+              error={fallo?.campos?.account_id}
+            >
               <select name="account_id" defaultValue={mov.account_id ?? ""} className={campoClsSm}>
                 <option value="">Sin cuenta</option>
                 {accounts.map((a) => (
@@ -229,7 +239,11 @@ export default function MovimientoItem({
             {mov.receivable_id && (
               <>
               <input type="hidden" name="receivable_id" value={mov.receivable_id} />
-              <Campo label="Quién te lo debe" className="col-span-2">
+              <Campo
+                label="Quién te lo debe"
+                className="col-span-2"
+                error={fallo?.campos?.espejo_deudor}
+              >
                 <input
                   name="espejo_deudor"
                   defaultValue={mov.receivable_debtor ?? ""}
@@ -254,7 +268,7 @@ export default function MovimientoItem({
               />
             </div>
           )}
-          {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
+          <MensajeError errores={fallo?.errors ?? null} />
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => setEditando(false)} className="rounded-app px-3 py-1.5 text-xs text-muted hover:bg-surface-2">
               Cancelar

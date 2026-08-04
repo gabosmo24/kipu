@@ -59,6 +59,13 @@ export default function CampoMonto({
   max,
   id,
   autoFocus,
+  // `Campo` le cuelga estos dos al primer elemento de sus hijos, y hasta hoy
+  // aquí se perdían: el mensaje de error se pintaba, pero el campo no lo
+  // señalaba ni se anunciaba como error. Como el componente saca dos inputs
+  // —el visible y el oculto que viaja al servidor— tienen que ir al visible,
+  // que es el que se enfoca.
+  "aria-describedby": describedby,
+  "aria-invalid": invalido,
 }: {
   name: string;
   /** Modo controlado: número crudo ("1234.5"). */
@@ -74,6 +81,8 @@ export default function CampoMonto({
   max?: number;
   id?: string;
   autoFocus?: boolean;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
   // Si viene `value`, el monto lo manda el padre; si no, lo guarda el campo.
   const [interno, setInterno] = useState(() =>
@@ -126,6 +135,8 @@ export default function CampoMonto({
         required={required}
         disabled={disabled}
         autoFocus={autoFocus}
+        aria-describedby={describedby}
+        aria-invalid={invalido}
         className={className}
         onChange={(e) => aplicar(e.target.value, e.target.selectionStart ?? e.target.value.length)}
         onKeyDown={(e) => {

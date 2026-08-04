@@ -15,8 +15,12 @@ import {
   FRENTES_BASE,
 } from "@/lib/finanzas/dominio";
 import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
-import { esquemaCuentaNueva, esquemaCuentaEditada } from "@/lib/finanzas/esquemas";
-import { fallo, type EstadoForm } from "@/lib/validacion";
+import {
+  esquemaCuentaNueva,
+  esquemaCuentaEditada,
+  esquemaMovimiento,
+} from "@/lib/finanzas/esquemas";
+import { fallo, revisar, type EstadoForm } from "@/lib/validacion";
 
 /** 'YYYY-MM-DD' + n meses (recorta al último día del mes destino). */
 function addMonths(iso: string, n: number): string {
@@ -262,11 +266,11 @@ export async function eliminarFrenteAction(key: string) {
 
 /* ---- Movimientos (ingresos / egresos) ---- */
 
-export type MovimientoState = { ok: boolean; errors: string[] };
+export type MovimientoState = EstadoForm;
 
 // Firma compatible con useActionState: (prevState, formData).
 export async function createMovimientoAction(
-  _prev: MovimientoState,
+  prev: MovimientoState,
   fd: FormData
 ): Promise<MovimientoState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -275,7 +279,8 @@ export async function createMovimientoAction(
     String(fd.get("event_type") ?? "outflow") === "inflow" ? "inflow" : "outflow";
   const name = String(fd.get("name") ?? "").trim();
   const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
-  const centavos = Math.round((Number(amountRaw) || 0) * 100);
+  const monto = Number(amountRaw) || 0;
+  const centavos = Math.round(monto * 100);
   const accountId = String(fd.get("account_id") ?? "").trim() || null;
   let category = String(fd.get("category") ?? "").trim() || null;
   if ((!category || category === "otros") && name) {
@@ -296,24 +301,30 @@ export async function createMovimientoAction(
   // Egreso espejo: lo pagas tú pero te lo deben; genera el por-cobrar.
   const espejoDeudor = String(fd.get("espejo_deudor") ?? "").trim();
   const espejoPlan = String(fd.get("plan") ?? "single");
-  const espejoMesesRaw = Number(String(fd.get("installments_total") ?? ""));
-  const espejoMeses =
-    espejoPlan === "msi" && Number.isFinite(espejoMesesRaw) && espejoMesesRaw > 1
-      ? Math.min(Math.trunc(espejoMesesRaw), 60)
-      : null;
+  const mesesRaw = String(fd.get("installments_total") ?? "").trim();
 
-  const errors: string[] = [];
-  if (!name) errors.push("Concepto requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
-  // Se exige deudor solo cuando hay que CREAR el por-cobrar. Viniendo de uno
-  // que ya existe (`receivableId`) el deudor ya está puesto, y pedirlo otra vez
-  // rechazaba el guardado sin que se entendiera por qué.
-  if (category === "espejo" && !editId && !receivableId && !espejoDeudor)
-    errors.push("Indica quién te debe");
-  if (category === "espejo" && espejoPlan === "msi" && !espejoMeses)
-    errors.push("Los meses deben ser 2 o más");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaMovimiento({
+      // Se exige deudor solo cuando hay que CREAR el por-cobrar. Viniendo de uno
+      // que ya existe (`receivableId`) el deudor ya está puesto, y pedirlo otra
+      // vez rechazaba el guardado sin que se entendiera por qué.
+      creaPorCobrar: category === "espejo" && !editId && !receivableId,
+      saldaCobro: !editId && type === "inflow" && !!receivableId,
+      aMeses: category === "espejo" && espejoPlan === "msi",
+    }),
+    {
+      name,
+      amount: monto,
+      event_date: date,
+      account_id: accountId,
+      espejo_deudor: espejoDeudor,
+      installments_total: mesesRaw === "" ? null : Number(mesesRaw),
+    },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
+  const espejoMeses = espejoPlan === "msi" ? revision.datos.installments_total : null;
 
   if (!editId && type === "inflow" && receivableId) {
     const res = await aplicarCobro({

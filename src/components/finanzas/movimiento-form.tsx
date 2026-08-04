@@ -16,6 +16,7 @@ import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
 import { useAlGuardar } from "@/components/ui/al-guardar";
@@ -70,6 +71,7 @@ export default function MovimientoForm({
   );
   const cerrarModal = useModalClose();
   const formRef = useRef<HTMLFormElement>(null);
+  const intento = state.intento ?? 0;
 
   // Al guardar con éxito, limpiar el formulario.
   useAlGuardar(state, () => {
@@ -133,13 +135,21 @@ export default function MovimientoForm({
         </div>
       )}
 
+      {/* React 19 resetea el formulario al terminar la acción, también cuando
+          terminó en error: sin remontar, señalar el campo malo vendría con
+          borrar todo lo demás. El `key` va campo por campo y no en el
+          contenedor —como en los otros formularios— porque aquí adentro viven
+          `CategoriaSelect`, `DeudorInput` y `PlanCobro`, que guardan su valor
+          en estado propio: remontarlos los vaciaría justo cuando no hace falta,
+          porque el reseteo de React no los toca. */}
       <div className="grid grid-cols-2 gap-3">
-        <Campo label="Concepto" className="col-span-2">
+        <Campo label="Concepto" className="col-span-2" error={state.campos?.name}>
           <input
+            key={`name-${intento}`}
             maxLength={60}
             name="name"
             required
-            defaultValue={ligarACobro?.concepto ?? ""}
+            defaultValue={state.valores?.name ?? ligarACobro?.concepto ?? ""}
             placeholder={
               tipo === "inflow" ? "Ej. Nómina, Venta…" : "Ej. Súper, Renta…"
             }
@@ -147,7 +157,7 @@ export default function MovimientoForm({
             className={campoCls}
           />
         </Campo>
-        <Campo label="Monto">
+        <Campo label="Monto" error={state.campos?.amount}>
         <CampoMonto
           name="amount"
           max={cobro ? cobro.amount : undefined}
@@ -157,11 +167,18 @@ export default function MovimientoForm({
           className={campoCls}
         />
         </Campo>
-        <Campo label="Fecha">
-          <input name="event_date" type="date" defaultValue={todayMx()} className={campoCls} />
+        <Campo label="Fecha" error={state.campos?.event_date}>
+          <input
+            key={`fecha-${intento}`}
+            name="event_date"
+            type="date"
+            defaultValue={state.valores?.event_date ?? todayMx()}
+            className={campoCls}
+          />
         </Campo>
         <Campo
           className={esCobro ? "col-span-2" : ""}
+          error={state.campos?.account_id}
           label={
             esCobro
               ? "¿A qué cuenta entró?"
@@ -171,8 +188,9 @@ export default function MovimientoForm({
           }
         >
           <select
+            key={`cuenta-${intento}`}
             name="account_id"
-            defaultValue={accountId ?? ""}
+            defaultValue={state.valores?.account_id ?? accountId ?? ""}
             required={esCobro}
             className={campoCls}
           >
@@ -197,7 +215,12 @@ export default function MovimientoForm({
         )}
         {!esCobro && !esEspejo && subOptions.length > 0 && (
           <Campo label="Subcategoría" className="col-span-2">
-          <select name="subcategory" defaultValue="" className={campoCls}>
+          <select
+            key={`sub-${intento}`}
+            name="subcategory"
+            defaultValue={state.valores?.subcategory ?? ""}
+            className={campoCls}
+          >
             <option value="">Sin subcategoría</option>
             {subOptions.map((s) => (
               <option key={s.id} value={s.id}>
@@ -212,7 +235,12 @@ export default function MovimientoForm({
             ningún proyecto en particular. */}
         {proyectos.length > 0 && !esCobro && (
           <Campo label="Proyecto (opcional)" className="col-span-2">
-            <select name="proyecto_id" defaultValue={proyectoId ?? ""} className={campoCls}>
+            <select
+              key={`proyecto-${intento}`}
+              name="proyecto_id"
+              defaultValue={state.valores?.proyecto_id ?? proyectoId ?? ""}
+              className={campoCls}
+            >
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -262,14 +290,19 @@ export default function MovimientoForm({
               <Users size={13} className="text-accent" /> Se creará un por-cobrar
             </div>
             <div className="col-span-2">
-              <DeudorInput
-                name="espejo_deudor"
-                required
-                deudores={deudores}
-                className={campoCls}
-              />
+              <Campo label="¿Quién te lo debe?" error={state.campos?.espejo_deudor}>
+                <DeudorInput
+                  name="espejo_deudor"
+                  required
+                  deudores={deudores}
+                  className={campoCls}
+                />
+              </Campo>
             </div>
-            <PlanCobro montoTotal={Number(monto) || null} />
+            <PlanCobro
+              montoTotal={Number(monto) || null}
+              error={state.campos?.installments_total}
+            />
             <p className="col-span-2 text-micro text-muted">
               Aparecerá en <span className="text-text">Por cobrar</span> a nombre de esa persona.
             </p>
@@ -337,13 +370,10 @@ export default function MovimientoForm({
         )}
       </div>
 
-      {state.errors.length > 0 && (
-        <ul className="mt-3 text-xs text-danger">
-          {state.errors.map((e) => (
-            <li key={e}>• {e}</li>
-          ))}
-        </ul>
-      )}
+      {/* Aquí abajo ya solo cae lo que no es de ningún campo: "el cobro excede
+          el restante", "este por cobrar ya está cerrado". Lo que sí tiene
+          control se pinta junto a él. */}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex justify-end">
         <button

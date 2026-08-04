@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { mxn } from "@/lib/finanzas/dominio";
 import { campoCls } from "@/components/ui/campo";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
@@ -13,6 +13,7 @@ export default function PlanCobro({
   defaultMeses = 3,
   defaultPlan = "single",
   onPlanChange,
+  error,
 }: {
   /** Total en pesos, solo para mostrar la mensualidad estimada. */
   montoTotal?: number | null;
@@ -20,9 +21,12 @@ export default function PlanCobro({
   defaultPlan?: "single" | "msi";
   /** Para que el formulario ajuste sus rótulos (ej. "Primer pago"). */
   onPlanChange?: (plan: "single" | "msi") => void;
+  /** Lo que el servidor rechazó del número de meses. */
+  error?: string;
 }) {
   const [plan, setPlan] = useState<"single" | "msi">(defaultPlan);
   const [meses, setMeses] = useState(String(defaultMeses));
+  const errorId = useId();
 
   const n = Number(meses);
   const mensual =
@@ -64,11 +68,18 @@ export default function PlanCobro({
             onChange={(e) => setMeses(e.target.value)}
             placeholder="Meses"
             aria-label="Número de mensualidades"
+            aria-describedby={error ? errorId : undefined}
+            aria-invalid={error ? true : undefined}
             className={campoCls}
           />
           <p className="text-micro text-muted">
             {mensual ? `≈ ${mxn(mensual)} al mes` : "Número de mensualidades."}
           </p>
+          {error && (
+            <p id={errorId} className="col-span-2 text-micro leading-snug text-danger">
+              {error}
+            </p>
+          )}
         </div>
       )}
     </>

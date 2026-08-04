@@ -188,58 +188,105 @@ export default function NuevaCuentaForm({
               ? "Este monto queda como el corte de arranque. De aquí en adelante el saldo baja con el capital de los pagos que registres, y con “Cotejar con el banco” lo vuelves a ajustar cuando quieras."
               : undefined
           }
+          error={state.campos?.saldo}
         >
-          <CampoMonto name="saldo" className={campoCls} />
+          <CampoMonto
+            name="saldo"
+            defaultValue={state.valores?.saldo ?? ""}
+            className={campoCls}
+          />
         </Campo>
 
         {isCard && (
           <>
             <Campo label={`Límite de crédito (${moneda})`} className="col-span-2">
-              <CampoMonto name="credit_limit" className={campoCls} />
+              <CampoMonto
+                name="credit_limit"
+                defaultValue={state.valores?.credit_limit ?? ""}
+                className={campoCls}
+              />
             </Campo>
             <Campo label="Día de corte" error={state.campos?.cut_day}>
-              <CampoNumero name="cut_day" className={campoCls} />
+              <CampoNumero
+                name="cut_day"
+                defaultValue={state.valores?.cut_day ?? ""}
+                className={campoCls}
+              />
             </Campo>
             <Campo label="Día de pago" error={state.campos?.due_day}>
-              <CampoNumero name="due_day" className={campoCls} />
+              <CampoNumero
+                name="due_day"
+                defaultValue={state.valores?.due_day ?? ""}
+                className={campoCls}
+              />
             </Campo>
           </>
         )}
         {isCredito && (
           <>
             <Campo label="Tasa de interés anual (%, informativa)" error={state.campos?.interest_rate}>
-              <CampoNumero decimales={2}
-            maxLength={6}
-            name="interest_rate"
-            placeholder="Ej. 10.25"
-            className={campoCls}
-          />
+              <CampoNumero
+                decimales={2}
+                maxLength={6}
+                name="interest_rate"
+                defaultValue={state.valores?.interest_rate ?? ""}
+                placeholder="Ej. 10.25"
+                className={campoCls}
+              />
             </Campo>
             <Campo label="CAT (%, informativo)" error={state.campos?.interest_rate_cat}>
-              <CampoNumero decimales={2}
-            maxLength={6}
-            name="interest_rate_cat"
-            placeholder="Ej. 11.90"
-            className={campoCls}
-          />
+              <CampoNumero
+                decimales={2}
+                maxLength={6}
+                name="interest_rate_cat"
+                defaultValue={state.valores?.interest_rate_cat ?? ""}
+                placeholder="Ej. 11.90"
+                className={campoCls}
+              />
             </Campo>
             <Campo label={`Próxima mensualidad (${moneda})`}>
-              <CampoMonto name="installment_amount" className={campoCls} />
+              <CampoMonto
+                name="installment_amount"
+                defaultValue={state.valores?.installment_amount ?? ""}
+                className={campoCls}
+              />
             </Campo>
             <Campo label="Plazo total (meses)" error={state.campos?.installments_total}>
-              <CampoNumero name="installments_total" placeholder="Ej. 204" className={campoCls} />
+              <CampoNumero
+                name="installments_total"
+                defaultValue={state.valores?.installments_total ?? ""}
+                placeholder="Ej. 204"
+                className={campoCls}
+              />
             </Campo>
             <Campo label="Pagos que llevas" error={state.campos?.installments_paid}>
-              <CampoNumero name="installments_paid" placeholder="Ej. 38" className={campoCls} />
+              <CampoNumero
+                name="installments_paid"
+                defaultValue={state.valores?.installments_paid ?? ""}
+                placeholder="Ej. 38"
+                className={campoCls}
+              />
             </Campo>
-            <Campo label="Día de pago (opcional)">
-              <CampoNumero name="due_day" className={campoCls} />
+            <Campo label="Día de pago (opcional)" error={state.campos?.due_day}>
+              <CampoNumero
+                name="due_day"
+                defaultValue={state.valores?.due_day ?? ""}
+                className={campoCls}
+              />
             </Campo>
           </>
         )}
         {isPrestamo && (
-          <Campo label="Día de pago (opcional)" className="col-span-2">
-            <CampoNumero name="due_day" className={campoCls} />
+          <Campo
+            label="Día de pago (opcional)"
+            className="col-span-2"
+            error={state.campos?.due_day}
+          >
+            <CampoNumero
+              name="due_day"
+              defaultValue={state.valores?.due_day ?? ""}
+              className={campoCls}
+            />
           </Campo>
         )}
         {isBien && creditos.length > 0 && (
