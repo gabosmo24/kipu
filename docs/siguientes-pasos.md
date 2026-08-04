@@ -35,7 +35,7 @@ bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
 |---|---|---|
 | ~~1~~ | ~~`movimiento-form` + `createMovimientoAction`~~ | **hecho** |
 | ~~2~~ | ~~`agenda/actions.ts` + `agendar-form`~~ | **hecho** |
-| 3 | `pendientes/actions.ts` | ya tiene 4 campos marcados; falta el resto |
+| ~~3~~ | ~~`pendientes/actions.ts`~~ | **hecho** |
 | 4 | `finanzas/presupuesto/actions.ts` | 11 errores en bolsa, el que más |
 | 5 | el resto | pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos |
 

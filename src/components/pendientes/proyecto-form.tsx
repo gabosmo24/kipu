@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { crearProyectoAction, type ProyectoState } from "@/app/pendientes/actions";
 import { ES_HEX } from "@/lib/agenda-ui";
@@ -23,6 +23,7 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   const colorRef = useRef<HTMLInputElement>(null);
   const esPropio = !COLORES.includes(color) && ES_HEX.test(color);
   const cerrarModal = useModalClose();
+  const errorNombreId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   useAlGuardar(state, () => {
     avisar.exito("Proyecto creado");
@@ -34,8 +35,29 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
       <input type="hidden" name="color" value={color} />
-      <input name="nombre" required autoFocus aria-label="Nombre del proyecto"
-          aria-invalid={state.campos?.nombre ? true : undefined} placeholder="Nombre del proyecto" autoComplete="off" className={campoCls} />
+      {/* Sin `Campo`: es la línea grande de captura y una etiqueta encima le
+          quitaría el sitio. El nombre lo pone el `aria-label`; lo que faltaba
+          era enlazar el error, que se marcaba pero no se decía. */}
+      <div>
+        <input
+          name="nombre"
+          required
+          autoFocus
+          aria-label="Nombre del proyecto"
+          aria-invalid={state.campos?.nombre ? true : undefined}
+          aria-describedby={state.campos?.nombre ? errorNombreId : undefined}
+          defaultValue={state.valores?.nombre ?? ""}
+          key={state.intento ?? 0}
+          placeholder="Nombre del proyecto"
+          autoComplete="off"
+          className={campoCls}
+        />
+        {state.campos?.nombre && (
+          <p id={errorNombreId} className="mt-1 text-micro leading-snug text-danger">
+            {state.campos.nombre}
+          </p>
+        )}
+      </div>
       <div role="group" aria-label="Color">
         <span className={etiquetaCls}>Color</span>
         <div className="flex flex-wrap items-center gap-2">
@@ -84,8 +106,14 @@ export default function ProyectoForm({ onDone }: { onDone?: () => void }) {
           )}
         </div>
       </div>
-      <Campo label="Fecha objetivo (opcional)">
-        <input name="fecha_objetivo" type="date" className={campoCls} />
+      <Campo label="Fecha objetivo (opcional)" error={state.campos?.fecha_objetivo}>
+        <input
+          name="fecha_objetivo"
+          type="date"
+          key={state.intento ?? 0}
+          defaultValue={state.valores?.fecha_objetivo ?? ""}
+          className={campoCls}
+        />
       </Campo>
       <MensajeError errores={state.errors} />
       <div className="flex justify-end">

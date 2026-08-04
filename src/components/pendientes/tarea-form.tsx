@@ -2,7 +2,7 @@
 
 import { useModalClose } from "@/components/ui/modal";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { X, Wallet, Tag, Link2 } from "lucide-react";
 import { useCategorias } from "@/components/finanzas/categorias-context";
 import {
@@ -43,6 +43,7 @@ export default function TareaForm({
     editar ? editarTareaAction : crearTareaAction,
     initial
   );
+  const errorTituloId = useId();
   const [esPago, setEsPago] = useState(tarea?.monto != null);
   const [subtareas, setSubtareas] = useState<string[]>([]);
   const [sub, setSub] = useState("");
@@ -91,21 +92,42 @@ export default function TareaForm({
   return (
     <form ref={formRef} action={formAction}>
       {editar && <input type="hidden" name="id" value={tarea!.id} />}
-      <div className="space-y-3">
-        <input
-          name="titulo"
-          required
-          autoFocus
-          aria-label="¿Qué tienes pendiente?"
-          aria-invalid={state.campos?.titulo ? true : undefined}
-          placeholder="¿Qué tienes pendiente?"
-          defaultValue={tarea?.titulo}
-          autoComplete="off"
-          className={campoCls}
-        />
+      {/* `key` por intento: React 19 resetea el formulario al terminar la
+          acción, también en error, y sin remontar con los valores devueltos
+          señalar el fallo vendría con borrar todo lo tecleado. */}
+      <div className="space-y-3" key={state.intento ?? 0}>
+        {/* Este campo va sin `Campo`: es la línea grande de captura rápida y
+            una etiqueta encima le quitaría el sitio. El nombre lo pone el
+            `aria-label`; lo que faltaba era enlazar el error, que se marcaba
+            con `aria-invalid` pero sin decir cuál era. */}
+        <div>
+          <input
+            name="titulo"
+            required
+            autoFocus
+            aria-label="¿Qué tienes pendiente?"
+            aria-invalid={state.campos?.titulo ? true : undefined}
+            aria-describedby={state.campos?.titulo ? errorTituloId : undefined}
+            placeholder="¿Qué tienes pendiente?"
+            defaultValue={state.valores?.titulo ?? tarea?.titulo}
+            autoComplete="off"
+            className={campoCls}
+          />
+          {state.campos?.titulo && (
+            <p id={errorTituloId} className="mt-1 text-micro leading-snug text-danger">
+              {state.campos.titulo}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <Campo label="Proyecto">
-            <select name="proyecto_id" defaultValue={tarea?.proyecto_id ?? proyectoInicial ?? ""} className={campoCls}>
+            <select
+              name="proyecto_id"
+              defaultValue={
+                state.valores?.proyecto_id ?? tarea?.proyecto_id ?? proyectoInicial ?? ""
+              }
+              className={campoCls}
+            >
               <option value="">Sin proyecto</option>
               {proyectos.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -115,15 +137,24 @@ export default function TareaForm({
             </select>
           </Campo>
           <Campo label="Prioridad">
-            <select name="prioridad" defaultValue={tarea?.prioridad ?? "media"} className={campoCls}>
+            <select
+              name="prioridad"
+              defaultValue={state.valores?.prioridad ?? tarea?.prioridad ?? "media"}
+              className={campoCls}
+            >
               <option value="baja">Baja</option>
               <option value="media">Media</option>
               <option value="alta">Alta</option>
             </select>
           </Campo>
         </div>
-        <Campo label="Fecha límite (opcional)">
-          <input name="fecha_limite" type="date" defaultValue={tarea?.fecha_limite ?? ""} className={campoCls} />
+        <Campo label="Fecha límite (opcional)" error={state.campos?.fecha_limite}>
+          <input
+            name="fecha_limite"
+            type="date"
+            defaultValue={state.valores?.fecha_limite ?? tarea?.fecha_limite ?? ""}
+            className={campoCls}
+          />
         </Campo>
 
         {/* Grupo y no campo: el input escribe una etiqueta, pero al lado
@@ -234,15 +265,21 @@ export default function TareaForm({
           </label>
           {esPago && (
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <Campo label="Monto (MXN)">
+              <Campo label="Monto (MXN)" error={state.campos?.monto}>
                 <CampoMonto
                   name="monto"
-                  defaultValue={tarea?.monto != null ? tarea.monto.toFixed(2) : ""}
+                  defaultValue={
+                    state.valores?.monto ?? (tarea?.monto != null ? tarea.monto.toFixed(2) : "")
+                  }
                   className={campoCls}
                 />
               </Campo>
               <Campo label="Categoría">
-                <select name="categoria" defaultValue={tarea?.categoria ?? ""} className={campoCls}>
+                <select
+                  name="categoria"
+                  defaultValue={state.valores?.categoria ?? tarea?.categoria ?? ""}
+                  className={campoCls}
+                >
                   <option value="">Automática</option>
                   {catalogo.filter((c) => c.tone === "out" && c.key !== "traspaso").map((c) => (
                     <option key={c.key} value={c.key}>

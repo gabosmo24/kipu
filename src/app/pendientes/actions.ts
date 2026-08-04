@@ -3,15 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
-import type { EstadoForm } from "@/lib/validacion";
+import { revisar, type EstadoForm } from "@/lib/validacion";
+import {
+  esquemaTarea,
+  esquemaBloque,
+  esquemaProyecto,
+  esquemaPagoTarea,
+} from "@/lib/pendientes-esquemas";
 
 function revalidar() {
   revalidatePath("/pendientes");
   revalidatePath("/");
   revalidatePath("/calendario"); // los bloques de tiempo se ven ahí
 }
-
-const HORA = /^\d{2}:\d{2}$/;
 
 /**
  * Deja la tarea con exactamente las etiquetas que vengan en el formulario.
@@ -73,17 +77,23 @@ const fechaOk = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 export type TareaState = EstadoForm;
 
 // Alta completa: título, proyecto, prioridad, fecha límite, notas y subtareas.
-export async function crearTareaAction(_prev: TareaState, fd: FormData): Promise<TareaState> {
+export async function crearTareaAction(prev: TareaState, fd: FormData): Promise<TareaState> {
   const titulo = String(fd.get("titulo") ?? "").trim();
-  if (!titulo)
-    return { ok: false, errors: ["Ponle un título"], campos: { titulo: "Ponle un título" } };
   const proyecto_id = String(fd.get("proyecto_id") ?? "").trim() || null;
   const prioridad = PRIORIDADES.has(String(fd.get("prioridad"))) ? String(fd.get("prioridad")) : "media";
   const fechaRaw = String(fd.get("fecha_limite") ?? "").trim();
-  const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
   const notas = String(fd.get("notas") ?? "").trim() || null;
-  const { montoCentavos, categoria } = leerPago(fd);
+  const { montoCentavos, categoria, esPago } = leerPago(fd);
   const subtareas = fd.getAll("subtarea").map((s) => String(s).trim()).filter(Boolean);
+
+  const revision = revisar(
+    esquemaTarea({ esPago }),
+    { titulo, fecha_limite: fechaRaw, monto: montoCentavos },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
+  const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
 
   const rows = await query<{ id: number }>(
     `INSERT INTO tareas (titulo, proyecto_id, prioridad, fecha_limite, notas, monto_centavos, categoria)
@@ -103,21 +113,46 @@ export async function crearTareaAction(_prev: TareaState, fd: FormData): Promise
   return { ok: true, errors: [] };
 }
 
-export async function editarTareaAction(_prev: TareaState, fd: FormData): Promise<TareaState> {
+export async function editarTareaAction(prev: TareaState, fd: FormData): Promise<TareaState> {
   const id = Number(fd.get("id"));
+  // Esto no es de ningún campo: el id viaja oculto y el usuario no puede
+  // corregirlo. Antes iba junto con el título en un "Datos inválidos" que no
+  // decía cuál de los dos faltaba.
+  if (!id) return { ok: false, errors: ["Pendiente no identificado"] };
   const titulo = String(fd.get("titulo") ?? "").trim();
-  if (!id || !titulo) return { ok: false, errors: ["Datos inválidos"] };
   const proyecto_id = String(fd.get("proyecto_id") ?? "").trim() || null;
   const prioridad = PRIORIDADES.has(String(fd.get("prioridad"))) ? String(fd.get("prioridad")) : "media";
   const fechaRaw = String(fd.get("fecha_limite") ?? "").trim();
-  const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
   const notas = String(fd.get("notas") ?? "").trim() || null;
-  const { montoCentavos, categoria } = leerPago(fd);
-  await query(
-    `UPDATE tareas SET titulo=$1, proyecto_id=$2, prioridad=$3, fecha_limite=$4, notas=$5,
-            monto_centavos=$6, categoria=$7 WHERE id=$8`,
-    [titulo, proyecto_id, prioridad, fecha_limite, notas, montoCentavos, categoria, id]
+  const { montoCentavos, categoria, esPago } = leerPago(fd);
+
+  const revision = revisar(
+    esquemaTarea({ esPago }),
+    { titulo, fecha_limite: fechaRaw, monto: montoCentavos },
+    fd,
+    prev
   );
+  if (!revision.ok) return revision;
+  const fecha_limite = fechaOk(fechaRaw) ? fechaRaw : null;
+
+  // Solo se tocan los campos que el formulario mandó. Hoy no hay control para
+  // las notas, así que sin esto cada edición las dejaba en NULL: se borraría
+  // algo que esta pantalla ni siquiera enseña.
+  const sets = [
+    "titulo=$1",
+    "proyecto_id=$2",
+    "prioridad=$3",
+    "fecha_limite=$4",
+    "monto_centavos=$5",
+    "categoria=$6",
+  ];
+  const params: unknown[] = [titulo, proyecto_id, prioridad, fecha_limite, montoCentavos, categoria];
+  if (fd.has("notas")) {
+    params.push(notas);
+    sets.push(`notas=$${params.length}`);
+  }
+  params.push(id);
+  await query(`UPDATE tareas SET ${sets.join(", ")} WHERE id=$${params.length}`, params);
   await guardarEtiquetas(id, leerEtiquetas(fd));
   await guardarDependencias(id, leerDependencias(fd));
   revalidar();
@@ -185,11 +220,11 @@ export async function borrarTarea(id: number) {
 
 /* ---- Bloques de tiempo ---- */
 
-export type BloqueState = { ok: boolean; errors: string[] };
+export type BloqueState = EstadoForm;
 
 /** Aparta un rato en la agenda para trabajar una tarea. */
 export async function agregarBloqueAction(
-  _prev: BloqueState,
+  prev: BloqueState,
   fd: FormData
 ): Promise<BloqueState> {
   const tareaId = Number(fd.get("tarea_id"));
@@ -197,12 +232,16 @@ export async function agregarBloqueAction(
   const inicio = String(fd.get("hora_inicio") ?? "").trim();
   const fin = String(fd.get("hora_fin") ?? "").trim();
 
-  const errors: string[] = [];
-  if (!tareaId) errors.push("Pendiente inválido");
-  if (!fechaOk(fecha)) errors.push("Fecha requerida");
-  if (!HORA.test(inicio) || !HORA.test(fin)) errors.push("Horario requerido");
-  else if (fin <= inicio) errors.push("La hora de fin debe ir después de la de inicio");
-  if (errors.length) return { ok: false, errors };
+  // El id viaja oculto: no hay campo que corregir, así que queda a nivel de
+  // formulario.
+  if (!tareaId) return { ok: false, errors: ["Pendiente no identificado"] };
+  const revision = revisar(
+    esquemaBloque,
+    { fecha, hora_inicio: inicio, hora_fin: fin },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   // Avisar si se encima con otro bloque del mismo día, pero no impedirlo: a
   // veces uno quiere apartar dos cosas a la misma hora y luego decidir.
@@ -235,16 +274,18 @@ export async function borrarBloqueAction(id: number) {
 
 export type ProyectoState = EstadoForm;
 
-export async function crearProyectoAction(_prev: ProyectoState, fd: FormData): Promise<ProyectoState> {
+export async function crearProyectoAction(prev: ProyectoState, fd: FormData): Promise<ProyectoState> {
   const nombre = String(fd.get("nombre") ?? "").trim();
-  if (!nombre)
-    return { ok: false, errors: ["Ponle un nombre"], campos: { nombre: "Ponle un nombre" } };
-  // Solo hex: ahora el color puede venir del selector del sistema, así que se
-  // valida en vez de guardar lo que llegue.
+  const fechaRaw = String(fd.get("fecha_objetivo") ?? "").trim();
+  const revision = revisar(esquemaProyecto, { nombre, fecha_objetivo: fechaRaw }, fd, prev);
+  if (!revision.ok) return revision;
+
+  // Solo hex: el color puede venir del selector del sistema, así que se valida
+  // en vez de guardar lo que llegue. No es un campo que se teclee —se elige de
+  // una paleta— así que no tiene mensaje: se cae al de siempre.
   const colorRaw = String(fd.get("color") ?? "").trim();
   const color = /^#[0-9a-fA-F]{6}$/.test(colorRaw) ? colorRaw : "#0d9488";
   const descripcion = String(fd.get("descripcion") ?? "").trim() || null;
-  const fechaRaw = String(fd.get("fecha_objetivo") ?? "").trim();
   const fecha_objetivo = fechaOk(fechaRaw) ? fechaRaw : null;
   await query(
     `INSERT INTO proyectos (nombre, color, descripcion, fecha_objetivo) VALUES ($1,$2,$3,$4)`,
@@ -263,13 +304,17 @@ export async function borrarProyectoAction(id: string) {
 /* ---- Pendientes que son un pago ---- */
 
 // Lee los campos de pago del formulario (monto en pesos -> centavos).
-function leerPago(fd: FormData): { montoCentavos: number | null; categoria: string | null } {
+function leerPago(fd: FormData): {
+  montoCentavos: number | null;
+  categoria: string | null;
+  esPago: boolean;
+} {
   const esPago = String(fd.get("es_pago") ?? "") === "1";
-  if (!esPago) return { montoCentavos: null, categoria: null };
+  if (!esPago) return { montoCentavos: null, categoria: null, esPago };
   const raw = String(fd.get("monto") ?? "").replace(/[^0-9.]/g, "").trim();
   const centavos = raw ? Math.round(Number(raw) * 100) : null;
   const categoria = String(fd.get("categoria") ?? "").trim() || null;
-  return { montoCentavos: centavos && centavos > 0 ? centavos : null, categoria };
+  return { montoCentavos: centavos && centavos > 0 ? centavos : null, categoria, esPago };
 }
 
 export type PagoTareaState = EstadoForm;
@@ -280,7 +325,7 @@ export type PagoTareaState = EstadoForm;
  * - tarjeta de crédito        -> cargo en el ledger (sube la deuda)
  */
 export async function pagarTareaAction(
-  _prev: PagoTareaState,
+  prev: PagoTareaState,
   fd: FormData
 ): Promise<PagoTareaState> {
   const id = Number(fd.get("id"));
@@ -290,19 +335,14 @@ export async function pagarTareaAction(
   const montoRaw = String(fd.get("monto") ?? "").replace(/[^0-9.]/g, "").trim();
   const centavos = Math.round((Number(montoRaw) || 0) * 100);
 
-  if (!id) return { ok: false, errors: ["Pendiente inválido"] };
-  if (!accountId)
-    return {
-      ok: false,
-      errors: ["Elige la cuenta o tarjeta"],
-      campos: { account_id: "Elige la cuenta o tarjeta" },
-    };
-  if (centavos <= 0)
-    return {
-      ok: false,
-      errors: ["El monto debe ser mayor a 0"],
-      campos: { amount: "El monto debe ser mayor a 0" },
-    };
+  if (!id) return { ok: false, errors: ["Pendiente no identificado"] };
+  const revision = revisar(
+    esquemaPagoTarea,
+    { account_id: accountId, monto: centavos, fecha },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   // El proyecto de la tarea se hereda al movimiento: es el mismo dinero, y sin
   // esto el gasto quedaba huérfano aunque el pendiente sí tuviera proyecto.

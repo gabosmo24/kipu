@@ -84,7 +84,11 @@ export default function BloquesModal({
       <form ref={formRef} action={formAction}>
         <input type="hidden" name="tarea_id" value={tareaId} />
         <div className="grid grid-cols-3 gap-2">
-          <Campo label="Día" className="col-span-3 sm:col-span-1">
+          <Campo
+            label="Día"
+            className="col-span-3 sm:col-span-1"
+            error={state.campos?.fecha}
+          >
             <input
               name="fecha"
               type="date"
@@ -94,11 +98,28 @@ export default function BloquesModal({
               className={campoCls}
             />
           </Campo>
-          <Campo label="De">
-            <input name="hora_inicio" type="time" required defaultValue="09:00" className={campoCls} />
+          {/* Las horas no están controladas, así que el reseteo de React 19 se
+              las lleva al fallar: se remontan con lo que devolvió el servidor.
+              El día no lo necesita, su valor vive en estado. */}
+          <Campo label="De" error={state.campos?.hora_inicio}>
+            <input
+              name="hora_inicio"
+              type="time"
+              required
+              key={`ini-${state.intento ?? 0}`}
+              defaultValue={state.valores?.hora_inicio ?? "09:00"}
+              className={campoCls}
+            />
           </Campo>
-          <Campo label="A">
-            <input name="hora_fin" type="time" required defaultValue="10:00" className={campoCls} />
+          <Campo label="A" error={state.campos?.hora_fin}>
+            <input
+              name="hora_fin"
+              type="time"
+              required
+              key={`fin-${state.intento ?? 0}`}
+              defaultValue={state.valores?.hora_fin ?? "10:00"}
+              className={campoCls}
+            />
           </Campo>
         </div>
 

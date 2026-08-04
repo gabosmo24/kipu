@@ -49,9 +49,16 @@ export default function PagarTareaModal({
           <span className="font-medium text-text">{titulo}</span> — ¿de dónde salió?
         </p>
 
-        <div className="space-y-3">
+        {/* `key` por intento: React 19 resetea el formulario al terminar la
+            acción, también en error. */}
+        <div className="space-y-3" key={state.intento ?? 0}>
           <Campo label="Cuenta o tarjeta" error={state.campos?.account_id}>
-            <select name="account_id" required defaultValue="" className={campoCls}>
+            <select
+              name="account_id"
+              required
+              defaultValue={state.valores?.account_id ?? ""}
+              className={campoCls}
+            >
               <option value="" disabled>
                 Elige…
               </option>
@@ -81,16 +88,23 @@ export default function PagarTareaModal({
           </Campo>
 
           <div className="grid grid-cols-2 gap-3">
-            <Campo label="Monto" error={state.campos?.amount}>
+            <Campo label="Monto" error={state.campos?.monto}>
               <CampoMonto
                 name="monto"
                 required
-                defaultValue={monto != null ? monto.toFixed(2) : ""}
+                defaultValue={
+                  state.valores?.monto ?? (monto != null ? monto.toFixed(2) : "")
+                }
                 className={campoCls}
               />
             </Campo>
-            <Campo label="Fecha">
-              <input name="fecha" type="date" defaultValue={todayMx()} className={campoCls} />
+            <Campo label="Fecha" error={state.campos?.fecha}>
+              <input
+                name="fecha"
+                type="date"
+                defaultValue={state.valores?.fecha ?? todayMx()}
+                className={campoCls}
+              />
             </Campo>
           </div>
         </div>
