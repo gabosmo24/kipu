@@ -68,6 +68,15 @@ npm run db:seed                # datos demo (opcional)
 npm run dev                    # http://localhost:3000
 ```
 
+Respaldo de los datos, sin borrar nada:
+
+```bash
+npm run db:respaldo            # deja respaldos/kipu-<fecha>.json
+```
+
+`respaldos/` está en `.gitignore`: vive dentro del repo para tenerlo a la mano,
+pero son datos reales (saldos, deudas, nombres de personas) y no van a GitHub.
+
 Para dejar el sistema en blanco y capturar datos reales (deja respaldo JSON y
 conserva la cuenta con sus preferencias):
 

@@ -54,7 +54,9 @@ docs/conversaciones/*.jsonl
 docs/conversaciones/*.md
 !docs/conversaciones/README.md
 
-# respaldos que deja scripts/limpiar-datos.mjs
+# respaldos de la base: viven en el repo para tenerlos a la mano, pero son
+# datos reales (saldos, deudas, nombres) y no van a GitHub
+respaldos/
 backup-datos-*.json
 .next-build
 
