@@ -23,6 +23,86 @@ export async function registrarDeudor(nombre: string, q?: TxQuery): Promise<void
   }
 }
 
+/** Rechazo de una validación que ocurre a media transacción: se lanza para que
+ *  el `ROLLBACK` deshaga lo que ya se había tocado. Ver `actualizarCobro`. */
+class RechazoCobro extends Error {}
+
+/**
+ * Baja el por-cobrar por un abono. Las dos ramas **no son simétricas** y esa
+ * asimetría es la que hay que respetar al deshacer (ver `revertirCobro`):
+ *
+ * - **Liquida**: solo marca `collected`. Deja `amount_centavos` en lo que
+ *   faltaba —que es exactamente lo que se cobró— y no toca la fecha.
+ * - **Parcial**: resta el abono y, si es a meses, adelanta un mes la fecha
+ *   esperada para que el flujo proyecte la siguiente parcialidad.
+ */
+async function abonarAlPorCobrar(
+  q: TxQuery,
+  a: { receivableId: string; centavos: number; date: string; full: boolean }
+): Promise<void> {
+  if (a.full) {
+    await q(
+      `UPDATE receivables
+          SET status='collected', collected_at=$1,
+              installments_paid = COALESCE(installments_total, installments_paid)
+        WHERE id=$2`,
+      [a.date, a.receivableId]
+    );
+  } else {
+    await q(
+      `UPDATE receivables
+          SET status='partial',
+              amount_centavos = amount_centavos - $1,
+              installments_paid = LEAST(installments_paid + 1, COALESCE(installments_total, installments_paid + 1)),
+              due_date = CASE
+                WHEN installments_total > 1 AND due_date IS NOT NULL
+                  THEN due_date + INTERVAL '1 month'
+                ELSE due_date
+              END
+        WHERE id=$2`,
+      [a.centavos, a.receivableId]
+    );
+  }
+}
+
+/**
+ * Si te pagan directo a una tarjeta o a un crédito, además de contarlo como
+ * ingreso hay que bajar esa deuda.
+ *
+ * Débito y efectivo no llevan nada: sus saldos se derivan de los movimientos,
+ * así que el propio evento ya los mueve. Estas dos cuentas guardan su saldo, y
+ * por eso necesitan una huella aparte —que es justo la que hay que levantar al
+ * deshacer el cobro—.
+ */
+async function huellaEnCuenta(
+  q: TxQuery,
+  a: {
+    kind: string;
+    accountId: string;
+    centavos: number;
+    date: string;
+    nombre: string;
+    receivableId: string;
+  }
+): Promise<void> {
+  const meta = JSON.stringify({ source: "cobro-app", receivable_id: a.receivableId });
+  if (a.kind === "credit_card") {
+    await q(
+      `INSERT INTO card_transactions
+         (account_id, txn_date, kind, amount_centavos, category, merchant, metadata)
+       VALUES ($1,$2,'payment',$3,'creditos',$4,$5::jsonb)`,
+      [a.accountId, a.date, a.centavos, a.nombre, meta]
+    );
+  } else if (esCredito(a.kind) || esPrestamo(a.kind)) {
+    await q(
+      `UPDATE financial_accounts
+         SET balance_centavos = GREATEST(0, balance_centavos - $1), balance_as_of = $2
+       WHERE id = $3`,
+      [a.centavos, a.date, a.accountId]
+    );
+  }
+}
+
 export async function aplicarCobro(input: {
   receivableId: string;
   accountId: string;
@@ -82,48 +162,8 @@ export async function aplicarCobro(input: {
         [date, nombre, centavos, accountId, receivableId, category, meta]
       );
 
-      // Si te pagan directo a una tarjeta o a un crédito, además de contarlo
-      // como ingreso hay que bajar esa deuda.
-      if (account.kind === "credit_card") {
-        await q(
-          `INSERT INTO card_transactions
-             (account_id, txn_date, kind, amount_centavos, category, merchant, metadata)
-           VALUES ($1,$2,'payment',$3,'creditos',$4,$5::jsonb)`,
-          [accountId, date, centavos, nombre, meta]
-        );
-      } else if (esCredito(account.kind) || esPrestamo(account.kind)) {
-        await q(
-          `UPDATE financial_accounts
-             SET balance_centavos = GREATEST(0, balance_centavos - $1), balance_as_of = $2
-           WHERE id = $3`,
-          [centavos, date, accountId]
-        );
-      }
-      if (full) {
-        await q(
-          `UPDATE receivables
-              SET status='collected', collected_at=$1,
-                  installments_paid = COALESCE(installments_total, installments_paid)
-            WHERE id=$2`,
-          [date, receivableId]
-        );
-      } else {
-        // Cobro a meses: además de abonar, la fecha esperada avanza un mes
-        // para que el flujo proyecte la siguiente parcialidad.
-        await q(
-          `UPDATE receivables
-              SET status='partial',
-                  amount_centavos = amount_centavos - $1,
-                  installments_paid = LEAST(installments_paid + 1, COALESCE(installments_total, installments_paid + 1)),
-                  due_date = CASE
-                    WHEN installments_total > 1 AND due_date IS NOT NULL
-                      THEN due_date + INTERVAL '1 month'
-                    ELSE due_date
-                  END
-            WHERE id=$2`,
-          [centavos, receivableId]
-        );
-      }
+      await huellaEnCuenta(q, { kind: account.kind, accountId, centavos, date, nombre, receivableId });
+      await abonarAlPorCobrar(q, { receivableId, centavos, date, full });
     });
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
@@ -235,5 +275,93 @@ export async function revertirCobro(eventId: string, q: TxQuery): Promise<void> 
         WHERE id = $2`,
       [centavos, evento.account_id]
     );
+  }
+}
+
+/**
+ * Corrige un abono ya registrado: monto, fecha o cuenta destino.
+ *
+ * No intenta calcular la diferencia contra lo que había —eso obliga a razonar
+ * sobre qué rama tomó el cobro original y es donde se cuelan los descuadres—.
+ * En vez de eso **lo deshace entero y lo vuelve a aplicar** con los datos
+ * nuevos, dentro de una sola transacción. Sale un poco más caro y a cambio no
+ * hay un segundo camino que mantener alineado con `aplicarCobro`.
+ *
+ * De ahí sale gratis la regla de que los abonos nunca superen la deuda: una vez
+ * deshecho, el por-cobrar vuelve a valer todo lo que faltaba **incluyendo este
+ * abono**, así que basta comparar el monto nuevo contra eso.
+ */
+export async function actualizarCobro(input: {
+  eventId: string;
+  accountId: string;
+  centavos: number;
+  date?: string;
+}): Promise<CobroResult> {
+  const { eventId, accountId, centavos } = input;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date ?? "") ? input.date! : todayMx();
+  if (!accountId) return { ok: false, errors: ["Elige a qué cuenta entró"] };
+  if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
+
+  const accounts = await getFinancialAccounts();
+  const account = accounts.find((a) => a.id === accountId);
+  if (!account) return { ok: false, errors: ["Cuenta destino no encontrada"] };
+
+  try {
+    return await withTx(async (q) => {
+      // Ojo: `withTx` hace COMMIT con lo que devuelva la función. Devolver
+      // `{ok:false}` aquí adentro **no deshace nada**, y como lo primero que
+      // se hace es revertir, el rechazo dejaría el por-cobrar restaurado y el
+      // abono intacto: contado dos veces. Por eso los rechazos van por
+      // excepción, que sí dispara el ROLLBACK.
+      const previo = (
+        await q<{ receivable_id: string | null; name: string }>(
+          `SELECT receivable_id, name FROM financial_events
+            WHERE id = $1 AND event_type = 'inflow'`,
+          [eventId]
+        )
+      )[0];
+      if (!previo?.receivable_id) throw new RechazoCobro("Cobro no encontrado");
+      const recvId = previo.receivable_id;
+
+      await revertirCobro(eventId, q);
+
+      const recv = (
+        await q<{ amount_centavos: number }>(
+          `SELECT amount_centavos FROM receivables WHERE id = $1`,
+          [recvId]
+        )
+      )[0];
+      if (!recv) throw new RechazoCobro("Por cobrar no encontrado");
+      if (centavos > recv.amount_centavos)
+        throw new RechazoCobro(
+          `Con eso los abonos pasarían de la deuda. Contando este, quedan ${mxn(
+            recv.amount_centavos / 100
+          )} por cobrar.`
+        );
+
+      await q(
+        `UPDATE financial_events
+            SET amount_centavos = $1, account_id = $2, event_date = $3
+          WHERE id = $4`,
+        [centavos, accountId, date, eventId]
+      );
+      await huellaEnCuenta(q, {
+        kind: account.kind,
+        accountId,
+        centavos,
+        date,
+        nombre: previo.name,
+        receivableId: recvId,
+      });
+      await abonarAlPorCobrar(q, {
+        receivableId: recvId,
+        centavos,
+        date,
+        full: centavos === recv.amount_centavos,
+      });
+      return { ok: true, errors: [] };
+    });
+  } catch (e) {
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
   }
 }

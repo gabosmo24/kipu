@@ -17,6 +17,7 @@ import Modal from "@/components/ui/modal";
 import CobrarForm from "./cobrar-form";
 import MovimientoForm from "./movimiento-form";
 import EnlazarCobro, { type EgresoSuelto } from "./enlazar-cobro";
+import AbonosLista from "./abonos-lista";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
@@ -85,16 +86,16 @@ export default function CobrarItem({
     avisar.exito("Cobro registrado");
   });
 
-  // La fila se despliega para enseñar los abonos que ya entraron. Sin abonos no
-  // hay nada que enseñar, así que tampoco se hace clicable: una fila que
-  // responde al clic y no abre nada se siente rota.
-  const hayHistorial = cobros.length > 0;
+  // Cómo llamarle a esto cuando todavía no hay abonos. La etiqueta del catálogo
+  // ya dice "Adeudo" / "Préstamo" / "Proyecto / otro"; en minúscula encaja en la
+  // frase sin tener que mantener una segunda lista de nombres.
+  const queEs = (RECEIVABLE_TYPE_LABEL[receivable.receivable_type] ?? "cobro").toLowerCase();
 
   return (
     <div className={`rounded-app border border-line bg-surface px-3 py-2.5 ${pending ? "opacity-50" : ""}`}>
       <div
-        {...(hayHistorial ? d.propsFila : {})}
-        className={`flex items-center gap-3 ${hayHistorial ? d.propsFila.className : ""}`}
+        {...d.propsFila}
+        className={`flex items-center gap-3 ${d.propsFila.className}`}
       >
         <Asa size={13} className="-ml-1.5 h-6 w-6" />
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/10 text-success">
@@ -122,15 +123,13 @@ export default function CobrarItem({
             <div className="text-micro text-muted">{mxn(mensualidad)}/mes</div>
           )}
         </div>
-        {hayHistorial && (
-          <button
-            {...d.propsBoton}
-            className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
-            aria-label={d.abierto ? "Ocultar los abonos" : "Ver los abonos"}
-          >
-            <Flecha abierto={d.abierto} size={13} />
-          </button>
-        )}
+        <button
+          {...d.propsBoton}
+          className="area-toque shrink-0 text-muted transition-colors hover:text-accent"
+          aria-label={d.abierto ? "Ocultar los abonos" : "Ver los abonos"}
+        >
+          <Flecha abierto={d.abierto} size={13} />
+        </button>
         {liquidado ? (
           <>
             <Chip tono="success" className="shrink-0">
@@ -262,29 +261,10 @@ export default function CobrarItem({
           deuda con seis parcialidades la lista pesaba más que la deuda misma, y
           lo que uno busca de un vistazo es cuánto falta. El resumen —la barra o
           el conteo de meses— se queda fuera; el detalle, adentro. */}
-      {hayHistorial && d.abierto && (
-        <ul {...d.propsPanel} className="mt-2 flex flex-col gap-1 border-t border-line pt-2">
-          <li className="text-micro font-medium text-muted">
-            {cobros.length === 1 ? "1 abono recibido" : `${cobros.length} abonos recibidos`}
-          </li>
-          {cobros.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 text-micro text-muted">
-              <Check size={11} className="shrink-0 text-success" />
-              <span className="w-16 shrink-0">{fechaMx(c.date)}</span>
-              <span className="min-w-0 flex-1 truncate">{c.account_name ?? "Sin cuenta"}</span>
-              <span className="shrink-0 font-mono font-medium text-success">
-                +{mxn(c.amount)}
-              </span>
-            </li>
-          ))}
-          <li className="text-micro text-muted">
-            Para quitar uno, bórralo desde{" "}
-            <Link href="/finanzas/ingresos" className="text-accent hover:underline">
-              Ingresos
-            </Link>
-            : ahí vuelve a subir lo que falta.
-          </li>
-        </ul>
+      {d.abierto && (
+        <div {...d.propsPanel}>
+          <AbonosLista cobros={cobros} cuentas={sources} queEs={queEs} />
+        </div>
       )}
 
       {/* A meses: avance por parcialidad, como en MSI */}

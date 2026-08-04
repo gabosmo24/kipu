@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
-import { aplicarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
+import { aplicarCobro, actualizarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
 
 export type ReceivableState = { ok: boolean; errors: string[] };
 const TYPES = new Set(["liquid", "mirror_debt", "compensation"]);
@@ -128,6 +128,33 @@ export async function collectAction(_prev: ReceivableState, fd: FormData): Promi
   const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
   const res = await aplicarCobro({
     receivableId: String(fd.get("receivable_id") ?? "").trim(),
+    accountId: String(fd.get("account_id") ?? "").trim(),
+    centavos: Math.round((Number(amountRaw) || 0) * 100),
+    date: String(fd.get("date") ?? "").trim(),
+  });
+  if (!res.ok) return res;
+
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/cobrar");
+  revalidatePath("/finanzas/ingresos");
+  revalidatePath("/finanzas/egresos");
+  return { ok: true, errors: [] };
+}
+
+/**
+ * Corrige un abono ya registrado, desde la ficha del por-cobrar.
+ *
+ * Antes solo se podía desde Ingresos, buscando entre todos los movimientos cuál
+ * de los "Cobro Fulano · …" era el que estaba mal. Se corrige donde se ve el
+ * problema.
+ */
+export async function actualizarCobroAction(
+  _prev: ReceivableState,
+  fd: FormData
+): Promise<ReceivableState> {
+  const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
+  const res = await actualizarCobro({
+    eventId: String(fd.get("event_id") ?? "").trim(),
     accountId: String(fd.get("account_id") ?? "").trim(),
     centavos: Math.round((Number(amountRaw) || 0) * 100),
     date: String(fd.get("date") ?? "").trim(),

@@ -1905,8 +1905,10 @@ export async function getCobrosPorReceivable(): Promise<Map<string, CobroRegistr
     event_date: string;
     amount_centavos: number;
     account_name: string | null;
+    account_id: string | null;
   }>(
-    `SELECT e.receivable_id, e.id, e.event_date, e.amount_centavos, a.name AS account_name
+    `SELECT e.receivable_id, e.id, e.event_date, e.amount_centavos,
+            a.name AS account_name, e.account_id
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
      WHERE e.receivable_id IS NOT NULL AND e.event_type = 'inflow'
@@ -1920,6 +1922,7 @@ export async function getCobrosPorReceivable(): Promise<Map<string, CobroRegistr
       date: r.event_date,
       amount: c2p(r.amount_centavos),
       account_name: r.account_name,
+      account_id: r.account_id,
     });
     map.set(r.receivable_id, lista);
   }

@@ -35,3 +35,16 @@ export function fechaMxLetra(v: string | Date | null | undefined): string {
   const p = partes(v);
   return p ? `${Number(p[0])} ${MESES[Number(p[1]) - 1] ?? ""}`.trim() : "";
 }
+
+/**
+ * `31 jul 26`. Como `fechaMxLetra` pero con el año en dos dígitos.
+ *
+ * Para listas de renglones que pueden ser de años distintos —los abonos de una
+ * deuda larga, por ejemplo— donde confundir dos y creerlos del mismo año
+ * cambiaría la cuenta. Cabe en una columna estrecha, que es lo que
+ * `31-07-2026` no hacía: se partía en dos renglones.
+ */
+export function fechaMxLetraAno(v: string | Date | null | undefined): string {
+  const p = partes(v);
+  return p ? `${Number(p[0])} ${MESES[Number(p[1]) - 1] ?? ""} ${p[2].slice(2)}`.trim() : "";
+}

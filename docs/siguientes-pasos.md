@@ -171,6 +171,19 @@ contra el egreso—. `revertirCobro` las distingue por `status = 'collected'`.
 Un cobro puede liquidar de golpe tres parcialidades pendientes: restarle uno
 dejaría la cuenta en 2 de 3 con una sola parcialidad pagada.
 
+**Corregir un abono se hace deshaciéndolo y volviéndolo a aplicar entero**
+(`actualizarCobro`), no calculando la diferencia. Calcular el delta obliga a
+razonar sobre qué rama tomó el cobro original, que es justo donde se cuelan los
+descuadres. De paso sale gratis el tope: una vez deshecho, el por-cobrar vale
+todo lo que faltaba **incluyendo ese abono**, así que basta comparar contra eso.
+
+**`withTx` hace COMMIT con lo que devuelva la función.** Devolver `{ok:false}`
+desde dentro **no deshace nada**. En `actualizarCobro` eso dejaría el
+por-cobrar restaurado y el abono intacto —contado dos veces—, así que los
+rechazos van por excepción (`RechazoCobro`), que sí dispara el `ROLLBACK`.
+Cualquier validación que ocurra **después** de haber tocado la base tiene que
+hacer lo mismo.
+
 **Un portal manda sus eventos al padre de React, no al del DOM.** Por eso
 `dialog.tsx` y `alert-dialog.tsx` cortan la propagación: sin eso, cerrar un
 modal declarado dentro de una tarjeta te metía a la cuenta.

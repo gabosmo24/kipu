@@ -70,6 +70,8 @@ export type CobroRegistrado = {
   date: string;
   amount: number;
   account_name: string | null;
+  /** Para poder corregirlo desde la ficha del por-cobrar. */
+  account_id: string | null;
 };
 
 export type InstallmentPlan = {
