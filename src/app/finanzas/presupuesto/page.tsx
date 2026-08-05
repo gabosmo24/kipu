@@ -185,29 +185,36 @@ async function ComparativoView({ month }: { month: string }) {
           .
         </EstadoVacio>
       ) : (
-        /* Tres columnas de 80 px fijas comprimían la de categoría en pantalla
-           angosta, en vez de dejar desplazar. Se resuelve como en Flujo, que es
-           la única tabla de la app que ya lo tenía bien. */
+        /* Columnas fijas para que las tres cifras queden alineadas entre
+           renglones, y desplazamiento lateral en vez de comprimir la de
+           categoría en pantalla angosta —como en Flujo—.
+ 
+           El ancho sale de medir, no de calcular a ojo: en JetBrains Mono a
+           14 px, `$99,999.99` ocupa 84 px y `$1,234,567.89` llega a 110. Con
+           los 80 px de antes las cifras de cinco dígitos se salían de su celda
+           y quedaban pegadas a la de al lado. `w-28` (112 px) aguanta hasta el
+           millón, y el `gap` va en las cuatro filas: la de totales y la
+           cabecera no lo tenían, y ahí los números se tocaban. */
         <div className="scroll-estable -mx-1 overflow-x-auto px-1">
-          <div className="min-w-[34rem] space-y-2">
-          <div className="flex px-3 text-micro font-medium uppercase tracking-wide text-muted">
+          <div className="min-w-[38rem] space-y-2">
+          <div className="flex gap-3 px-3 text-micro font-medium uppercase tracking-wide text-muted">
             <span className="flex-1">Categoría</span>
-            <span className="w-20 text-right">Presup.</span>
-            <span className="w-20 text-right">Pronóst.</span>
-            <span className="w-20 text-right">Real</span>
+            <span className="w-28 text-right">Presup.</span>
+            <span className="w-28 text-right">Pronóst.</span>
+            <span className="w-28 text-right">Real</span>
           </div>
           {cmp.rows.map((r) => {
             const st = STATUS[r.estatus];
             const pct = r.presupuesto > 0 ? Math.min(1.2, r.real / r.presupuesto) : 0;
             return (
               <div key={r.category} className="rounded-app border border-line bg-surface px-3 py-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <span className="flex-1 truncate text-sm font-medium">{r.categoryLabel}</span>
-                  <span className="w-20 text-right font-mono text-sm text-muted">
+                  <span className="w-28 text-right font-mono text-sm text-muted">
                     {r.presupuesto > 0 ? mxn(r.presupuesto) : "—"}
                   </span>
-                  <span className="w-20 text-right font-mono text-sm">{mxn(r.pronostico)}</span>
-                  <span className="w-20 text-right font-mono text-sm font-semibold">
+                  <span className="w-28 text-right font-mono text-sm">{mxn(r.pronostico)}</span>
+                  <span className="w-28 text-right font-mono text-sm font-semibold">
                     {mxn(r.real)}
                   </span>
                 </div>
@@ -222,11 +229,11 @@ async function ComparativoView({ month }: { month: string }) {
                 {r.subrows.length > 0 && (
                   <ul className="mt-2 space-y-1 border-t border-line pt-2">
                     {r.subrows.map((s) => (
-                      <li key={s.id} className="flex items-center pl-3 text-xs text-muted">
+                      <li key={s.id} className="flex items-center gap-3 pl-3 text-xs text-muted">
                         <span className="flex-1 truncate">{s.label}</span>
-                        <span className="w-20 text-right font-mono">{s.presupuesto > 0 ? mxn(s.presupuesto) : "—"}</span>
-                        <span className="w-20 text-right font-mono" />
-                        <span className="w-20 text-right font-mono text-text">{mxn(s.real)}</span>
+                        <span className="w-28 text-right font-mono">{s.presupuesto > 0 ? mxn(s.presupuesto) : "—"}</span>
+                        <span className="w-28 text-right font-mono" />
+                        <span className="w-28 text-right font-mono text-text">{mxn(s.real)}</span>
                       </li>
                     ))}
                   </ul>
@@ -235,11 +242,11 @@ async function ComparativoView({ month }: { month: string }) {
             );
           })}
 
-          <div className="flex px-3 pt-2 text-sm font-semibold">
+          <div className="flex gap-3 px-3 pt-2 text-sm font-semibold">
             <span className="flex-1">Total</span>
-            <span className="w-20 text-right font-mono text-muted">{mxn(cmp.totals.presupuesto)}</span>
-            <span className="w-20 text-right font-mono">{mxn(cmp.totals.pronostico)}</span>
-            <span className="w-20 text-right font-mono">{mxn(cmp.totals.real)}</span>
+            <span className="w-28 text-right font-mono text-muted">{mxn(cmp.totals.presupuesto)}</span>
+            <span className="w-28 text-right font-mono">{mxn(cmp.totals.pronostico)}</span>
+            <span className="w-28 text-right font-mono">{mxn(cmp.totals.real)}</span>
           </div>
           </div>
         </div>
