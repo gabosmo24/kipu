@@ -225,7 +225,7 @@ export default function PronosticoItem({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Campo label="Monto real">
+            <Campo label="Monto real" error={state.campos?.amount}>
               <CampoMonto
                 name="amount"
                 defaultValue={forecast.forecast_amount.toFixed(2)}

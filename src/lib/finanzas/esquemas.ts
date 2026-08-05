@@ -202,3 +202,125 @@ export const esquemaCategoria = z.object({
 export const esquemaSubcategoria = z.object({
   label: z.string().min(1, "Escribe el nombre de la subcategoría"),
 });
+
+/* ---- Punto 5: lo que quedaba con los errores en bolsa ---- */
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Pagar una tarjeta o un crédito desde una cuenta de la que dispones. */
+export const esquemaPago = z.object({
+  target_id: z.string().min(1, "Elige qué vas a pagar"),
+  source_id: z.string().min(1, "Elige de dónde sale"),
+  amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+});
+
+/**
+ * Alta y edición de un por-cobrar.
+ *
+ * Los meses solo se exigen con el plan "a meses", así que va por función.
+ */
+export const esquemaPorCobrar = (contexto: { aMeses: boolean }) =>
+  z.object({
+    debtor_name: z.string().min(1, "¿Quién te debe?"),
+    concept: z.string().min(1, "Ponle un concepto"),
+    amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+    installments_total: z
+      .number()
+      .nullable()
+      .refine(
+        (v) => !contexto.aMeses || (v != null && Number.isInteger(v) && v >= 2 && v <= 60),
+        "Los meses van de 2 a 60"
+      ),
+  });
+
+/** Un cargo o un pago anotado directo en el estado de cuenta de la tarjeta. */
+export const esquemaMovimientoTarjeta = z.object({
+  amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+  txn_date: z.string().regex(ISO, "Escoge una fecha con día, mes y año"),
+});
+
+/**
+ * Compra a meses sin intereses.
+ *
+ * El plazo tiene tope porque `monthly = centavos / plazo`: sin él, un plazo
+ * enorme deja mensualidades de un centavo y el flujo proyecta décadas.
+ */
+export const esquemaMsi = (contexto: { editando: boolean }) =>
+  z
+    .object({
+      plan_name: z.string().min(1, "Ponle un concepto"),
+      amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+      installments_total: z
+        .number()
+        .refine((v) => Number.isInteger(v) && v >= 1 && v <= 120, "El plazo va de 1 a 120 meses"),
+      installments_paid: z.number(),
+    })
+    .superRefine((v, ctx) => {
+      if (!contexto.editando) return;
+      // Cuelga de las pagadas, que es el número que el usuario mueve para
+      // cuadrar: decírselo en el plazo le haría cambiar el dato bueno.
+      if (v.installments_paid < 0 || v.installments_paid > v.installments_total) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["installments_paid"],
+          message: "No puedes llevar más mensualidades que el plazo",
+        });
+      }
+    });
+
+/** Un gasto o ingreso que se repite cada mes (o cada quincena). */
+export const esquemaRecurrente = (contexto: { quincenal: boolean }) =>
+  z.object({
+    name: z.string().min(1, "Ponle un nombre"),
+    amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+    day_of_month: z
+      .number()
+      .nullable()
+      .refine((v) => v != null && v >= 1 && v <= 31, "El día va de 1 a 31"),
+    day_of_month_2: z
+      .number()
+      .nullable()
+      .refine(
+        (v) => !contexto.quincenal || (v != null && v >= 1 && v <= 31),
+        "Con quincenal hacen falta los dos días"
+      ),
+  });
+
+/** Un movimiento que todavía no pasa: se estima para que el flujo lo proyecte. */
+export const esquemaPronostico = z.object({
+  name: z.string().min(1, "Ponle un concepto"),
+  amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+  event_date: z.string().regex(ISO, "Escoge una fecha con día, mes y año"),
+});
+
+/** Lo que de verdad acabó costando un pronóstico. */
+export const esquemaPronosticoReal = z.object({
+  amount: z.number().refine((v) => v > 0, "El monto real debe ser mayor a 0"),
+});
+
+/** Una fuente de ingreso recurrente (nómina, renta, honorarios). */
+export const esquemaIngreso = z.object({
+  name: z.string().min(1, "Ponle un nombre"),
+});
+
+/**
+ * Traspaso entre cuentas propias.
+ *
+ * "Deben ser distintas" cuelga del destino y no del origen: mover dinero de
+ * A a A no es un error del origen, es que falta decir a dónde va.
+ */
+export const esquemaTraspaso = z
+  .object({
+    from_account_id: z.string().min(1, "Elige de dónde sale"),
+    to_account_id: z.string().min(1, "Elige a dónde entra"),
+    amount: z.number().refine((v) => v > 0, "El monto debe ser mayor a 0"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.from_account_id && v.from_account_id === v.to_account_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to_account_id"],
+        message: "Tiene que ser una cuenta distinta a la de origen",
+      });
+    }
+  });

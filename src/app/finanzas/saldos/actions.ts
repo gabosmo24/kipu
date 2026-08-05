@@ -3,13 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { todayMx } from "@/lib/finanzas/dominio";
+import type { EstadoForm } from "@/lib/validacion";
 
-export type SaldosState = {
-  ok: boolean;
-  updated: number;
-  skipped: number;
-  errors: string[];
-};
+export type SaldosState = EstadoForm & { updated: number; skipped: number };
 
 // Captura masiva de saldos. Campos: as_of + balance_<accountId> (pesos).
 // Capturar un saldo = fijar la APERTURA (ancla) a esa fecha; para débito el
@@ -20,6 +16,10 @@ export async function updateBalancesAction(
 ): Promise<SaldosState> {
   const asOf = (fd.get("as_of") as string | null)?.trim() || todayMx();
 
+  // Vacío es "no lo toqué" y es legítimo. Lo que no puede pasar en silencio
+  // es un número ilegible: antes hacía `continue` y ese renglón simplemente no
+  // se guardaba, con la pantalla diciendo "listo".
+  const campos: Record<string, string> = {};
   const updates: Array<{ id: string; centavos: number }> = [];
   for (const [key, val] of fd.entries()) {
     if (!key.startsWith("balance_")) continue;
@@ -27,10 +27,15 @@ export async function updateBalancesAction(
     const raw = String(val ?? "").replace(/[^0-9.\-]/g, "").trim();
     if (raw === "" || raw === "-") continue;
     const pesos = Number(raw);
-    if (!Number.isFinite(pesos)) continue;
+    if (!Number.isFinite(pesos)) {
+      campos[key] = "Escribe una cantidad";
+      continue;
+    }
     updates.push({ id, centavos: Math.round(pesos * 100) });
   }
-  if (updates.length === 0) return { ok: true, updated: 0, skipped: 0, errors: [] };
+  const hayCampos = Object.keys(campos).length > 0;
+  if (updates.length === 0)
+    return { ok: !hayCampos, updated: 0, skipped: 0, errors: [], ...(hayCampos ? { campos } : {}) };
 
   const ids = updates.map((u) => u.id);
   const placeholders = ids.map((_, i) => `$${i + 1}`).join(", ");
@@ -64,5 +69,11 @@ export async function updateBalancesAction(
 
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/saldos");
-  return { ok: errors.length === 0, updated, skipped, errors };
+  return {
+    ok: errors.length === 0 && !hayCampos,
+    updated,
+    skipped,
+    errors,
+    ...(hayCampos ? { campos } : {}),
+  };
 }

@@ -2,15 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { esquemaIngreso } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type IngresoState = { ok: boolean; errors: string[] };
+export type IngresoState = EstadoForm;
 
 const INCOME_TYPES = ["fixed", "variable", "reimbursement", "compensatory", "eventual"];
 
 // CRUD de fuentes de ingreso (income_streams). En hermes solo había lectura;
 // aquí agregamos alta/edición/archivo para poder gestionarlas desde la UI.
 export async function saveIncomeAction(
-  _prev: IngresoState,
+  prev: IngresoState,
   fd: FormData
 ): Promise<IngresoState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -22,9 +24,8 @@ export async function saveIncomeAction(
   const monthlyCentavos = monthlyRaw ? Math.round(Number(monthlyRaw) * 100) : null;
   const source = String(fd.get("source") ?? "").trim() || null;
 
-  const errors: string[] = [];
-  if (!name) errors.push("Nombre requerido");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(esquemaIngreso, { name }, fd, prev);
+  if (!revision.ok) return revision;
 
   try {
     if (editId) {

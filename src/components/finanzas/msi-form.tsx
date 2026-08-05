@@ -5,6 +5,7 @@ import { saveMsiPlanAction, type MsiState } from "@/app/finanzas/cuenta/actions"
 import { useModalClose } from "@/components/ui/modal";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
+import CampoNumero from "@/components/ui/campo-numero";
 import { MensajeError } from "@/components/ui/paneles";
 import PieFormulario from "@/components/ui/pie-formulario";
 import { avisar } from "@/components/ui/avisar";
@@ -59,14 +60,32 @@ export default function MsiForm({
             </select>
           </Campo>
         )}
-        <Campo label="Concepto" className="col-span-2">
-          <input name="plan_name" required placeholder="Ej. iPhone 15" autoComplete="off" className={campoCls} />
+        <Campo label="Concepto" className="col-span-2" error={state.campos?.plan_name}>
+          <input
+            name="plan_name"
+            required
+            defaultValue={state.valores?.plan_name ?? ""}
+            placeholder="Ej. iPhone 15"
+            autoComplete="off"
+            className={campoCls}
+          />
         </Campo>
-        <Campo label="Total (MXN)">
-          <CampoMonto name="amount" className={campoCls} />
+        <Campo label="Total (MXN)" error={state.campos?.amount}>
+          <CampoMonto
+            name="amount"
+            defaultValue={state.valores?.amount ?? ""}
+            className={campoCls}
+          />
         </Campo>
-        <Campo label="Plazo (meses)">
-          <input name="installments_total" type="number" min="1" className={campoCls} />
+        <Campo label="Plazo (meses)" error={state.campos?.installments_total}>
+          {/* `type="number"` acepta `e`, `+` y `-` y devuelve cadena vacía
+              cuando no puede leerlo. `CampoNumero` no los deja entrar. */}
+          <CampoNumero
+            name="installments_total"
+            maxLength={3}
+            defaultValue={state.valores?.installments_total ?? ""}
+            className={campoCls}
+          />
         </Campo>
       </div>
       <MensajeError errores={state.errors} />

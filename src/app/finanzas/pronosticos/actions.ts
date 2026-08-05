@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
+import { esquemaPronostico, esquemaPronosticoReal } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type ForecastState = { ok: boolean; errors: string[] };
+export type ForecastState = EstadoForm;
 
 function revalidate() {
   revalidatePath("/finanzas/pronosticos");
@@ -16,7 +18,7 @@ function revalidate() {
 
 // Crea o edita un pronóstico (estimado). is_forecast=true, status='expected'.
 export async function createForecastAction(
-  _prev: ForecastState,
+  prev: ForecastState,
   fd: FormData
 ): Promise<ForecastState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -28,11 +30,13 @@ export async function createForecastAction(
   let category = String(fd.get("category") ?? "").trim() || null;
   if ((!category || category === "otros") && name) category = guessCategory(name, type);
 
-  const errors: string[] = [];
-  if (!name) errors.push("Concepto requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaPronostico,
+    { name, amount: centavos, event_date: date },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   if (editId) {
     await query(
@@ -55,7 +59,7 @@ export async function createForecastAction(
 
 // Registra el importe REAL de un pronóstico (hereda tipo/nombre/categoría).
 export async function registerActualAction(
-  _prev: ForecastState,
+  prev: ForecastState,
   fd: FormData
 ): Promise<ForecastState> {
   const forecastId = String(fd.get("forecast_id") ?? "").trim();
@@ -64,10 +68,10 @@ export async function registerActualAction(
   const centavos = Math.round((Number(amountRaw) || 0) * 100);
   const accountId = String(fd.get("account_id") ?? "").trim() || null;
 
-  const errors: string[] = [];
-  if (!forecastId) errors.push("Pronóstico requerido");
-  if (centavos <= 0) errors.push("El monto real debe ser mayor a 0");
-  if (errors.length) return { ok: false, errors };
+  // El id viaja oculto: no hay campo que corregir.
+  if (!forecastId) return { ok: false, errors: ["Pronóstico no identificado"] };
+  const revision = revisar(esquemaPronosticoReal, { amount: centavos }, fd, prev);
+  if (!revision.ok) return revision;
 
   const fcRows = await query<{ event_type: string; name: string; category: string | null }>(
     `SELECT event_type, name, category FROM financial_events WHERE id = $1 AND is_forecast = true`,

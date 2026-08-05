@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
+import { esquemaRecurrente } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type RecurringState = { ok: boolean; errors: string[] };
+export type RecurringState = EstadoForm;
 
 function parseDay(v: FormDataEntryValue | null): number | null {
   const n = Number(String(v ?? "").trim());
@@ -11,7 +13,7 @@ function parseDay(v: FormDataEntryValue | null): number | null {
 }
 
 export async function saveRecurringAction(
-  _prev: RecurringState,
+  prev: RecurringState,
   fd: FormData
 ): Promise<RecurringState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -28,12 +30,13 @@ export async function saveRecurringAction(
   const accountId = String(fd.get("account_id") ?? "").trim() || null;
   const notes = String(fd.get("notes") ?? "").trim() || null;
 
-  const errors: string[] = [];
-  if (!name) errors.push("Nombre requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (!d1) errors.push("Día del mes requerido (1–31)");
-  if (cadence === "biweekly" && !d2) errors.push("Segundo día requerido para quincenal");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaRecurrente({ quincenal: cadence === "biweekly" }),
+    { name, amount: centavos, day_of_month: d1, day_of_month_2: d2 },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   try {
     if (editId) {

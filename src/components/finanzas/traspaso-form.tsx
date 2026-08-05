@@ -37,8 +37,14 @@ export default function TraspasoForm({
   return (
     <form ref={formRef} action={formAction}>
       <div className="grid grid-cols-1 gap-2">
-        <Campo label="Cuenta origen">
-          <select name="from_account_id" required defaultValue="" className={campoCls}>
+        <Campo label="Cuenta origen" error={state.campos?.from_account_id}>
+          <select
+            name="from_account_id"
+            required
+            key={`origen-${state.intento ?? 0}`}
+            defaultValue={state.valores?.from_account_id ?? ""}
+            className={campoCls}
+          >
             <option value="" disabled>
               Desde…
             </option>
@@ -49,8 +55,14 @@ export default function TraspasoForm({
             ))}
           </select>
         </Campo>
-        <Campo label="Cuenta destino">
-          <select name="to_account_id" required defaultValue="" className={campoCls}>
+        <Campo label="Cuenta destino" error={state.campos?.to_account_id}>
+          <select
+            name="to_account_id"
+            required
+            key={`destino-${state.intento ?? 0}`}
+            defaultValue={state.valores?.to_account_id ?? ""}
+            className={campoCls}
+          >
             <option value="" disabled>
               Hacia…
             </option>
@@ -62,8 +74,13 @@ export default function TraspasoForm({
           </select>
         </Campo>
         <div className="grid grid-cols-2 gap-2">
-          <Campo label="Monto">
-            <CampoMonto name="amount" className={campoCls} />
+          <Campo label="Monto" error={state.campos?.amount}>
+            <CampoMonto
+              name="amount"
+              key={`monto-${state.intento ?? 0}`}
+              defaultValue={state.valores?.amount ?? ""}
+              className={campoCls}
+            />
           </Campo>
           <Campo label="Fecha">
             <input name="event_date" type="date" defaultValue={todayMx()} className={campoCls} />

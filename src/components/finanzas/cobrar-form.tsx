@@ -10,6 +10,7 @@ import PlanCobro from "./plan-cobro";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { avisar } from "@/components/ui/avisar";
 import { useAlGuardar } from "@/components/ui/al-guardar";
@@ -53,7 +54,9 @@ export default function CobrarForm({
         </>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Campo label="¿Quién te debe?">
+        <Campo label="¿Quién te debe?" error={state.campos?.debtor_name}>
+          {/* `DeudorInput` guarda su valor en estado propio: sobrevive al
+              reseteo de React 19 sin sembrarle nada. */}
           <DeudorInput
             name="debtor_name"
             required
@@ -62,7 +65,7 @@ export default function CobrarForm({
             className={campoCls}
           />
         </Campo>
-        <Campo label={editar ? "Restante" : "Monto"}>
+        <Campo label={editar ? "Restante" : "Monto"} error={state.campos?.amount}>
         <CampoMonto
           name="amount"
           placeholder={editar ? "Restante (MXN)" : "Monto (MXN)"}
@@ -71,12 +74,13 @@ export default function CobrarForm({
           className={campoCls}
         />
         </Campo>
-        <Campo label="Concepto" className="col-span-2">
+        <Campo label="Concepto" className="col-span-2" error={state.campos?.concept}>
           <input
             maxLength={120}
             name="concept"
             required
-            defaultValue={receivable?.concept ?? ""}
+            key={`concepto-${state.intento ?? 0}`}
+            defaultValue={state.valores?.concept ?? receivable?.concept ?? ""}
             placeholder="Concepto"
             autoComplete="off"
             className={campoCls}
@@ -85,7 +89,10 @@ export default function CobrarForm({
         <Campo label="Movimiento">
           <select
             name="receivable_type"
-            defaultValue={receivable?.receivable_type ?? "liquid"}
+            key={`tipo-${state.intento ?? 0}`}
+            defaultValue={
+              state.valores?.receivable_type ?? receivable?.receivable_type ?? "liquid"
+            }
             className={campoCls}
           >
             {Object.entries(RECEIVABLE_TYPE_LABEL).map(([k, l]) => (
@@ -99,7 +106,8 @@ export default function CobrarForm({
           <input
             name="due_date"
             type="date"
-            defaultValue={receivable?.due_date ?? ""}
+            key={`vence-${state.intento ?? 0}`}
+            defaultValue={state.valores?.due_date ?? receivable?.due_date ?? ""}
             className={campoCls}
           />
         </Campo>
@@ -108,6 +116,7 @@ export default function CobrarForm({
           defaultPlan={plan}
           defaultMeses={receivable?.installments_total ?? 3}
           onPlanChange={setPlan}
+          error={state.campos?.installments_total}
         />
         {plan === "msi" && (
           <p className="col-span-2 -mt-1 text-micro text-muted">
@@ -116,13 +125,8 @@ export default function CobrarForm({
           </p>
         )}
       </div>
-      {state.errors.length > 0 && (
-        <ul className="mt-3 text-xs text-danger">
-          {state.errors.map((e) => (
-            <li key={e}>• {e}</li>
-          ))}
-        </ul>
-      )}
+      {/* Aquí abajo ya solo cae lo que no es de ningún campo. */}
+      <MensajeError errores={state.errors} />
       <div className="mt-4 flex justify-end">
         <button
           type="submit"

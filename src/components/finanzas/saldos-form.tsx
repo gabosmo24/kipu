@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { Lock, Pencil, X } from "lucide-react";
 import { updateBalancesAction, type SaldosState } from "@/app/finanzas/saldos/actions";
 import { KIND_LABEL_PLURAL, ENTITY_LABEL, todayMx, money } from "@/lib/finanzas/dominio";
@@ -17,11 +17,15 @@ function formatear(v: number): string {
 
 /** Campo de saldo: se escribe libre y al salir se acomoda con comas. El server
  *  action limpia los separadores, así que se envía tal cual se ve. */
-function SaldoInput({ id, valor }: { id: string; valor: number }) {
+function SaldoInput({ id, valor, error }: { id: string; valor: number; error?: string }) {
   const [texto, setTexto] = useState(formatear(valor));
+  const errorId = useId();
   return (
+    <>
     <CampoNumero
       name={`balance_${id}`}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? errorId : undefined}
       decimales={2}
       miles
       negativo
@@ -32,8 +36,18 @@ function SaldoInput({ id, valor }: { id: string; valor: number }) {
         const n = Number(texto.replace(/[^0-9.\-]/g, ""));
         if (Number.isFinite(n) && texto.trim() !== "") setTexto(formatear(n));
       }}
-      className="w-36 rounded-app border border-line bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent"
+      className={`w-36 rounded-app border bg-surface px-2 py-1.5 text-right font-mono text-sm outline-none focus:border-accent ${
+        error ? "border-danger" : "border-line"
+      }`}
     />
+    {/* El renglón que no se pudo guardar lo dice aquí. Antes se saltaba en
+        silencio y la pantalla contaba solo las que sí entraron. */}
+    {error && (
+      <span id={errorId} className="mt-1 block text-micro text-danger">
+        {error}
+      </span>
+    )}
+    </>
   );
 }
 const KIND_ORDER: FinancialAccount["kind"][] = ["debit", "cash", "investment", "bien", "credit_card", "credito", "prestamo"];
@@ -114,7 +128,7 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
                 {editando ? (
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm text-muted">$</span>
-                    <SaldoInput id={a.id} valor={a.balance} />
+                    <SaldoInput id={a.id} valor={a.balance} error={state.campos?.[`balance_${a.id}`]} />
                   </div>
                 ) : (
                   <span
@@ -143,10 +157,17 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
             {pending ? "Guardando…" : "Guardar saldos"}
           </button>
         )}
-        {state.ok && (state.updated > 0 || state.skipped > 0) && (
+        {(state.updated > 0 || state.skipped > 0) && (
           <span className="text-sm text-success">
             {state.updated} actualizada{state.updated === 1 ? "" : "s"}
             {state.skipped > 0 ? `, ${state.skipped} sin cambio` : ""}.
+          </span>
+        )}
+        {state.campos && Object.keys(state.campos).length > 0 && (
+          <span role="alert" className="text-sm text-danger">
+            {Object.keys(state.campos).length === 1
+              ? "Una cuenta no se guardó: revisa lo marcado."
+              : `${Object.keys(state.campos).length} cuentas no se guardaron: revisa lo marcado.`}
           </span>
         )}
         {state.errors.length > 0 && (

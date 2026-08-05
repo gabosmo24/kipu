@@ -54,11 +54,22 @@ function Form({
     <form action={formAction}>
       <input type="hidden" name="id" value={plan.id} />
       <div className="grid grid-cols-2 gap-3">
-        <Campo label="Concepto" className="col-span-2">
-          <input name="plan_name" required defaultValue={plan.plan_name} className={campoCls} />
+        <Campo label="Concepto" className="col-span-2" error={state.campos?.plan_name}>
+          <input
+            name="plan_name"
+            required
+            key={state.intento ?? 0}
+            defaultValue={state.valores?.plan_name ?? plan.plan_name}
+            className={campoCls}
+          />
         </Campo>
         <Campo label="Tarjeta donde se carga" className="col-span-2">
-          <select name="account_id" defaultValue={plan.account_id ?? ""} className={campoCls}>
+          <select
+            name="account_id"
+            key={`cuenta-${state.intento ?? 0}`}
+            defaultValue={state.valores?.account_id ?? plan.account_id ?? ""}
+            className={campoCls}
+          >
             <option value="">Sin tarjeta</option>
             {tarjetas.map((t) => (
               <option key={t.id} value={t.id}>
@@ -68,7 +79,10 @@ function Form({
             ))}
           </select>
         </Campo>
-        <Campo label="Total de la compra">
+        {/* Estos tres van controlados porque alimentan el resumen de abajo
+            —"quedaría en X al mes"—, así que el reseteo de React 19 no se los
+            lleva: para un `<input>` React sí sincroniza el atributo. */}
+        <Campo label="Total de la compra" error={state.campos?.amount}>
           <CampoMonto
             name="amount"
             value={total}
@@ -76,7 +90,7 @@ function Form({
             className={campoCls}
           />
         </Campo>
-        <Campo label="Plazo (meses)">
+        <Campo label="Plazo (meses)" error={state.campos?.installments_total}>
           <input
             name="installments_total"
             type="number"
@@ -87,7 +101,11 @@ function Form({
             className={campoCls}
           />
         </Campo>
-        <Campo label="Mensualidades ya pagadas" className="col-span-2">
+        <Campo
+          label="Mensualidades ya pagadas"
+          className="col-span-2"
+          error={state.campos?.installments_paid}
+        >
           <input
             name="installments_paid"
             type="number"

@@ -12,6 +12,8 @@ import type { FinancialAccount, RecurringItem } from "@/lib/finanzas/types";
 import { esActivo, KIND_LABEL } from "@/lib/finanzas/dominio";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
+import CampoNumero from "@/components/ui/campo-numero";
+import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { avisar } from "@/components/ui/avisar";
@@ -85,22 +87,27 @@ export default function RecurrenteForm({
         </Segmentado>
       </div>
 
+      {/* `key` campo por campo y no en el contenedor: aquí adentro vive
+          `CategoriaSelect`, que guarda su valor en estado propio y se vaciaría
+          al remontarlo. */}
       <div className="grid grid-cols-2 gap-3">
-        <Campo label="Nombre" className="col-span-2">
+        <Campo label="Nombre" className="col-span-2" error={state.campos?.name}>
           <input
             maxLength={60}
             name="name"
             required
-            defaultValue={item?.name ?? ""}
+            key={`nombre-${state.intento ?? 0}`}
+            defaultValue={state.valores?.name ?? item?.name ?? ""}
             placeholder="Ej. Internet, Renta…"
             autoComplete="off"
             className={campoCls}
           />
         </Campo>
-        <Campo label="Monto">
+        <Campo label="Monto" error={state.campos?.amount}>
           <CampoMonto
             name="amount"
-            defaultValue={item ? item.amount.toFixed(2) : ""}
+            key={`monto-${state.intento ?? 0}`}
+            defaultValue={state.valores?.amount ?? (item ? item.amount.toFixed(2) : "")}
             className={campoCls}
           />
         </Campo>
@@ -125,7 +132,8 @@ export default function RecurrenteForm({
           >
             <select
               name="account_id"
-              defaultValue={item?.account_id ?? ""}
+              key={`cuenta-${state.intento ?? 0}`}
+              defaultValue={state.valores?.account_id ?? item?.account_id ?? ""}
               className={campoCls}
             >
               <option value="">Sin especificar</option>
@@ -137,37 +145,32 @@ export default function RecurrenteForm({
             </select>
           </Campo>
         )}
-        <Campo label="Día del mes">
-          <input
+        <Campo label="Día del mes" error={state.campos?.day_of_month}>
+          {/* `type="number"` acepta `e`, `+` y `-` y devuelve cadena vacía
+              cuando no puede leerlo: el día se perdía en silencio. */}
+          <CampoNumero
             name="day_of_month"
-            type="number"
-            min="1"
-            max="31"
-            defaultValue={item?.day_of_month ?? ""}
+            maxLength={2}
+            key={`dia-${state.intento ?? 0}`}
+            defaultValue={state.valores?.day_of_month ?? item?.day_of_month ?? ""}
             className={campoCls}
           />
         </Campo>
         {cadence === "biweekly" && (
-          <Campo label="Segundo día">
-            <input
+          <Campo label="Segundo día" error={state.campos?.day_of_month_2}>
+            <CampoNumero
               name="day_of_month_2"
-              type="number"
-              min="1"
-              max="31"
-              defaultValue={item?.day_of_month_2 ?? ""}
+              maxLength={2}
+              key={`dia2-${state.intento ?? 0}`}
+              defaultValue={state.valores?.day_of_month_2 ?? item?.day_of_month_2 ?? ""}
               className={campoCls}
             />
           </Campo>
         )}
       </div>
 
-      {state.errors.length > 0 && (
-        <ul className="mt-3 text-xs text-danger">
-          {state.errors.map((e) => (
-            <li key={e}>• {e}</li>
-          ))}
-        </ul>
-      )}
+      {/* Aquí abajo ya solo cae lo que no es de ningún campo. */}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex justify-end">
         <button

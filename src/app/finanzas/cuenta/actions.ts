@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { todayMx, guessCategory } from "@/lib/finanzas/dominio";
+import { esquemaMovimientoTarjeta, esquemaMsi } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type CardTxnState = { ok: boolean; errors: string[] };
+export type CardTxnState = EstadoForm;
 
 // Upsert de transacción de tarjeta (cargo/pago). Autocategoriza cargos por comercio.
 export async function saveCardTxnAction(
-  _prev: CardTxnState,
+  prev: CardTxnState,
   fd: FormData
 ): Promise<CardTxnState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -25,11 +27,15 @@ export async function saveCardTxnAction(
     category = guessCategory(merchant, "outflow");
   }
 
-  const errors: string[] = [];
-  if (!accountId) errors.push("Cuenta requerida");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("Fecha inválida");
-  if (errors.length) return { ok: false, errors };
+  // La cuenta viene de la ficha en la que estás: no hay selector que corregir.
+  if (!accountId) return { ok: false, errors: ["Cuenta no identificada"] };
+  const revision = revisar(
+    esquemaMovimientoTarjeta,
+    { amount: centavos, txn_date: date },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   try {
     if (editId) {
@@ -62,12 +68,12 @@ export async function deleteCardTxnAction(id: string, accountId: string) {
   revalidatePath("/proyectos");
 }
 
-export type MsiState = { ok: boolean; errors: string[] };
+export type MsiState = EstadoForm;
 
 // Captura una compra a meses (MSI): registra solo el plan; la deuda y cuotas se
 // derivan de installment_plans en flujo/agenda (meter el cargo doble-contaría).
 export async function saveMsiPlanAction(
-  _prev: MsiState,
+  prev: MsiState,
   fd: FormData
 ): Promise<MsiState> {
   const accountId = String(fd.get("account_id") ?? "").trim();
@@ -77,12 +83,14 @@ export async function saveMsiPlanAction(
   const centavos = Math.round((Number(amountRaw) || 0) * 100);
   const plazo = Math.trunc(Number(String(fd.get("installments_total") ?? "").trim()) || 0);
 
-  const errors: string[] = [];
-  if (!accountId) errors.push("Tarjeta requerida");
-  if (!planName) errors.push("Concepto requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (plazo <= 0) errors.push("Plazo inválido");
-  if (errors.length) return { ok: false, errors };
+  if (!accountId) return { ok: false, errors: ["Tarjeta no identificada"] };
+  const revision = revisar(
+    esquemaMsi({ editando: false }),
+    { plan_name: planName, amount: centavos, installments_total: plazo, installments_paid: 0 },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const monthly = Math.round(centavos / plazo);
   try {
@@ -109,12 +117,12 @@ export async function saveMsiPlanAction(
 
 /* ---- Edición de un MSI ---- */
 
-export type MsiEditState = { ok: boolean; errors: string[] };
+export type MsiEditState = EstadoForm;
 
 /** Edita el plan: concepto, tarjeta, total, plazo y cuántas mensualidades
  *  llevas pagadas (por si lo capturas a la mitad). */
 export async function updateMsiPlanAction(
-  _prev: MsiEditState,
+  prev: MsiEditState,
   fd: FormData
 ): Promise<MsiEditState> {
   const id = String(fd.get("id") ?? "").trim();
@@ -125,13 +133,19 @@ export async function updateMsiPlanAction(
   const plazo = Math.trunc(Number(String(fd.get("installments_total") ?? "").trim()) || 0);
   const pagadas = Math.trunc(Number(String(fd.get("installments_paid") ?? "0").trim()) || 0);
 
-  const errors: string[] = [];
-  if (!id) errors.push("Plan requerido");
-  if (!planName) errors.push("Concepto requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (plazo <= 0) errors.push("Plazo inválido");
-  if (pagadas < 0 || pagadas > plazo) errors.push("Las mensualidades pagadas no cuadran con el plazo");
-  if (errors.length) return { ok: false, errors };
+  if (!id) return { ok: false, errors: ["Plan no identificado"] };
+  const revision = revisar(
+    esquemaMsi({ editando: true }),
+    {
+      plan_name: planName,
+      amount: centavos,
+      installments_total: plazo,
+      installments_paid: pagadas,
+    },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const monthly = Math.round(centavos / plazo);
   try {

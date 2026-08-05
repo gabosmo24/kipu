@@ -8,6 +8,7 @@ import type { ResumenPago } from "@/lib/finanzas/queries";
 import CampoMonto from "@/components/ui/campo-monto";
 import { useModalClose } from "@/components/ui/modal";
 import Campo, { campoCls } from "@/components/ui/campo";
+import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
 import { clasesChip } from "@/components/ui/chip";
 import { avisar } from "@/components/ui/avisar";
@@ -76,7 +77,7 @@ export default function PagoGeneralForm({
               pagar. */}
           <select
             name="target_id"
-            key={`destino-${state.ok ? "ok" : (state.errors?.length ?? 0)}`}
+            key={`destino-${state.intento ?? 0}`}
             defaultValue={destinoId}
             onChange={(e) => setDestinoId(e.target.value)}
             className={campoCls}
@@ -158,8 +159,13 @@ export default function PagoGeneralForm({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Campo label="Sale de">
-            <select name="source_id" className={campoCls}>
+          <Campo label="Sale de" error={state.campos?.source_id}>
+            <select
+              name="source_id"
+              key={`origen-${state.intento ?? 0}`}
+              defaultValue={state.valores?.source_id ?? origenes[0]?.id ?? ""}
+              className={campoCls}
+            >
               {origenes.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name} · {mxn(o.balance)}
@@ -168,13 +174,19 @@ export default function PagoGeneralForm({
             </select>
           </Campo>
           <Campo label="Fecha">
-            <input name="date" type="date" defaultValue={todayMx()} className={campoCls} />
+            <input
+              name="date"
+              type="date"
+              key={`fecha-${state.intento ?? 0}`}
+              defaultValue={state.valores?.date ?? todayMx()}
+              className={campoCls}
+            />
           </Campo>
           {/* Los atajos de monto van FUERA del `Campo`: dentro quedarían
               dentro del `<label>`, y un botón ahí adentro hace que tocarlo
               cuente también como tocar la etiqueta. */}
           <div className="col-span-2">
-            <Campo label="Monto">
+            <Campo label="Monto" error={state.campos?.amount}>
               <CampoMonto name="amount" value={monto} onValueChange={setMonto} className={campoCls} />
             </Campo>
             {sugerencias.length > 0 && (
@@ -195,13 +207,10 @@ export default function PagoGeneralForm({
         </div>
       </div>
 
-      {state.errors.length > 0 && (
-        <ul className="mt-3 text-xs text-danger">
-          {state.errors.map((e) => (
-            <li key={e}>• {e}</li>
-          ))}
-        </ul>
-      )}
+      {/* Aquí abajo ya solo cae lo que no es de ningún campo: "saldo
+          insuficiente en X", "el destino debe ser tarjeta o crédito". Son
+          reglas de negocio, no campos mal escritos. */}
+      <MensajeError errores={state.errors} />
 
       <div className="mt-4 flex justify-end gap-2">
         <button

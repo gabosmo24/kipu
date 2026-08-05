@@ -19,6 +19,7 @@ import {
   esquemaCuentaNueva,
   esquemaCuentaEditada,
   esquemaMovimiento,
+  esquemaTraspaso,
 } from "@/lib/finanzas/esquemas";
 import { fallo, revisar, type EstadoForm } from "@/lib/validacion";
 
@@ -487,7 +488,7 @@ export async function deleteMovimientoAction(id: string) {
 
 /** Edita un traspaso: cuentas, monto y fecha. El concepto se arma solo. */
 export async function updateTraspasoAction(
-  _prev: TransferState,
+  prev: TransferState,
   fd: FormData
 ): Promise<TransferState> {
   const pair = String(fd.get("pair_id") ?? "").trim();
@@ -497,12 +498,15 @@ export async function updateTraspasoAction(
   const amountRaw = String(fd.get("amount") ?? "").replace(/[^0-9.]/g, "").trim();
   const centavos = Math.round((Number(amountRaw) || 0) * 100);
 
-  const errors: string[] = [];
-  if (!pair) errors.push("Traspaso no identificado");
-  if (!from || !to) errors.push("Cuenta origen y destino requeridas");
-  if (from && to && from === to) errors.push("Origen y destino deben ser distintas");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (errors.length) return { ok: false, errors };
+  // El par viaja oculto: no hay campo que corregir.
+  if (!pair) return { ok: false, errors: ["Traspaso no identificado"] };
+  const revision = revisar(
+    esquemaTraspaso,
+    { from_account_id: from, to_account_id: to, amount: centavos },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const accs = await query<{ id: string; name: string; kind: string }>(
     `SELECT id, name, kind FROM financial_accounts WHERE id IN ($1, $2)`,
@@ -543,10 +547,10 @@ export async function updateTraspasoAction(
 
 /* ---- Traspaso entre cuentas propias (débito/inversión) ---- */
 
-export type TransferState = { ok: boolean; errors: string[] };
+export type TransferState = EstadoForm;
 
 export async function transferAction(
-  _prev: TransferState,
+  prev: TransferState,
   fd: FormData
 ): Promise<TransferState> {
   const from = String(fd.get("from_account_id") ?? "").trim();
@@ -556,12 +560,13 @@ export async function transferAction(
   const centavos = Math.round((Number(amountRaw) || 0) * 100);
   const note = String(fd.get("name") ?? "").trim();
 
-  const errors: string[] = [];
-  if (!from) errors.push("Cuenta origen requerida");
-  if (!to) errors.push("Cuenta destino requerida");
-  if (from && to && from === to) errors.push("Origen y destino deben ser distintas");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaTraspaso,
+    { from_account_id: from, to_account_id: to, amount: centavos },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const accs = await query<{ id: string; name: string; kind: string }>(
     `SELECT id, name, kind FROM financial_accounts WHERE id IN ($1, $2)`,

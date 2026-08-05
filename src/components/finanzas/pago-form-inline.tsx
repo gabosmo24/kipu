@@ -50,8 +50,14 @@ export default function PagoFormInline({
     <form action={formAction} className="mt-2 w-full rounded-app border border-line bg-surface-2 p-3">
       <input type="hidden" name="target_id" value={targetId} />
       <div className="grid grid-cols-2 gap-2">
-        <Campo label="Cuenta de origen" className="col-span-2">
-          <select name="source_id" required defaultValue={sources[0]?.id ?? ""} className={campoClsSm}>
+        <Campo label="Cuenta de origen" className="col-span-2" error={state.campos?.source_id}>
+          <select
+            name="source_id"
+            required
+            key={`origen-${state.intento ?? 0}`}
+            defaultValue={state.valores?.source_id ?? sources[0]?.id ?? ""}
+            className={campoClsSm}
+          >
             <option value="" disabled>
               Pagar desde…
             </option>
@@ -62,7 +68,7 @@ export default function PagoFormInline({
             ))}
           </select>
         </Campo>
-        <Campo label="Cantidad">
+        <Campo label="Cantidad" error={state.campos?.amount}>
           <CampoMonto
             name="amount"
             defaultValue={defaultAmount > 0 ? defaultAmount.toFixed(2) : ""}

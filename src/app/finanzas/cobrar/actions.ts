@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
 import { aplicarCobro, actualizarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
+import { esquemaPorCobrar } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type ReceivableState = { ok: boolean; errors: string[] };
+export type ReceivableState = EstadoForm;
 const TYPES = new Set(["liquid", "mirror_debt", "compensation"]);
 const STATUS = new Set(["open", "partial", "collected", "written_off"]);
 
 export async function saveReceivableAction(
-  _prev: ReceivableState,
+  prev: ReceivableState,
   fd: FormData
 ): Promise<ReceivableState> {
   const editId = String(fd.get("id") ?? "").trim();
@@ -25,18 +27,21 @@ export async function saveReceivableAction(
   const notes = String(fd.get("notes") ?? "").trim() || null;
   // Forma de cobro: una sola exhibición (null) o a N meses.
   const plan = String(fd.get("plan") ?? "single");
-  const mesesRaw = Number(String(fd.get("installments_total") ?? ""));
-  const meses =
-    plan === "msi" && Number.isFinite(mesesRaw) && mesesRaw > 1
-      ? Math.min(Math.trunc(mesesRaw), 60)
-      : null;
+  const mesesRaw = String(fd.get("installments_total") ?? "").trim();
+  const meses = plan === "msi" ? Math.trunc(Number(mesesRaw)) || null : null;
 
-  const errors: string[] = [];
-  if (!debtor) errors.push("Deudor requerido");
-  if (!concept) errors.push("Concepto requerido");
-  if (centavos <= 0) errors.push("El monto debe ser mayor a 0");
-  if (plan === "msi" && !meses) errors.push("Los meses deben ser 2 o más");
-  if (errors.length) return { ok: false, errors };
+  const revision = revisar(
+    esquemaPorCobrar({ aMeses: plan === "msi" }),
+    {
+      debtor_name: debtor,
+      concept,
+      amount: centavos,
+      installments_total: mesesRaw === "" ? null : Number(mesesRaw),
+    },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const collectedAt = status === "collected" ? new Date().toISOString() : null;
   try {

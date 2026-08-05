@@ -42,13 +42,28 @@ export default function CardTxnForm({ accountId }: { accountId: string }) {
       </Segmentado>
       <div className="grid grid-cols-2 gap-3">
         <Campo label="Comercio / concepto" className="col-span-2">
-          <input name="merchant" placeholder="Ej. Amazon" autoComplete="off" className={campoCls} />
+          <input
+            name="merchant"
+            defaultValue={state.valores?.merchant ?? ""}
+            placeholder="Ej. Amazon"
+            autoComplete="off"
+            className={campoCls}
+          />
         </Campo>
-        <Campo label="Monto">
-          <CampoMonto name="amount" className={campoCls} />
+        <Campo label="Monto" error={state.campos?.amount}>
+          <CampoMonto
+            name="amount"
+            defaultValue={state.valores?.amount ?? ""}
+            className={campoCls}
+          />
         </Campo>
-        <Campo label="Fecha">
-          <input name="txn_date" type="date" defaultValue={todayMx()} className={campoCls} />
+        <Campo label="Fecha" error={state.campos?.txn_date}>
+          <input
+            name="txn_date"
+            type="date"
+            defaultValue={state.valores?.txn_date ?? todayMx()}
+            className={campoCls}
+          />
         </Campo>
         {/* Un cargo puede ser gasto de un proyecto; un pago de la tarjeta no. */}
         {kind === "charge" && proyectos.length > 0 && (

@@ -67,7 +67,7 @@ export default function PronosticoForm({
       </div>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Campo label="Concepto" className="col-span-2">
+        <Campo label="Concepto" className="col-span-2" error={state.campos?.name}>
           <input
             maxLength={60}
             name="name"
@@ -78,14 +78,14 @@ export default function PronosticoForm({
             className={campoCls}
           />
         </Campo>
-        <Campo label="Monto estimado">
+        <Campo label="Monto estimado" error={state.campos?.amount}>
           <CampoMonto
             name="amount"
             defaultValue={forecast ? forecast.forecast_amount.toFixed(2) : ""}
             className={campoCls}
           />
         </Campo>
-        <Campo label="Fecha estimada">
+        <Campo label="Fecha estimada" error={state.campos?.event_date}>
           <input
             name="event_date"
             type="date"

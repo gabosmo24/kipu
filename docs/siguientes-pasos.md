@@ -23,13 +23,14 @@ demás campos debe seguir ahí.
 
 ---
 
-## 1. zod en el resto de las acciones
+## 1. zod en el resto de las acciones — TERMINADO
 
-Hoy solo dos archivos de acciones usan esquema: `finanzas/actions.ts` y
-`finanzas/creditos/actions.ts`. Quedan **11 archivos** devolviendo errores en
-bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
+Ya no queda ninguna acción devolviendo en bolsa un error que sea de un campo.
+Lo que sigue al pie es lo que **debe** seguir ahí: reglas de negocio ("saldo
+insuficiente en X", "el traspaso es solo entre cuentas de débito") e ids que
+viajan ocultos y el usuario no puede corregir.
 
-**Cuáles primero**, por uso diario:
+El recorrido, por orden de uso diario:
 
 | | archivo | qué gana |
 |---|---|---|
@@ -37,13 +38,25 @@ bolsa, y **14 formularios** que usan `useAlGuardar` sin pintar error por campo.
 | ~~2~~ | ~~`agenda/actions.ts` + `agendar-form`~~ | **hecho** |
 | ~~3~~ | ~~`pendientes/actions.ts`~~ | **hecho** |
 | ~~4~~ | ~~`finanzas/presupuesto/actions.ts`~~ | **hecho** |
-| 5 | el resto | pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos |
+| ~~5~~ | ~~el resto~~ | **hecho**: pagos, cobrar, cuenta, recurrentes, pronósticos, ingresos, traspasos y saldos |
 
 **La regla que no se debe perder:** no todo error es de un campo. "Saldo
 insuficiente en X", "Esta deuda ya está liquidada" o "El traspaso es solo entre
 cuentas de débito" son reglas de negocio y **deben quedarse a nivel de
 formulario** — colgarlas de un input miente sobre dónde está el problema. Solo
 va a `campos` lo que el usuario puede corregir en ese campo.
+
+**Lo que apareció al hacerlo** —ninguno se veía leyendo el código, todos
+salieron de medir en el navegador o de mapear cada error a su campo—:
+
+- Marcar "Es un pago" en un pendiente y dejar el monto vacío lo guardaba sin
+  cifra.
+- Editar un pendiente ponía sus notas en NULL.
+- El presupuesto y "Actualizar saldos" se tragaban renglones enteros en
+  silencio y decían "Guardado (N)".
+- `repetir_cada` de la agenda recortaba 200 a 99 sin avisar.
+- Un `<select>` controlado no sobrevive al reseteo de React 19 (ver abajo).
+- `pagar-tarea-modal` leía `campos.amount` con el input llamado `monto`.
 
 **Y para los "falta este dato" no hace falta esquema.** Cinco casos se
 resolvieron devolviendo `campos: { titulo: "Ponle un título" }` y ya. Lo que

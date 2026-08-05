@@ -5,14 +5,16 @@ import { withTx } from "@/lib/db";
 import { getFinancialAccounts } from "@/lib/finanzas/queries";
 import { aplicarPagoCredito } from "@/lib/finanzas/creditos";
 import { todayMx, mxn, esLiquida, esDeuda, esPrestamo } from "@/lib/finanzas/dominio";
+import { esquemaPago } from "@/lib/finanzas/esquemas";
+import { revisar, type EstadoForm } from "@/lib/validacion";
 
-export type PayState = { ok: boolean; errors: string[] };
+export type PayState = EstadoForm;
 
 // Paga una tarjeta/crédito desde una cuenta de débito. Registra la salida en
 // origen y (si es tarjeta) el pago en el ledger de la tarjeta, en una sola
 // transacción atómica. Mueve los saldos derivados de ambas cuentas.
 export async function payAction(
-  _prev: PayState,
+  prev: PayState,
   fd: FormData
 ): Promise<PayState> {
   const targetId = String(fd.get("target_id") ?? "").trim();
@@ -22,9 +24,13 @@ export async function payAction(
   const dateRaw = String(fd.get("date") ?? "").trim();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : todayMx();
 
-  if (!targetId || !sourceId)
-    return { ok: false, errors: ["Cuenta origen y destino requeridas"] };
-  if (centavos <= 0) return { ok: false, errors: ["El monto debe ser mayor a 0"] };
+  const revision = revisar(
+    esquemaPago,
+    { target_id: targetId, source_id: sourceId, amount: centavos },
+    fd,
+    prev
+  );
+  if (!revision.ok) return revision;
 
   const accounts = await getFinancialAccounts();
   const source = accounts.find((a) => a.id === sourceId);
