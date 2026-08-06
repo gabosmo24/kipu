@@ -1,9 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { query } from "@/lib/db";
-import { aplicarCobro, actualizarCobro, registrarDeudor } from "@/lib/finanzas/cobros";
+import { query, withTx } from "@/lib/db";
+import {
+  aplicarCobro,
+  actualizarCobro,
+  registrarDeudor,
+  huecoDelEgreso,
+} from "@/lib/finanzas/cobros";
 import { esquemaPorCobrar } from "@/lib/finanzas/esquemas";
+import { mxn } from "@/lib/finanzas/dominio";
+
+/** Rechazo a media transacción: se lanza para que el ROLLBACK deshaga lo hecho. */
+class RechazoEnlace extends Error {}
 import { revisar, type EstadoForm } from "@/lib/validacion";
 
 export type ReceivableState = EstadoForm;
@@ -178,15 +187,17 @@ export async function actualizarCobroAction(
  *
  * Sirve en los dos sentidos —desde el por-cobrar eligiendo el gasto, o desde el
  * gasto eligiendo el por-cobrar— porque es la misma operación: poner el
- * `receivable_id` que faltaba. Se hace así y no copiando datos de uno a otro
+ * `egreso_id` que faltaba. Se hace así y no copiando datos de uno a otro
  * justamente para que sigan siendo un solo hecho con dos caras.
+ *
+ * **Un gasto admite varias deudas** —pagaste la cena de cuatro—, pero la suma
+ * no puede pasar del gasto: eso diría que te deben más de lo que saliste. El
+ * tope lo calcula `huecoDelEgreso`, que cuenta el total ORIGINAL de cada deuda
+ * y no lo que falta (si no, el hueco crecería solo conforme te van pagando).
  *
  * La categoría del egreso pasa a `espejo`: si no, quedaría enlazado pero
  * clasificado como otra cosa, y los totales por categoría dirían que ese dinero
  * fue un gasto normal cuando en realidad te lo van a devolver.
- *
- * El `WHERE` exige que el egreso NO tenga ya un por-cobrar: enlazar sobre uno
- * enlazado movería la deuda de sitio sin que nadie se entere.
  */
 export async function enlazarEgresoConCobroAction(
   eventId: string,
@@ -196,15 +207,49 @@ export async function enlazarEgresoConCobroAction(
   const rec = String(receivableId ?? "").trim();
   if (!ev || !rec) return { ok: false, errors: ["Faltan datos para enlazar"] };
 
-  const filas = await query<{ id: string }>(
-    `UPDATE financial_events
-        SET receivable_id = $1, category = 'espejo'
-      WHERE id = $2 AND event_type = 'outflow' AND receivable_id IS NULL
-      RETURNING id`,
-    [rec, ev]
-  );
-  if (filas.length === 0)
-    return { ok: false, errors: ["Ese egreso ya está enlazado o no existe"] };
+  try {
+    await withTx(async (q) => {
+      const deuda = (
+        await q<{ total: string }>(
+          `SELECT r.amount_centavos + COALESCE((
+                    SELECT SUM(a.amount_centavos) FROM financial_events a
+                     WHERE a.receivable_id = r.id AND a.event_type = 'inflow'
+                  ), 0) AS total
+             FROM receivables r WHERE r.id = $1 AND r.archived_at IS NULL`,
+          [rec]
+        )
+      )[0];
+      if (!deuda) throw new RechazoEnlace("Ese por cobrar ya no existe");
+
+      // `exceptoId` deja fuera a esta misma deuda: si ya estaba enlazada a otro
+      // gasto y se está moviendo, contarla dos veces la haría no caber en
+      // ningún lado.
+      const espacio = await huecoDelEgreso(ev, { exceptoId: rec, q });
+      if (!espacio) throw new RechazoEnlace("Ese egreso ya no existe");
+
+      const total = Number(deuda.total);
+      if (total > espacio.hueco) {
+        throw new RechazoEnlace(
+          espacio.repartido > 0
+            ? `No cabe: de ese gasto (${mxn(espacio.gasto / 100)}) ya hay ` +
+              `${mxn(espacio.repartido / 100)} repartidos entre otras deudas, y solo ` +
+              `quedan ${mxn(espacio.hueco / 100)}. Esta es de ${mxn(total / 100)}.`
+            : `No cabe: la deuda es de ${mxn(total / 100)} y el gasto fue de ` +
+              `${mxn(espacio.gasto / 100)}. Nadie puede deberte más de lo que saliste.`
+        );
+      }
+
+      await q(`UPDATE receivables SET egreso_id = $1 WHERE id = $2`, [ev, rec]);
+      await q(
+        `UPDATE financial_events SET category = 'espejo'
+          WHERE id = $1 AND event_type = 'outflow'`,
+        [ev]
+      );
+    });
+  } catch (e) {
+    if (e instanceof RechazoEnlace) return { ok: false, errors: [e.message] };
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
 
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/egresos");
@@ -212,11 +257,21 @@ export async function enlazarEgresoConCobroAction(
   return { ok: true, errors: [] };
 }
 
-/** Quita el enlace, sin borrar ninguno de los dos. */
-export async function desenlazarEgresoAction(eventId: string): Promise<ReceivableState> {
-  const ev = String(eventId ?? "").trim();
-  if (!ev) return { ok: false, errors: ["Egreso no identificado"] };
-  await query(`UPDATE financial_events SET receivable_id = NULL WHERE id = $1`, [ev]);
+/**
+ * Quita el enlace entre una deuda y su gasto, sin borrar ninguno de los dos.
+ *
+ * Va por la deuda y no por el gasto porque un gasto puede tener varias: soltar
+ * "el enlace del egreso" se llevaría de golpe a los cuatro deudores.
+ *
+ * La categoría del gasto **no se toca**. Si le quedan otras deudas sigue siendo
+ * espejo; y si se queda sin ninguna, devolverlo a "otros" a sus espaldas
+ * cambiaría sus totales por categoría sin que nadie lo pidiera. Se deja como
+ * está y el usuario lo edita si quiere.
+ */
+export async function desenlazarEgresoAction(receivableId: string): Promise<ReceivableState> {
+  const rec = String(receivableId ?? "").trim();
+  if (!rec) return { ok: false, errors: ["Por cobrar no identificado"] };
+  await query(`UPDATE receivables SET egreso_id = NULL WHERE id = $1`, [rec]);
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/cobrar");

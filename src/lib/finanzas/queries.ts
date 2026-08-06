@@ -261,6 +261,7 @@ type MovimientoRow = {
   account_name: string | null;
   pair_account_id?: string | null;
   receivable_id?: string | null;
+  deudas?: Array<{ id: string; deudor: string; monto: number; status: string }> | null;
   receivable_debtor?: string | null;
   receivable_status?: string | null;
   receivable_amount?: number | null;
@@ -312,17 +313,26 @@ export async function getMovements(
             a.name AS account_name,
             -- Traspaso: la cuenta de la otra pata, para poder editarlo completo.
             par.account_id AS pair_account_id,
-            -- El por-cobrar que este egreso originó (espejo). La columna
-            -- existía y se llenaba desde el principio, pero solo se leía para
-            -- el lado contrario —los cobros recibidos—, así que en Egresos no
-            -- había forma de saber que ese gasto se lo debe alguien.
+            -- Para un INGRESO, la deuda que este abono baja (1 a 1).
             e.receivable_id,
             r.debtor_name AS receivable_debtor,
             r.status AS receivable_status,
-            r.amount_centavos AS receivable_amount
+            r.amount_centavos AS receivable_amount,
+            -- Para un EGRESO, las deudas que salieron de él. Van en arreglo
+            -- porque un mismo gasto puede repartirse entre varias personas:
+            -- pagaste la cena de cuatro y cada quien te debe su parte.
+            COALESCE(deudas.lista, '[]'::json) AS deudas
      FROM financial_events e
      LEFT JOIN financial_accounts a ON a.id = e.account_id
      LEFT JOIN receivables r ON r.id = e.receivable_id
+     LEFT JOIN LATERAL (
+       SELECT json_agg(json_build_object(
+                'id', o.id, 'deudor', o.debtor_name,
+                'monto', o.amount_centavos, 'status', o.status
+              ) ORDER BY o.debtor_name) AS lista
+         FROM receivables o
+        WHERE o.egreso_id = e.id AND o.archived_at IS NULL
+     ) deudas ON e.event_type = 'outflow'
      LEFT JOIN proyectos pr ON pr.id = e.proyecto_id
      LEFT JOIN financial_events par
             ON par.metadata->>'pair' = e.metadata->>'pair'
@@ -355,6 +365,12 @@ export async function getMovements(
     receivable_status: (r.receivable_status ?? null) as Movimiento["receivable_status"],
     receivable_amount:
       r.receivable_amount != null ? Number(r.receivable_amount) / 100 : null,
+    deudas: (r.deudas ?? []).map((d) => ({
+      id: d.id,
+      deudor: d.deudor,
+      monto: c2p(d.monto),
+      status: d.status,
+    })),
   }));
 }
 
@@ -1745,25 +1761,36 @@ export async function getReceivables(): Promise<Receivable[]> {
     origen_fecha: string | null;
     origen_nombre: string | null;
     origen_monto: number | null;
+    origen_cubierto: string | null;
+    origen_deudores: string | null;
   }>(
     `SELECT r.id, r.debtor_name, r.concept, r.amount_centavos, r.receivable_type, r.status,
             r.due_date, r.notes, r.installments_total, r.installments_paid,
-            -- El egreso que lo originó. Es la otra mitad de un enlace que ya se
-            -- guardaba (\`financial_events.receivable_id\`) pero solo se leía
-            -- hacia el otro lado, así que desde aquí no había forma de llegar
-            -- al gasto que dio pie a la deuda.
+            -- El gasto del que salió la deuda, y cuánto de ese gasto está
+            -- respaldado por deudas (contando las de otras personas: un mismo
+            -- gasto puede repartirse entre varias).
             g.id AS origen_id,
             to_char(g.event_date, 'YYYY-MM-DD') AS origen_fecha,
             g.name AS origen_nombre,
-            g.amount_centavos AS origen_monto
+            g.amount_centavos AS origen_monto,
+            COALESCE(reparto.cubierto, 0) AS origen_cubierto,
+            COALESCE(reparto.deudores, 0) AS origen_deudores
      FROM receivables r
+     LEFT JOIN financial_events g ON g.id = r.egreso_id
      LEFT JOIN LATERAL (
-       SELECT e.id, e.event_date, e.name, e.amount_centavos
-         FROM financial_events e
-        WHERE e.receivable_id = r.id AND e.event_type = 'outflow'
-        ORDER BY e.event_date ASC
-        LIMIT 1
-     ) g ON true
+       -- Lo que se debía ORIGINALMENTE, no lo que falta: el monto de una deuda
+       -- baja con cada abono, así que sumar \`amount_centavos\` a secas diría
+       -- que el gasto está menos cubierto solo porque ya te pagaron.
+       SELECT SUM(o.amount_centavos + COALESCE(ab.total, 0)) AS cubierto,
+              count(*) AS deudores
+         FROM receivables o
+         LEFT JOIN LATERAL (
+           SELECT SUM(a.amount_centavos) AS total
+             FROM financial_events a
+            WHERE a.receivable_id = o.id AND a.event_type = 'inflow'
+         ) ab ON true
+        WHERE o.egreso_id = g.id AND o.archived_at IS NULL
+     ) reparto ON g.id IS NOT NULL
      WHERE r.archived_at IS NULL AND r.status <> 'collected'
      -- Manda el orden que puso el usuario arrastrando; lo que nunca acomodó
      -- (orden NULL) sigue por monto, de mayor a menor.
@@ -1787,6 +1814,11 @@ export async function getReceivables(): Promise<Receivable[]> {
             fecha: r.origen_fecha!,
             nombre: r.origen_nombre!,
             monto: c2p(r.origen_monto ?? 0),
+            // `SUM` y `count` de Postgres llegan como texto: son BIGINT y no
+            // caben garantizados en un number de JS, así que el driver no los
+            // convierte solo.
+            cubierto: c2p(Number(r.origen_cubierto ?? 0)),
+            deudores: Number(r.origen_deudores ?? 0),
           }
         : null,
   }));
@@ -2081,6 +2113,8 @@ export async function getUnlinkedMovements(type: "inflow" | "outflow"): Promise<
     // Esta lista es de candidatos a enlazar con un pronóstico: el espejo no
     // pinta ahí, así que no se consulta de más.
     receivable_id: null,
+    // Candidatos para enlazar con un pronóstico: ahí no interesa quién debe.
+    deudas: [],
     receivable_debtor: null,
     receivable_status: null,
     receivable_amount: null,
@@ -2477,15 +2511,32 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
    ============================================================ */
 
 /**
- * Egresos que todavía no cuelgan de ningún por-cobrar.
+ * Egresos a los que todavía les cabe una deuda.
  *
  * Son los candidatos para enlazar desde Por cobrar: el gasto ya se registró en
- * su momento y solo falta decir que alguien te lo debe. Se excluyen los que ya
- * tienen uno —enlazar dos veces movería la deuda de sitio sin avisar— y los
- * traspasos, que son dinero entre cuentas propias y no se le deben a nadie.
+ * su momento y solo falta decir que alguien te lo debe.
+ *
+ * El criterio no es "sin ninguna deuda" sino **"con hueco"**: un gasto se puede
+ * repartir entre varias personas, así que después de enlazar al primer deudor
+ * sigue siendo candidato por lo que queda. Se van de la lista solo cuando están
+ * repartidos del todo.
+ *
+ * `hueco` viaja a la pantalla para que el selector diga cuánto queda de cada
+ * uno en vez de dejar que el usuario elija a ciegas y se lleve un rechazo.
+ *
+ * Los traspasos quedan fuera: es dinero entre cuentas propias, no se le debe a
+ * nadie.
  */
 export async function getEgresosSinCobro(): Promise<
-  Array<{ id: string; fecha: string; nombre: string; monto: number; cuenta: string | null }>
+  Array<{
+    id: string;
+    fecha: string;
+    nombre: string;
+    monto: number;
+    cuenta: string | null;
+    hueco: number;
+    deudores: number;
+  }>
 > {
   const rows = await query<{
     id: string;
@@ -2493,15 +2544,33 @@ export async function getEgresosSinCobro(): Promise<
     nombre: string;
     amount_centavos: number;
     cuenta: string | null;
+    repartido: string;
+    deudores: string;
   }>(
+    // El total ORIGINAL de cada deuda (lo que falta + lo cobrado), no lo que
+    // falta: si no, el hueco crecería solo conforme te van pagando y volverían
+    // a aparecer gastos que ya estaban repartidos completos.
     `SELECT e.id, to_char(e.event_date, 'YYYY-MM-DD') AS fecha, e.name AS nombre,
-            e.amount_centavos, a.name AS cuenta
+            e.amount_centavos, a.name AS cuenta,
+            COALESCE(rep.repartido, 0) AS repartido,
+            COALESCE(rep.deudores, 0) AS deudores
        FROM financial_events e
        LEFT JOIN financial_accounts a ON a.id = e.account_id
+       LEFT JOIN LATERAL (
+         SELECT SUM(o.amount_centavos + COALESCE(ab.total, 0)) AS repartido,
+                count(*) AS deudores
+           FROM receivables o
+           LEFT JOIN LATERAL (
+             SELECT SUM(x.amount_centavos) AS total
+               FROM financial_events x
+              WHERE x.receivable_id = o.id AND x.event_type = 'inflow'
+           ) ab ON true
+          WHERE o.egreso_id = e.id AND o.archived_at IS NULL
+       ) rep ON true
       WHERE e.event_type = 'outflow'
-        AND e.receivable_id IS NULL
         AND e.is_forecast = false
         AND coalesce(e.category, '') <> 'traspaso'
+        AND e.amount_centavos > COALESCE(rep.repartido, 0)
       ORDER BY e.event_date DESC
       LIMIT 100`
   );
@@ -2511,6 +2580,8 @@ export async function getEgresosSinCobro(): Promise<
     nombre: r.nombre,
     monto: c2p(r.amount_centavos),
     cuenta: r.cuenta,
+    hueco: c2p(r.amount_centavos - Number(r.repartido)),
+    deudores: Number(r.deudores),
   }));
 }
 
@@ -2528,10 +2599,7 @@ export async function getCobrosSinEgreso(): Promise<
        FROM receivables r
       WHERE r.archived_at IS NULL
         AND r.status <> 'collected'
-        AND NOT EXISTS (
-          SELECT 1 FROM financial_events e
-           WHERE e.receivable_id = r.id AND e.event_type = 'outflow'
-        )
+        AND r.egreso_id IS NULL
       ORDER BY r.created_at DESC
       LIMIT 100`
   );

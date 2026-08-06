@@ -126,6 +126,10 @@ CREATE TABLE IF NOT EXISTS receivables (
   installments_total INTEGER,
   installments_paid  INTEGER NOT NULL DEFAULT 0,
   notes           TEXT,
+  -- El gasto del que salió esta deuda. Va aquí y no en el evento para que un
+  -- mismo gasto pueda repartirse entre varias personas (se agrega en
+  -- migrate-egreso-multideudor.mjs).
+  -- egreso_id    UUID REFERENCES financial_events(id) ON DELETE SET NULL
   metadata        JSONB NOT NULL DEFAULT '{}',
   archived_at     TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),

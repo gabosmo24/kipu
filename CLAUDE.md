@@ -367,6 +367,22 @@ entrar a la ficha de cada cuenta.
 - El atajo del ingreso va como **hermano** del formulario, no dentro: un
   `<form>` dentro de otro es HTML inválido y rompe la hidratación.
 
+### Un gasto repartido entre varios deudores
+`receivables.egreso_id` apunta al gasto del que salió la deuda. Está en la
+deuda y no en el gasto justamente para que **N personas puedan deber partes del
+mismo gasto**: pagaste la cena de cuatro y cada quien te debe lo suyo.
+- `financial_events.receivable_id` ya **solo** vale para los abonos (ingresos
+  que bajan una deuda). En un egreso no se lee.
+- **La suma de las deudas no puede pasar del gasto**, y se cuenta contra el
+  **total original** de cada una (lo que falta + lo cobrado). Con lo que falta,
+  el hueco crecería solo conforme te pagan y cabría un deudor de más.
+  `huecoDelEgreso()` en `lib/finanzas/cobros.ts`.
+- Se bloquea al enlazar; si el descuadre aparece después —bajaste el monto del
+  gasto— se avisa sin bloquear: impedir corregir un gasto real es peor.
+- Al editar un egreso, su monto solo se copia a la deuda cuando hay **una
+  sola** y está intacta. Con varias, copiarle el total a cada una multiplicaría
+  la deuda por el número de deudores.
+
 ### Dinero por proyecto
 `financial_events.proyecto_id` y `card_transactions.proyecto_id`: un movimiento
 puede pertenecer a un proyecto. El selector es opcional y sale en los

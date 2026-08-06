@@ -28,6 +28,50 @@ export async function registrarDeudor(nombre: string, q?: TxQuery): Promise<void
 class RechazoCobro extends Error {}
 
 /**
+ * Cuánto de un gasto queda sin repartir entre deudas.
+ *
+ * Un mismo gasto puede repartirse entre varias personas —pagaste la cena de
+ * cuatro y cada quien te debe su parte—, pero **la suma no puede pasar del
+ * gasto**: eso diría que te deben más dinero del que saliste.
+ *
+ * La cuenta va contra el **total original** de cada deuda (lo que falta más lo
+ * ya cobrado), no contra lo que falta. El monto de una deuda baja con cada
+ * abono, así que sumar lo que falta haría que el hueco creciera solo conforme
+ * te van pagando: hoy no cabe otro deudor, y mañana —sin haber cambiado nada
+ * del gasto— sí. Es el error que hace que la regla parezca funcionar y no.
+ *
+ * `exceptoId` deja fuera una deuda concreta, para cuando se está editando esa
+ * misma y hay que preguntar cuánto cabría sin contarla dos veces.
+ */
+export async function huecoDelEgreso(
+  egresoId: string,
+  opciones: { exceptoId?: string; q?: TxQuery } = {}
+): Promise<{ gasto: number; repartido: number; hueco: number } | null> {
+  const ejecutar = opciones.q ?? query;
+  const filas = await ejecutar<{ gasto: number; repartido: string }>(
+    `SELECT e.amount_centavos AS gasto,
+            COALESCE((
+              SELECT SUM(o.amount_centavos + COALESCE((
+                       SELECT SUM(a.amount_centavos)
+                         FROM financial_events a
+                        WHERE a.receivable_id = o.id AND a.event_type = 'inflow'
+                     ), 0))
+                FROM receivables o
+               WHERE o.egreso_id = e.id
+                 AND o.archived_at IS NULL
+                 AND ($2::uuid IS NULL OR o.id <> $2::uuid)
+            ), 0) AS repartido
+       FROM financial_events e
+      WHERE e.id = $1 AND e.event_type = 'outflow'`,
+    [egresoId, opciones.exceptoId ?? null]
+  );
+  const f = filas[0];
+  if (!f) return null;
+  const repartido = Number(f.repartido);
+  return { gasto: f.gasto, repartido, hueco: f.gasto - repartido };
+}
+
+/**
  * Baja el por-cobrar por un abono. Las dos ramas **no son simétricas** y esa
  * asimetría es la que hay que respetar al deshacer (ver `revertirCobro`):
  *

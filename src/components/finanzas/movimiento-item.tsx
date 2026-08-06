@@ -53,6 +53,11 @@ export default function MovimientoItem({
   // `receivable_id`, pero borrarlo no devuelve nada: lo que baja la deuda es el
   // cobro, no el gasto.
   const esCobro = inflow && !!mov.receivable_id;
+  // Las deudas que salieron de este gasto. Lo más común es una; con varias,
+  // ninguna cabe en un solo chip ni se puede editar el deudor desde aquí.
+  const deudas = mov.deudas ?? [];
+  const unaDeuda = deudas.length === 1 ? deudas[0] : null;
+  const repartido = deudas.length > 1;
   const propias = accounts.filter((a) => esActivo(a.kind));
   const catMap = useCategoriaMap();
   const catalogo = useCategorias();
@@ -240,9 +245,7 @@ export default function MovimientoItem({
             {/* Quién te lo debe, editable desde aquí. Antes solo se podía
                 cambiar desde Por cobrar, y quien estaba corrigiendo el egreso
                 tenía que salirse a buscarlo. */}
-            {mov.receivable_id && (
-              <>
-              <input type="hidden" name="receivable_id" value={mov.receivable_id} />
+            {unaDeuda && (
               <Campo
                 label="Quién te lo debe"
                 className="col-span-2"
@@ -250,20 +253,32 @@ export default function MovimientoItem({
               >
                 <input
                   name="espejo_deudor"
-                  defaultValue={mov.receivable_debtor ?? ""}
+                  defaultValue={unaDeuda.deudor}
                   maxLength={60}
                   required
                   placeholder="¿Quién te debe?"
                   className={campoClsSm}
                 />
               </Campo>
-              </>
+            )}
+            {/* Con el gasto repartido no hay un solo nombre que editar, y
+                cambiar los montos de cada quien es cosa de Por cobrar. */}
+            {repartido && (
+              <p className="col-span-2 rounded-app border border-line bg-surface-2 px-3 py-2 text-micro leading-snug text-muted">
+                Este gasto está repartido entre {deudas.length} personas (
+                {deudas.map((d) => d.deudor).join(", ")}). Para cambiar quién debe qué,
+                ve a{" "}
+                <Link href="/finanzas/cobrar" className="text-accent hover:underline">
+                  Por cobrar
+                </Link>
+                .
+              </p>
             )}
           </div>
 
           {/* El gasto ya estaba anotado y la deuda también, pero cada uno por su
               lado: aquí se juntan sin volver a capturar nada. */}
-          {!mov.receivable_id && !inflow && cobrosSueltos.length > 0 && (
+          {!inflow && cobrosSueltos.length > 0 && (
             <div className="mt-3 border-t border-line pt-3">
               <EnlazarCobro
                 cobros={cobrosSueltos}
@@ -316,23 +331,37 @@ export default function MovimientoItem({
               estaba guardado desde que se creó; lo que faltaba era enseñarlo,
               porque en la lista un egreso espejo se veía como cualquier otro y
               había que acordarse de cuál era cuál. */}
-          {mov.receivable_id && (
+          {unaDeuda && (
             <Link
               href="/finanzas/cobrar"
               title={
-                mov.receivable_status === "collected"
-                  ? `Ya lo cobraste a ${mov.receivable_debtor}`
-                  : `Te lo debe ${mov.receivable_debtor}`
+                unaDeuda.status === "collected"
+                  ? `Ya lo cobraste a ${unaDeuda.deudor}`
+                  : `Te lo debe ${unaDeuda.deudor}`
               }
               className="shrink-0"
             >
               <Chip
-                tono={mov.receivable_status === "collected" ? "success" : "warning"}
+                tono={unaDeuda.status === "collected" ? "success" : "warning"}
                 className="gap-1"
               >
                 <Users size={11} />
-                {mov.receivable_debtor}
-                {mov.receivable_status === "collected" && " · cobrado"}
+                {unaDeuda.deudor}
+                {unaDeuda.status === "collected" && " · cobrado"}
+              </Chip>
+            </Link>
+          )}
+          {/* Con varios deudores el chip lleva el conteo: caben cuatro nombres
+              en la fila de una lista igual que ninguno. */}
+          {repartido && (
+            <Link
+              href="/finanzas/cobrar"
+              title={`Repartido entre ${deudas.map((d) => d.deudor).join(", ")}`}
+              className="shrink-0"
+            >
+              <Chip tono="warning" className="gap-1">
+                <Users size={11} />
+                {deudas.length} personas
               </Chip>
             </Link>
           )}
@@ -343,8 +372,10 @@ export default function MovimientoItem({
           {mov.account_name ? ` · ${mov.account_name}` : ""}
           {/* Lo que falta por cobrar, cuando ya abonaron algo: el egreso sigue
               valiendo lo que costó, pero la deuda viva es otra cifra. */}
-          {mov.receivable_status === "partial" && mov.receivable_amount != null
-            ? ` · te deben ${mxn(mov.receivable_amount)}`
+          {deudas.length > 0 &&
+          deudas.some((d) => d.status !== "collected") &&
+          deudas.reduce((t, d) => t + d.monto, 0) !== Math.abs(mov.amount ?? 0)
+            ? ` · te deben ${mxn(deudas.reduce((t, d) => t + d.monto, 0))}`
             : ""}
         </div>
       </div>

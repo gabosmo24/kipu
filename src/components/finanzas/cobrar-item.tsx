@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import Link from "next/link";
 import { Archive, ArrowUpRight, Check, HandCoins, Link2, Pencil, Trash2 } from "lucide-react";
 import type { CobroRegistrado, FinancialAccount, Receivable } from "@/lib/finanzas/types";
 import { mxn, RECEIVABLE_TYPE_LABEL, todayMx } from "@/lib/finanzas/dominio";
@@ -9,6 +8,7 @@ import {
   archiveReceivableAction,
   collectAction,
   deleteReceivableAction,
+  desenlazarEgresoAction,
   type ReceivableState,
 } from "@/app/finanzas/cobrar/actions";
 import { useConfirm } from "@/components/ui/confirm";
@@ -18,6 +18,7 @@ import CobrarForm from "./cobrar-form";
 import MovimientoForm from "./movimiento-form";
 import EnlazarCobro, { type EgresoSuelto } from "./enlazar-cobro";
 import AbonosLista from "./abonos-lista";
+import LineaEgreso from "./linea-egreso";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
@@ -58,6 +59,7 @@ export default function CobrarItem({
   const [registrarEgreso, setRegistrarEgreso] = useState(false);
   const [enlazar, setEnlazar] = useState(false);
   const [cobrar, setCobrar] = useState(false);
+  const [desenlazar, setDesenlazar] = useState(false);
   const [pending, startTransition] = useTransition();
   const [state, formAction, collecting] = useActionState(collectAction, initial);
   const confirmar = useConfirm();
@@ -215,21 +217,16 @@ export default function CobrarItem({
       )}
 
       {receivable.origen && (
-        <Link
-          href="/finanzas/egresos"
-          className="mt-2 flex items-center gap-1.5 text-micro text-muted transition-colors hover:text-accent"
-        >
-          <ArrowUpRight size={11} className="shrink-0" />
-          <span className="min-w-0 truncate">
-            Del egreso “{receivable.origen.nombre}” · {fechaMx(receivable.origen.fecha)}
-            {/* El monto del egreso solo cuando NO hay barra: si la hay, ella ya
-                dice "de $X" y repetirlo aquí es ruido. Queda para el caso de
-                un enlace donde los dos montos nacieron distintos. */}
-            {cobrado === 0 && receivable.origen.monto !== receivable.amount
-              ? ` · ${mxn(receivable.origen.monto)}`
-              : ""}
-          </span>
-        </Link>
+        <LineaEgreso
+          origen={receivable.origen}
+          // Lo que se debía originalmente, no lo que falta: si no, la deuda
+          // parecería cubrir cada vez menos del gasto conforme te van pagando.
+          totalDeuda={receivable.amount + cobrado}
+          onDesenlazar={liquidado ? undefined : () => setDesenlazar(true)}
+          onCambiar={
+            liquidado || egresosSueltos.length === 0 ? undefined : () => setEnlazar(true)
+          }
+        />
       )}
 
       {/* Cuánto llevas cobrado. Va con la misma forma que la barra de
@@ -351,14 +348,60 @@ export default function CobrarItem({
       <Modal
         open={enlazar}
         onClose={() => setEnlazar(false)}
-        title="Enlazar con un egreso"
+        title={receivable.origen ? "Cambiar el egreso" : "Enlazar con un egreso"}
         icon="cobrar"
       >
         <EnlazarCobro
           egresos={egresosSueltos}
           fijo={{ cobroId: receivable.id }}
+          actual={receivable.origen?.nombre ?? null}
           onDone={() => setEnlazar(false)}
         />
+      </Modal>
+
+      {/* Desvincular: como en pronósticos, se explica qué se queda y qué no
+          antes de soltar nada. Aquí no hay opción de "borrar también" —el
+          gasto salió de verdad de tu cuenta y borrarlo descuadraría el saldo—,
+          así que es una confirmación y no un menú de dos caminos. */}
+      <Modal
+        open={desenlazar && !!receivable.origen}
+        onClose={() => setDesenlazar(false)}
+        title="Desvincular del egreso"
+      >
+        <p className="text-sm leading-relaxed text-muted">
+          Esta deuda dejará de colgar de{" "}
+          <span className="text-text">“{receivable.origen?.nombre}”</span>. Los dos se
+          quedan como están: el gasto sigue registrado y la deuda sigue viva, solo dejan
+          de ir juntos.
+        </p>
+        <p className="mt-2 text-micro leading-snug text-muted">
+          Después puedes enlazarla con otro egreso, o dejarla suelta si se la
+          prestaste sin que haya un gasto detrás.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setDesenlazar(false)}
+            className="rounded-app px-3 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const res = await desenlazarEgresoAction(receivable.id);
+                setDesenlazar(false);
+                if (res.ok) avisar.exito("Desvinculado del egreso");
+                else avisar.error(res.errors.join("; "));
+              })
+            }
+            className={clasesBoton("contorno", "danger")}
+          >
+            Desvincular
+          </button>
+        </div>
       </Modal>
 
       <Modal

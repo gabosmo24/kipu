@@ -348,14 +348,23 @@ export async function createMovimientoAction(
   // se crearía un segundo por-cobrar y la misma deuda saldría dos veces.
   if (!editId && type === "outflow" && category === "espejo" && receivableId) {
     try {
-      await query(
-        `INSERT INTO financial_events
-           (event_date, event_type, name, amount_centavos, account_id, receivable_id,
-            is_recurring, status, category, subcategory, proyecto_id, metadata)
-         VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,$7,
-                 '{"source":"claudio","espejo":true}'::jsonb)`,
-        [date, name, centavos, accountId, receivableId, subcategory, proyectoId]
-      );
+      await withTx(async (q) => {
+        const ev = await q<{ id: string }>(
+          `INSERT INTO financial_events
+             (event_date, event_type, name, amount_centavos, account_id,
+              is_recurring, status, category, subcategory, proyecto_id, metadata)
+           VALUES ($1,'outflow',$2,$3,$4,false,'confirmed','espejo',$5,$6,
+                   '{"source":"claudio","espejo":true}'::jsonb)
+           RETURNING id`,
+          [date, name, centavos, accountId, subcategory, proyectoId]
+        );
+        // El enlace vive en la deuda, no en el gasto: así un mismo gasto puede
+        // repartirse entre varias personas.
+        await q(`UPDATE receivables SET egreso_id = $1 WHERE id = $2`, [
+          ev[0].id,
+          receivableId,
+        ]);
+      });
     } catch (e) {
       return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
     }
@@ -369,20 +378,24 @@ export async function createMovimientoAction(
   if (!editId && type === "outflow" && category === "espejo" && espejoDeudor) {
     try {
       await withTx(async (q) => {
-        const rec = await q<{ id: string }>(
-          `INSERT INTO receivables
-             (debtor_name, concept, amount_centavos, receivable_type, status, due_date, installments_total)
-           VALUES ($1,$2,$3,'mirror_debt','open',$4,$5)
-           RETURNING id`,
-          [espejoDeudor, name, centavos, addMonths(date, 1), espejoMeses]
-        );
-        await q(
+        const ev = await q<{ id: string }>(
           `INSERT INTO financial_events
-             (event_date, event_type, name, amount_centavos, account_id, receivable_id,
+             (event_date, event_type, name, amount_centavos, account_id,
               is_recurring, status, category, subcategory, proyecto_id, metadata)
-           VALUES ($1,'outflow',$2,$3,$4,$5,false,'confirmed','espejo',$6,$7,
-                   '{"source":"claudio","espejo":true}'::jsonb)`,
-          [date, name, centavos, accountId, rec[0].id, subcategory, proyectoId]
+           VALUES ($1,'outflow',$2,$3,$4,false,'confirmed','espejo',$5,$6,
+                   '{"source":"claudio","espejo":true}'::jsonb)
+           RETURNING id`,
+          [date, name, centavos, accountId, subcategory, proyectoId]
+        );
+        // La deuda nace por el total del gasto y apuntando a él. Si después se
+        // reparte entre más personas, se le baja el monto a ésta y se agregan
+        // las otras; el tope de `huecoDelEgreso` lo cuida.
+        await q(
+          `INSERT INTO receivables
+             (debtor_name, concept, amount_centavos, receivable_type, status,
+              due_date, installments_total, egreso_id)
+           VALUES ($1,$2,$3,'mirror_debt','open',$4,$5,$6)`,
+          [espejoDeudor, name, centavos, addMonths(date, 1), espejoMeses, ev[0].id]
         );
         await registrarDeudor(espejoDeudor, q);
       });
@@ -430,15 +443,20 @@ export async function createMovimientoAction(
       // del egreso y pasa a ser un saldo vivo. Pisarlo ahí borraría los abonos
       // registrados. Por eso solo se sincroniza mientras esté intacto, y el
       // concepto —que no es un saldo— siempre.
+      // Ojo: el monto solo se copia cuando el gasto tiene UNA sola deuda. Con
+      // varias personas, copiarle el total a cada una multiplicaría la deuda
+      // por el número de deudores.
       await query(
         `UPDATE receivables r
             SET concept = $1,
                 amount_centavos = CASE
                   WHEN r.status = 'open' AND r.installments_paid = 0
+                       AND (SELECT count(*) FROM receivables o
+                             WHERE o.egreso_id = r.egreso_id
+                               AND o.archived_at IS NULL) = 1
                   THEN $2 ELSE r.amount_centavos END,
                 debtor_name = COALESCE(NULLIF($4, ''), r.debtor_name)
-          FROM financial_events e
-         WHERE e.id = $3 AND e.receivable_id = r.id AND e.event_type = 'outflow'`,
+          WHERE r.egreso_id = $3`,
         [name, centavos, editId, espejoDeudor]
       );
     } else {

@@ -146,26 +146,24 @@ No es un defecto —se lee bien en ambos— es acabado.
 
 ---
 
-## 4. Montos que no cuadran al enlazar (a propósito sin resolver)
+## 4. Un gasto repartido entre varios deudores — RESUELTO
 
-Al enlazar un egreso con un por-cobrar que ya existían, **cada uno conserva su
-cifra** aunque no coincidan: el gasto fue de $800 y la deuda que capturaste era
-de $500, y así se quedan.
+Lo que estaba abierto era "los montos no cuadran al enlazar". La respuesta no
+era hacer que cuadraran: **un gasto se puede repartir entre varias personas**
+—pagaste la cena de cuatro— y también puedes haber pagado $2,000 de los cuales
+solo $500 son de alguien más. Que no cuadren es información, no un error.
 
-Se dejó abierto por decisión: no está claro cuál debería mandar, y forzar una
-regla ahora sería inventarse una respuesta. **Lo que hay que observar al usarlo:**
+**El modelo cambió**: la relación vivía en `financial_events.receivable_id`, o
+sea en el gasto, y con una sola columna ahí un gasto solo podía apuntar a una
+deuda. Ahora vive en `receivables.egreso_id` y N deudas cuelgan del mismo gasto
+(`migrate-egreso-multideudor.mjs`). De paso deshace una ambigüedad: la columna
+vieja significaba dos cosas según el `event_type`, y ahora se queda solo con
+los abonos, que sí son N→1 de verdad.
 
-- ¿Pasa seguido, o casi nunca?
-- Cuando pasa, ¿cuál es el número bueno — el del gasto o el de la deuda?
-- ¿Conviene avisar al enlazar ("estos montos no coinciden"), ajustar uno, o
-  dejarlo como está porque a veces es correcto (pagaste $800 pero solo $500 son
-  de la otra persona)?
-
-Ese último caso es real y es el motivo de no automatizar nada todavía.
-
-Mientras tanto sí hay señal: en Por cobrar, la línea del egreso muestra su monto
-**solo cuando no coincide** con lo que falta. Si los dos números están, es que
-no cuadran.
+**La regla que sí aplica**: la suma de las deudas no puede pasar del gasto. Se
+valida al enlazar (`huecoDelEgreso`), y si el descuadre aparece después —porque
+bajaste el monto del gasto— se avisa sin bloquear: impedirte corregir el monto
+real de un gasto sería peor que el descuadre.
 
 ---
 
@@ -177,6 +175,17 @@ Cosas que ya están bien y es fácil deshacer sin querer.
 abono. Por eso al editar el egreso solo se copia el monto mientras
 `status = 'open'` y `installments_paid = 0`; pisarlo después borraría los abonos.
 El concepto y el deudor, que no son saldos, sí se sincronizan siempre.
+
+**Un gasto puede tener VARIAS deudas** (`receivables.egreso_id`). Todo lo que
+compare deudas contra su gasto tiene que sumar las de todos los deudores, no
+mirar una sola. Y `financial_events.receivable_id` ya **solo** vale para los
+abonos: en un egreso no se lee.
+
+**El tope se cuenta contra el TOTAL ORIGINAL de cada deuda**, no contra lo que
+falta. Medido: con una deuda de $8,088.93 sobre un gasto de $18,088.93, cobrar
+$5,000 baja la deuda a $3,088.93 — y el hueco del gasto **sigue siendo
+$10,000**, no $15,000. Contar lo que falta liberaría espacio solo porque te
+pagaron, y podrías meter un quinto deudor que descuadra.
 
 **El total original de un por-cobrar no se guarda**: se reconstruye como
 `lo que falta + lo cobrado`. No agregar una columna para eso — se desalinearía a

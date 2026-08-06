@@ -16,6 +16,10 @@ export type EgresoSuelto = {
   nombre: string;
   monto: number;
   cuenta: string | null;
+  /** Cuánto del gasto no está repartido todavía entre deudas. */
+  hueco: number;
+  /** Cuántas personas ya deben algo de ese gasto. */
+  deudores: number;
 };
 export type CobroSuelto = { id: string; deudor: string; concepto: string; monto: number };
 
@@ -35,6 +39,7 @@ export default function EnlazarCobro({
   egresos,
   cobros,
   fijo,
+  actual,
   onDone,
 }: {
   /** Candidatos, cuando se elige el egreso (viniendo desde Por cobrar). */
@@ -43,6 +48,8 @@ export default function EnlazarCobro({
   cobros?: CobroSuelto[];
   /** El lado que ya está decidido: el otro es el que se elige. */
   fijo: { egresoId: string } | { cobroId: string };
+  /** Nombre del egreso al que ya está enlazado, si se está cambiando. */
+  actual?: string | null;
   onDone?: () => void;
 }) {
   const [elegido, setElegido] = useState("");
@@ -51,12 +58,15 @@ export default function EnlazarCobro({
 
   const eligeEgreso = "cobroId" in fijo;
   const opciones = eligeEgreso ? (egresos ?? []) : (cobros ?? []);
+  // Cuánto le cabe al gasto elegido, para decirlo antes de intentar guardar y
+  // no después con un rechazo.
+  const elegidoInfo = eligeEgreso ? (egresos ?? []).find((e) => e.id === elegido) : null;
 
   if (opciones.length === 0) {
     return (
       <p className="text-sm text-muted">
         {eligeEgreso
-          ? "No hay egresos sueltos para enlazar. Los que ya tienen un por-cobrar no aparecen aquí."
+          ? "No hay egresos con espacio para enlazar. Los que ya están repartidos del todo no aparecen aquí."
           : "No hay por-cobrar sin egreso. Los que ya tienen uno no aparecen aquí."}
       </p>
     );
@@ -88,6 +98,9 @@ export default function EnlazarCobro({
             ? (egresos ?? []).map((e) => (
                 <option key={e.id} value={e.id}>
                   {fechaMx(e.fecha)} · {e.nombre} · {mxn(e.monto)}
+                  {/* Con el gasto ya repartido a medias, lo que importa no es
+                      cuánto costó sino cuánto le cabe todavía. */}
+                  {e.deudores > 0 ? ` · quedan ${mxn(e.hueco)}` : ""}
                   {e.cuenta ? ` · ${e.cuenta}` : ""}
                 </option>
               ))
@@ -99,10 +112,38 @@ export default function EnlazarCobro({
         </select>
       </Campo>
 
+      {elegidoInfo && (
+        <p className="mt-2 text-micro leading-snug text-muted">
+          {elegidoInfo.deudores > 0 ? (
+            <>
+              De ese gasto ya hay{" "}
+              <span className="font-mono">{mxn(elegidoInfo.monto - elegidoInfo.hueco)}</span>{" "}
+              repartidos entre {elegidoInfo.deudores}{" "}
+              {elegidoInfo.deudores === 1 ? "persona" : "personas"}: le caben{" "}
+              <span className="font-mono text-text">{mxn(elegidoInfo.hueco)}</span> más.
+            </>
+          ) : (
+            <>
+              Ese gasto todavía no lo debe nadie: le cabe hasta{" "}
+              <span className="font-mono text-text">{mxn(elegidoInfo.hueco)}</span>.
+            </>
+          )}
+        </p>
+      )}
+
       <p className="mt-2 text-micro leading-snug text-muted">
-        Se marcará como <span className="text-text">Adeudo</span> y quedarán
-        ligados: de ahí en adelante, editar el egreso actualiza también el
-        por-cobrar.
+        {actual ? (
+          <>
+            Ahora cuelga de <span className="text-text">“{actual}”</span>; al guardar
+            pasará al que elijas. El otro gasto se queda registrado.
+          </>
+        ) : (
+          <>
+            Se marcará como <span className="text-text">Adeudo</span> y quedarán
+            ligados: de ahí en adelante, editar el egreso actualiza también el
+            por-cobrar.
+          </>
+        )}
       </p>
 
       <MensajeError errores={error} />
@@ -114,7 +155,7 @@ export default function EnlazarCobro({
           disabled={pending || !elegido}
           className={clasesBoton()}
         >
-          <Link2 size={15} /> {pending ? "Enlazando…" : "Enlazar"}
+          <Link2 size={15} /> {pending ? "Enlazando…" : actual ? "Cambiar" : "Enlazar"}
         </button>
       </div>
     </div>

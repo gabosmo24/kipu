@@ -56,12 +56,23 @@ export type Receivable = {
   installments_total: number | null;
   installments_paid: number;
   /**
-   * El egreso que dio pie a esta deuda (espejo): lo pagaste tú y te lo deben.
+   * El gasto del que salió esta deuda: lo pagaste tú y te lo deben. Un
+   * por-cobrar capturado a mano —le presté dinero a alguien— va en `null`.
    *
-   * Solo lo tienen los que nacieron de un gasto; un por-cobrar capturado a mano
-   * —le presté dinero a alguien— no tiene egreso detrás y va en `null`.
+   * `cubierto` y `deudores` son del gasto entero, no de esta deuda: un mismo
+   * gasto puede repartirse entre varias personas y lo que importa saber es
+   * cuánto de él está respaldado por deudas y entre cuántos.
    */
-  origen: { id: string; fecha: string; nombre: string; monto: number } | null;
+  origen: {
+    id: string;
+    fecha: string;
+    nombre: string;
+    monto: number;
+    /** Suma de lo que se debía originalmente en TODAS las deudas del gasto. */
+    cubierto: number;
+    /** Cuántas deudas cuelgan de ese gasto, contando esta. */
+    deudores: number;
+  } | null;
 };
 
 /** Un cobro registrado contra un por-cobrar. */
@@ -341,18 +352,31 @@ export type Movimiento = {
   /** Traspaso: cuenta de la otra pata (destino si esta es la salida). */
   pair_account_id: string | null;
   /**
-   * Espejo: el por-cobrar que este egreso originó.
+   * Solo en un INGRESO: la deuda que este abono baja.
    *
-   * Lo pagaste tú pero se lo debe alguien más, así que el gasto y la deuda son
-   * la misma cosa vista de dos lados. El enlace ya se guardaba; lo que faltaba
-   * era enseñarlo, para no tener que acordarse de cuál egreso corresponde a
-   * cuál cobro.
+   * En un egreso ya no se usa —ahí las deudas van en `deudas`, porque pueden
+   * ser varias—.
    */
   receivable_id: string | null;
   receivable_debtor: string | null;
   receivable_status: "open" | "partial" | "collected" | "written_off" | null;
   /** Lo que falta por cobrar; el egreso pudo ser mayor si ya abonaron. */
   receivable_amount: number | null;
+  /**
+   * Solo en un EGRESO: las deudas que salieron de él.
+   *
+   * Es un arreglo y no un campo porque **un mismo gasto puede repartirse entre
+   * varias personas** —pagaste la cena de cuatro y cada quien te debe su
+   * parte—. Con lo más común (una sola) la pantalla se comporta igual que
+   * antes; con varias enseña el reparto y manda a Por cobrar para tocarlo.
+   */
+  deudas: Array<{
+    id: string;
+    deudor: string;
+    /** Lo que le falta por pagar a esa persona. */
+    monto: number;
+    status: string;
+  }>;
 };
 
 /* Agenda de pagos (/finanzas/pagos) — desembolsos comprometidos */
