@@ -13,6 +13,7 @@ import {
   frenteDeCredito,
   slugCategoria,
   FRENTES_BASE,
+  mxn,
 } from "@/lib/finanzas/dominio";
 import { aplicarCobro, registrarDeudor, revertirCobro } from "@/lib/finanzas/cobros";
 import {
@@ -301,6 +302,18 @@ export async function createMovimientoAction(
   const receivableId = String(fd.get("receivable_id") ?? "").trim();
   // Egreso espejo: lo pagas tú pero te lo deben; genera el por-cobrar.
   const espejoDeudor = String(fd.get("espejo_deudor") ?? "").trim();
+  // Reparto entre varios: nombres y montos viajan en campos paralelos, en el
+  // mismo orden en que se capturaron. Se descartan las filas a medias —quedan
+  // al agregar una persona y no llenarla— en vez de rechazar el formulario por
+  // un renglón vacío que el usuario ya dio por bueno.
+  const nombresReparto = fd.getAll("reparto_nombre").map((v) => String(v).trim());
+  const montosReparto = fd.getAll("reparto_monto").map((v) => String(v).trim());
+  const reparto = nombresReparto
+    .map((nombre, i) => ({
+      nombre,
+      centavos: Math.round((Number(montosReparto[i]?.replace(/[^0-9.]/g, "")) || 0) * 100),
+    }))
+    .filter((p) => p.nombre && p.centavos > 0);
   const espejoPlan = String(fd.get("plan") ?? "single");
   const mesesRaw = String(fd.get("installments_total") ?? "").trim();
 
@@ -309,7 +322,9 @@ export async function createMovimientoAction(
       // Se exige deudor solo cuando hay que CREAR el por-cobrar. Viniendo de uno
       // que ya existe (`receivableId`) el deudor ya está puesto, y pedirlo otra
       // vez rechazaba el guardado sin que se entendiera por qué.
-      creaPorCobrar: category === "espejo" && !editId && !receivableId,
+      // Con reparto los nombres van en `reparto_nombre`, no en este campo.
+      creaPorCobrar:
+        category === "espejo" && !editId && !receivableId && reparto.length === 0,
       saldaCobro: !editId && type === "inflow" && !!receivableId,
       aMeses: category === "espejo" && espejoPlan === "msi",
     }),
@@ -364,6 +379,50 @@ export async function createMovimientoAction(
           ev[0].id,
           receivableId,
         ]);
+      });
+    } catch (e) {
+      return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+    }
+    revalidatePath("/finanzas");
+    revalidatePath("/finanzas/egresos");
+    revalidatePath("/finanzas/cobrar");
+    if (accountId) revalidatePath(`/finanzas/cuenta/${accountId}`);
+    return { ok: true, errors: [] };
+  }
+
+  // Gasto repartido entre varias personas: una deuda por cada quien, y lo que
+  // sobre es tu parte —no genera deuda porque no te lo debes a ti mismo—.
+  if (!editId && type === "outflow" && category === "espejo" && reparto.length > 0) {
+    const sumaPartes = reparto.reduce((t, p) => t + p.centavos, 0);
+    if (sumaPartes > centavos)
+      return {
+        ok: false,
+        errors: [
+          `Las partes suman ${mxn(sumaPartes / 100)} y el gasto es de ` +
+            `${mxn(centavos / 100)}. Nadie puede deberte más de lo que saliste.`,
+        ],
+      };
+    try {
+      await withTx(async (q) => {
+        const ev = await q<{ id: string }>(
+          `INSERT INTO financial_events
+             (event_date, event_type, name, amount_centavos, account_id,
+              is_recurring, status, category, subcategory, proyecto_id, metadata)
+           VALUES ($1,'outflow',$2,$3,$4,false,'confirmed','espejo',$5,$6,
+                   '{"source":"claudio","espejo":true}'::jsonb)
+           RETURNING id`,
+          [date, name, centavos, accountId, subcategory, proyectoId]
+        );
+        for (const p of reparto) {
+          await q(
+            `INSERT INTO receivables
+               (debtor_name, concept, amount_centavos, receivable_type, status,
+                due_date, egreso_id)
+             VALUES ($1,$2,$3,'mirror_debt','open',$4,$5)`,
+            [p.nombre, name, p.centavos, addMonths(date, 1), ev[0].id]
+          );
+          await registrarDeudor(p.nombre, q);
+        }
       });
     } catch (e) {
       return { ok: false, errors: [e instanceof Error ? e.message : "error"] };

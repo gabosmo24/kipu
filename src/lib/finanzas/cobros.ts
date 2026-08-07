@@ -323,6 +323,97 @@ export async function revertirCobro(eventId: string, q: TxQuery): Promise<void> 
 }
 
 /**
+ * Marca como abono un ingreso que YA estaba registrado.
+ *
+ * Pasa cuando te dan dinero **antes** de que exista la deuda: pagas el viaje de
+ * tres y uno te había adelantado su parte la semana pasada. Ese ingreso ya está
+ * capturado como cualquier otro, y sin esto se quedaba suelto mientras la deuda
+ * seguía completa.
+ *
+ * No crea ningún movimiento —el dinero ya entró y ya movió su cuenta—, solo lo
+ * cuelga de la deuda y la baja. La huella en tarjeta o crédito sí se aplica,
+ * igual que en un cobro normal: un ingreso suelto a una tarjeta no bajó su
+ * deuda, y al volverse cobro tiene que bajarla. Así `revertirCobro` lo deshace
+ * igual sin importar por qué camino se creó.
+ */
+export async function enlazarIngresoComoCobro(
+  eventId: string,
+  receivableId: string
+): Promise<CobroResult> {
+  const ev = String(eventId ?? "").trim();
+  const rec = String(receivableId ?? "").trim();
+  if (!ev || !rec) return { ok: false, errors: ["Faltan datos para enlazar"] };
+
+  try {
+    return await withTx(async (q) => {
+      const evento = (
+        await q<{
+          amount_centavos: number;
+          event_date: string;
+          account_id: string | null;
+          kind: string | null;
+          name: string;
+          receivable_id: string | null;
+        }>(
+          `SELECT e.amount_centavos, to_char(e.event_date,'YYYY-MM-DD') AS event_date,
+                  e.account_id, a.kind, e.name, e.receivable_id
+             FROM financial_events e
+             LEFT JOIN financial_accounts a ON a.id = e.account_id
+            WHERE e.id = $1 AND e.event_type = 'inflow'`,
+          [ev]
+        )
+      )[0];
+      if (!evento) throw new RechazoCobro("Ese ingreso ya no existe");
+      if (evento.receivable_id)
+        throw new RechazoCobro("Ese ingreso ya está enlazado a un por cobrar");
+
+      const recv = (
+        await q<{ amount_centavos: number; status: string }>(
+          `SELECT amount_centavos, status FROM receivables
+            WHERE id = $1 AND archived_at IS NULL`,
+          [rec]
+        )
+      )[0];
+      if (!recv) throw new RechazoCobro("Ese por cobrar ya no existe");
+      if (recv.status === "collected" || recv.status === "written_off")
+        throw new RechazoCobro("Ese por cobrar ya está cerrado");
+      if (evento.amount_centavos > recv.amount_centavos)
+        throw new RechazoCobro(
+          `El ingreso es de ${mxn(evento.amount_centavos / 100)} y solo faltan ` +
+            `${mxn(recv.amount_centavos / 100)} por cobrar. Divide el ingreso o ` +
+            `corrige el monto de la deuda.`
+        );
+
+      await q(
+        `UPDATE financial_events SET receivable_id = $1, category = 'reembolsos'
+          WHERE id = $2`,
+        [rec, ev]
+      );
+      if (evento.account_id && evento.kind) {
+        await huellaEnCuenta(q, {
+          kind: evento.kind,
+          accountId: evento.account_id,
+          centavos: evento.amount_centavos,
+          date: evento.event_date,
+          nombre: evento.name,
+          receivableId: rec,
+        });
+      }
+      await abonarAlPorCobrar(q, {
+        receivableId: rec,
+        centavos: evento.amount_centavos,
+        date: evento.event_date,
+        full: evento.amount_centavos === recv.amount_centavos,
+      });
+      return { ok: true, errors: [] };
+    });
+  } catch (e) {
+    if (e instanceof RechazoCobro) return { ok: false, errors: [e.message] };
+    return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
+  }
+}
+
+/**
  * Corrige un abono ya registrado: monto, fecha o cuenta destino.
  *
  * No intenta calcular la diferencia contra lo que había —eso obliga a razonar

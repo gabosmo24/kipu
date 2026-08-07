@@ -1181,6 +1181,24 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
     [m]
   );
 
+  // Cuánto de los gastos de este mes está respaldado por deudas de alguien.
+  // Se acota por la fecha del GASTO, no de la deuda: un viaje de enero que se
+  // sigue cobrando en marzo no le quita gasto propio a marzo.
+  const cubiertoRows = await query<{ total: string }>(
+    `SELECT COALESCE(SUM(r.amount_centavos + COALESCE(ab.total, 0)), 0) AS total
+       FROM receivables r
+       JOIN financial_events e ON e.id = r.egreso_id
+       LEFT JOIN LATERAL (
+         SELECT SUM(a.amount_centavos) AS total
+           FROM financial_events a
+          WHERE a.receivable_id = r.id AND a.event_type = 'inflow'
+       ) ab ON true
+      WHERE r.archived_at IS NULL
+        AND to_char(e.event_date,'YYYY-MM') = $1`,
+    [m]
+  );
+  const cubiertoPorDeudas = c2p(Number(cubiertoRows[0]?.total ?? 0));
+
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const cardPatterns = accounts
     .filter((a) => a.kind === "credit_card")
@@ -1395,16 +1413,27 @@ export async function getBudgetComparison(month?: string): Promise<BudgetCompari
   const comprometido = rows
     .filter((r) => r.spend_class === "fijo" || r.spend_class === "deuda")
     .reduce((s, r) => s + r.pronostico, 0);
-  // Para la capacidad de ahorro no cuentan ni el ahorro (no es un gasto) ni el
-  // gasto ESPEJO: ese lo pagas tú pero lo debe otra persona, y ya está contado
-  // como "por cobrar". Restarlo aquí lo cobraba dos veces —hundía la capacidad
-  // de ahorro por un gasto que no es tuyo— y además contradecía al resto de la
-  // app, que sí lo excluye: la tarjeta de Pasivos dice "sin contar lo que paga
-  // alguien más". Se filtra por grupo y no por la clave suelta, para que
-  // cualquier categoría espejo que se agregue después quede cubierta.
-  const pronNoAhorro = rows
-    .filter((r) => r.spend_class !== "ahorro" && catMap.get(r.category)?.grupo !== "espejo")
+  // Para la capacidad de ahorro no cuenta el ahorro (no es un gasto), y del
+  // gasto ESPEJO solo cuenta **tu parte**.
+  //
+  // Antes se excluía la categoría espejo entera, porque espejo significaba "lo
+  // pagas tú pero lo debe otra persona" y restarlo lo cobraba dos veces: ya
+  // está contado como "por cobrar". Pero desde que un gasto se puede repartir,
+  // una parte puede ser tuya —pagaste el viaje de tres y uno de esos tres eres
+  // tú—, y esa sí es gasto propio. Excluirla entera inflaba la capacidad de
+  // ahorro por dinero que sí salió y nadie va a devolver.
+  //
+  // `cubierto` es lo que está respaldado por deudas, contando el total original
+  // de cada una (lo que falta más lo cobrado): si se contara lo que falta, tu
+  // gasto "crecería" conforme te pagan, que es al revés de lo que pasa.
+  const espejoDelMes = rows
+    .filter((r) => catMap.get(r.category)?.grupo === "espejo")
     .reduce((s, r) => s + r.pronostico, 0);
+  const tuyoDelEspejo = Math.max(0, espejoDelMes - cubiertoPorDeudas);
+  const pronNoAhorro =
+    rows
+      .filter((r) => r.spend_class !== "ahorro" && catMap.get(r.category)?.grupo !== "espejo")
+      .reduce((s, r) => s + r.pronostico, 0) + tuyoDelEspejo;
 
   const clases: SpendClass[] = ["fijo", "variable", "discrecional", "deuda", "ahorro"];
   const por_clase = clases
@@ -2582,6 +2611,37 @@ export async function getEgresosSinCobro(): Promise<
     cuenta: r.cuenta,
     hueco: c2p(r.amount_centavos - Number(r.repartido)),
     deudores: Number(r.deudores),
+  }));
+}
+
+/**
+ * Por-cobrar abiertos, para colgarles un ingreso que ya estaba registrado.
+ *
+ * A diferencia de `getCobrosSinEgreso`, aquí sí entran los que ya tienen gasto
+ * detrás: lo que se busca no es emparejar gasto con deuda sino decir de qué
+ * deuda era un dinero que ya entró.
+ */
+export async function getCobrosAbiertos(): Promise<
+  Array<{ id: string; deudor: string; concepto: string; monto: number }>
+> {
+  const rows = await query<{
+    id: string;
+    debtor_name: string;
+    concept: string;
+    amount_centavos: number;
+  }>(
+    `SELECT r.id, r.debtor_name, r.concept, r.amount_centavos
+       FROM receivables r
+      WHERE r.archived_at IS NULL
+        AND r.status NOT IN ('collected', 'written_off')
+      ORDER BY r.debtor_name ASC
+      LIMIT 100`
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    deudor: r.debtor_name,
+    concepto: r.concept,
+    monto: c2p(r.amount_centavos),
   }));
 }
 

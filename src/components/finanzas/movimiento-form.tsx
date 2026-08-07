@@ -13,11 +13,13 @@ import CategoriaSelect from "./categoria-select";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
+import RepartoDeudores, { type Parte } from "./reparto-deudores";
 import DeudorInput from "./deudor-input";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoCls } from "@/components/ui/campo";
 import { MensajeError } from "@/components/ui/paneles";
 import { clasesBoton } from "@/components/ui/boton";
+import { Segmentado, clasesSegmento } from "@/components/ui/segmentado";
 import { avisar } from "@/components/ui/avisar";
 import { useAlGuardar } from "@/components/ui/al-guardar";
 
@@ -65,6 +67,9 @@ export default function MovimientoForm({
   // antemano que ese nombre significaba "lo pago yo y me lo regresan".
   const [esPorCobrar, setEsPorCobrar] = useState(false);
   const [receivableId, setReceivableId] = useState("");
+  // Repartir el gasto entre varias personas, con tu parte calculada.
+  const [reparte, setReparte] = useState(false);
+  const [partes, setPartes] = useState<Parte[]>([{ nombre: "", monto: "" }]);
   const [state, formAction, pending] = useActionState(
     createMovimientoAction,
     initial
@@ -82,6 +87,8 @@ export default function MovimientoForm({
     setEsCobro(false);
     setEsPorCobrar(false);
     setReceivableId("");
+    setReparte(false);
+    setPartes([{ nombre: "", monto: "" }]);
     onDone?.();
     cerrarModal();
   });
@@ -285,28 +292,61 @@ export default function MovimientoForm({
           </div>
         )}
         {esEspejo && !ligarACobro && (
-          <div className="col-span-2 grid grid-cols-2 gap-3 rounded-app border border-line bg-surface-2/50 p-3">
-            <div className="col-span-2 flex items-center gap-1.5 text-xs font-medium text-muted">
-              <Users size={13} className="text-accent" /> Se creará un por-cobrar
-            </div>
+          <>
+            {/* Uno o varios. Repartir es el caso del viaje entre amigos: el
+                gasto es tuyo pero cada quien pone su parte. */}
             <div className="col-span-2">
-              <Campo label="¿Quién te lo debe?" error={state.campos?.espejo_deudor}>
-                <DeudorInput
-                  name="espejo_deudor"
-                  required
-                  deudores={deudores}
-                  className={campoCls}
-                />
-              </Campo>
+              <Segmentado>
+                {(
+                  [
+                    [false, "Es de una sola persona"],
+                    [true, "Se reparte entre varios"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={String(k)}
+                    type="button"
+                    onClick={() => setReparte(k)}
+                    className={clasesSegmento(reparte === k, { tamano: "sm", lleno: true })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </Segmentado>
             </div>
-            <PlanCobro
-              montoTotal={Number(monto) || null}
-              error={state.campos?.installments_total}
-            />
-            <p className="col-span-2 text-micro text-muted">
-              Aparecerá en <span className="text-text">Por cobrar</span> a nombre de esa persona.
-            </p>
-          </div>
+
+            {reparte ? (
+              <RepartoDeudores
+                total={Number(monto) || 0}
+                deudores={deudores}
+                partes={partes}
+                onPartes={setPartes}
+              />
+            ) : (
+              <div className="col-span-2 grid grid-cols-2 gap-3 rounded-app border border-line bg-surface-2/50 p-3">
+                <div className="col-span-2 flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <Users size={13} className="text-accent" /> Se creará un por-cobrar
+                </div>
+                <div className="col-span-2">
+                  <Campo label="¿Quién te lo debe?" error={state.campos?.espejo_deudor}>
+                    <DeudorInput
+                      name="espejo_deudor"
+                      required
+                      deudores={deudores}
+                      className={campoCls}
+                    />
+                  </Campo>
+                </div>
+                <PlanCobro
+                  montoTotal={Number(monto) || null}
+                  error={state.campos?.installments_total}
+                />
+                <p className="col-span-2 text-micro text-muted">
+                  Aparecerá en <span className="text-text">Por cobrar</span> a nombre de esa persona.
+                </p>
+              </div>
+            )}
+          </>
         )}
 
         {/* Ingreso que salda un por-cobrar */}

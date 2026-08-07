@@ -29,11 +29,14 @@ export default function MovimientoItem({
   mov,
   accounts = [],
   cobrosSueltos = [],
+  cobrosAbiertos = [],
 }: {
   mov: Movimiento;
   accounts?: FinancialAccount[];
   /** Por-cobrar abiertos sin egreso detrás, para enlazar este con uno. */
   cobrosSueltos?: CobroSuelto[];
+  /** Por-cobrar abiertos, para colgarle a uno este ingreso como abono. */
+  cobrosAbiertos?: CobroSuelto[];
 }) {
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState(false);
@@ -283,6 +286,18 @@ export default function MovimientoItem({
               <EnlazarCobro
                 cobros={cobrosSueltos}
                 fijo={{ egresoId: mov.id }}
+                onDone={() => setEditando(false)}
+              />
+            </div>
+          )}
+          {/* Un ingreso que llegó ANTES de que existiera la deuda: te
+              adelantaron su parte del viaje. Se cuelga después, y ahí baja lo
+              que esa persona te debe. */}
+          {inflow && !mov.receivable_id && cobrosAbiertos.length > 0 && (
+            <div className="mt-3 border-t border-line pt-3">
+              <EnlazarCobro
+                cobros={cobrosAbiertos}
+                fijo={{ ingresoId: mov.id }}
                 onDone={() => setEditando(false)}
               />
             </div>

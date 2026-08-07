@@ -382,6 +382,21 @@ mismo gasto**: pagaste la cena de cuatro y cada quien te debe lo suyo.
 - Al editar un egreso, su monto solo se copia a la deuda cuando hay **una
   sola** y está intacta. Con varias, copiarle el total a cada una multiplicaría
   la deuda por el número de deudores.
+- **Tu parte no se captura, se calcula**: gasto − suma de las deudas. Un campo
+  menos y es imposible descuadrar. El repartidor vive en el alta del egreso
+  (`reparto-deudores.tsx`) y manda `reparto_nombre` / `reparto_monto` en
+  paralelo.
+- **Del gasto espejo, tu parte SÍ cuenta como gasto tuyo.** Antes se excluía la
+  categoría entera de la capacidad de ahorro, porque espejo significaba "todo
+  lo debe otro"; con reparto eso inflaba el ahorro por dinero que sí salió.
+  Ahora se resta solo lo respaldado por deudas (`cubiertoPorDeudas` en
+  `getBudgetComparison`).
+- **Un ingreso que llegó antes que la deuda** se cuelga después
+  (`enlazarIngresoComoCobro`): te adelantaron su parte del viaje y ese dinero ya
+  estaba capturado. No crea movimiento, solo lo cuenta como abono.
+- **El egreso es lo que salió de la cuenta, no el neto.** Si el viaje costó
+  15,000 y alguien te adelantó 2,000, el egreso son 15,000 y el adelanto es un
+  ingreso aparte. Los 13,000 de "llevo desembolsado" son un derivado.
 
 ### Dinero por proyecto
 `financial_events.proyecto_id` y `card_transactions.proyecto_id`: un movimiento

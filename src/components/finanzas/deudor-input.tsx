@@ -31,6 +31,7 @@ export default function DeudorInput({
   name,
   deudores,
   defaultValue = "",
+  onValor,
   placeholder = "¿Quién te debe?",
   required,
   className,
@@ -43,6 +44,8 @@ export default function DeudorInput({
   name: string;
   deudores: string[];
   defaultValue?: string;
+  /** Avisa del valor al padre, para los casos donde no basta con el `name`. */
+  onValor?: (v: string) => void;
   placeholder?: string;
   required?: boolean;
   className?: string;
@@ -86,6 +89,7 @@ export default function DeudorInput({
 
   function elegir(nombre: string) {
     setValor(nombre);
+    onValor?.(nombre);
     setAbierto(false);
   }
 
@@ -118,6 +122,7 @@ export default function DeudorInput({
         placeholder={placeholder}
         onChange={(e) => {
           setValor(e.target.value);
+          onValor?.(e.target.value);
           setVisibles(PAGINA);
           setActivo(0);
           setAbierto(true);

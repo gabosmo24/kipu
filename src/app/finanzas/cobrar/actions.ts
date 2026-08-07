@@ -7,6 +7,7 @@ import {
   actualizarCobro,
   registrarDeudor,
   huecoDelEgreso,
+  enlazarIngresoComoCobro,
 } from "@/lib/finanzas/cobros";
 import { esquemaPorCobrar } from "@/lib/finanzas/esquemas";
 import { mxn } from "@/lib/finanzas/dominio";
@@ -254,6 +255,24 @@ export async function enlazarEgresoConCobroAction(
   revalidatePath("/finanzas");
   revalidatePath("/finanzas/egresos");
   revalidatePath("/finanzas/cobrar");
+  return { ok: true, errors: [] };
+}
+
+/**
+ * Marca como abono un ingreso que ya estaba registrado.
+ *
+ * Para cuando te adelantan dinero **antes** de que exista la deuda: el ingreso
+ * ya se capturó en su momento y solo falta decir de qué era.
+ */
+export async function enlazarIngresoConCobroAction(
+  eventId: string,
+  receivableId: string
+): Promise<ReceivableState> {
+  const res = await enlazarIngresoComoCobro(eventId, receivableId);
+  if (!res.ok) return res;
+  revalidatePath("/finanzas");
+  revalidatePath("/finanzas/cobrar");
+  revalidatePath("/finanzas/ingresos");
   return { ok: true, errors: [] };
 }
 

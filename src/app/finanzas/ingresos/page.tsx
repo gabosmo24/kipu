@@ -9,6 +9,7 @@ import {
   getSubcategories,
   getUnlinkedMovements,
   getResumenPagos,
+  getCobrosAbiertos,
 } from "@/lib/finanzas/queries";
 import { mxn, esLiquida } from "@/lib/finanzas/dominio";
 import EnlacePago from "@/components/finanzas/enlace-pago";
@@ -40,6 +41,7 @@ export default async function IngresosPage() {
     forecasts,
     candidatos,
     resumenPagos,
+    cobrosAbiertos,
   ] = await Promise.all([
     getIncomeStreams(),
     // Ingresos ya registrados: incluye los cobros hechos desde "Por cobrar".
@@ -52,6 +54,8 @@ export default async function IngresosPage() {
     getForecasts(),
     getUnlinkedMovements("inflow"),
     getResumenPagos(),
+    // Para colgarle a una deuda un ingreso que ya estaba registrado.
+    getCobrosAbiertos(),
   ]);
   // Origen posible de un pago: de aquí sí se puede disponer del dinero.
   const origenesPago = accounts
@@ -121,7 +125,7 @@ export default async function IngresosPage() {
         ) : (
           <ul className="flex flex-col gap-2 stagger">
             {ingresos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosAbiertos={cobrosAbiertos} />
             ))}
           </ul>
         )}
@@ -137,7 +141,7 @@ export default async function IngresosPage() {
           </h2>
           <ul className="flex flex-col gap-2">
             {traspasos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosAbiertos={cobrosAbiertos} />
             ))}
           </ul>
         </section>

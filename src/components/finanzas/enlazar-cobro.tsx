@@ -2,7 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { Link2 } from "lucide-react";
-import { enlazarEgresoConCobroAction } from "@/app/finanzas/cobrar/actions";
+import {
+  enlazarEgresoConCobroAction,
+  enlazarIngresoConCobroAction,
+} from "@/app/finanzas/cobrar/actions";
 import { mxn } from "@/lib/finanzas/dominio";
 import { fechaMx } from "@/lib/fechas";
 import Campo, { campoClsSm } from "@/components/ui/campo";
@@ -46,8 +49,13 @@ export default function EnlazarCobro({
   egresos?: EgresoSuelto[];
   /** Candidatos, cuando se elige el por-cobrar (viniendo desde Egresos). */
   cobros?: CobroSuelto[];
-  /** El lado que ya está decidido: el otro es el que se elige. */
-  fijo: { egresoId: string } | { cobroId: string };
+  /**
+   * El lado que ya está decidido: el otro es el que se elige.
+   *
+   * `ingresoId` es el caso de un abono adelantado: el dinero entró antes de que
+   * la deuda existiera, así que en vez de nacer el enlace se le cuelga después.
+   */
+  fijo: { egresoId: string } | { cobroId: string } | { ingresoId: string };
   /** Nombre del egreso al que ya está enlazado, si se está cambiando. */
   actual?: string | null;
   onDone?: () => void;
@@ -57,6 +65,7 @@ export default function EnlazarCobro({
   const [pending, startTransition] = useTransition();
 
   const eligeEgreso = "cobroId" in fijo;
+  const esAbono = "ingresoId" in fijo;
   const opciones = eligeEgreso ? (egresos ?? []) : (cobros ?? []);
   // Cuánto le cabe al gasto elegido, para decirlo antes de intentar guardar y
   // no después con un rechazo.
@@ -67,19 +76,26 @@ export default function EnlazarCobro({
       <p className="text-sm text-muted">
         {eligeEgreso
           ? "No hay egresos con espacio para enlazar. Los que ya están repartidos del todo no aparecen aquí."
-          : "No hay por-cobrar sin egreso. Los que ya tienen uno no aparecen aquí."}
+          : esAbono
+            ? "No hay deudas abiertas a las que colgarle este ingreso."
+            : "No hay por-cobrar sin egreso. Los que ya tienen uno no aparecen aquí."}
       </p>
     );
   }
 
   function enlazar() {
     if (!elegido) return;
-    const eventId = eligeEgreso ? elegido : (fijo as { egresoId: string }).egresoId;
-    const cobroId = eligeEgreso ? (fijo as { cobroId: string }).cobroId : elegido;
     startTransition(async () => {
-      const res = await enlazarEgresoConCobroAction(eventId, cobroId);
+      // Un abono no enlaza gasto con deuda: cuelga un ingreso YA registrado de
+      // la deuda y la baja. Es otra acción, aunque el selector se vea igual.
+      const res = esAbono
+        ? await enlazarIngresoConCobroAction((fijo as { ingresoId: string }).ingresoId, elegido)
+        : await enlazarEgresoConCobroAction(
+            eligeEgreso ? elegido : (fijo as { egresoId: string }).egresoId,
+            eligeEgreso ? (fijo as { cobroId: string }).cobroId : elegido
+          );
       if (res.ok) {
-        avisar.exito("Quedaron enlazados");
+        avisar.exito(esAbono ? "Contado como abono" : "Quedaron enlazados");
         onDone?.();
       } else setError(res.errors.join("; "));
     });
@@ -87,7 +103,15 @@ export default function EnlazarCobro({
 
   return (
     <div>
-      <Campo label={eligeEgreso ? "¿Cuál egreso fue?" : "¿Cuál por-cobrar es?"}>
+      <Campo
+        label={
+          eligeEgreso
+            ? "¿Cuál egreso fue?"
+            : esAbono
+              ? "¿De qué deuda es este dinero?"
+              : "¿Cuál por-cobrar es?"
+        }
+      >
         <select
           value={elegido}
           onChange={(e) => setElegido(e.target.value)}
@@ -132,7 +156,12 @@ export default function EnlazarCobro({
       )}
 
       <p className="mt-2 text-micro leading-snug text-muted">
-        {actual ? (
+        {esAbono ? (
+          <>
+            Este ingreso se contará como un abono: la deuda bajará esa cantidad.
+            El movimiento se queda donde está, solo deja de estar suelto.
+          </>
+        ) : actual ? (
           <>
             Ahora cuelga de <span className="text-text">“{actual}”</span>; al guardar
             pasará al que elijas. El otro gasto se queda registrado.
@@ -155,7 +184,8 @@ export default function EnlazarCobro({
           disabled={pending || !elegido}
           className={clasesBoton()}
         >
-          <Link2 size={15} /> {pending ? "Enlazando…" : actual ? "Cambiar" : "Enlazar"}
+          <Link2 size={15} />{" "}
+          {pending ? "Enlazando…" : esAbono ? "Contar como abono" : actual ? "Cambiar" : "Enlazar"}
         </button>
       </div>
     </div>
