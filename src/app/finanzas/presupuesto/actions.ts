@@ -282,7 +282,9 @@ export async function deleteGoalAction(id: string) {
 
 /* ---- Subcategorías (catálogo para etiquetado/presupuesto) ---- */
 
-export type SubcatState = EstadoForm;
+/** Al crear una subcategoría se devuelve su id: el selector que la pidió la
+ *  deja preseleccionada sin tener que reconstruir el slug por su cuenta. */
+export type SubcatState = EstadoForm & { id?: string };
 
 export async function saveSubcategoryAction(
   prev: SubcatState,
@@ -319,11 +321,38 @@ export async function saveSubcategoryAction(
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : "error"] };
   }
-  revalidatePath("/finanzas/presupuesto");
-  return { ok: true, errors: [] };
+  // Las subcategorías ya no se crean solo desde Presupuesto: también al
+  // capturar o corregir un movimiento. Se revalida como las categorías —que
+  // incluye el layout— para que la recién creada aparezca en el selector desde
+  // el que se pidió, sea la pantalla que sea.
+  revalidarPresupuesto();
+  return { ok: true, errors: [], id };
 }
 
+/** Cambia el nombre conservando el id. El id es la clave que guardan los
+ *  movimientos y el presupuesto: reconstruirlo con el nombre nuevo dejaría
+ *  huérfano todo lo ya etiquetado. */
+export async function renombrarSubcategoriaAction(
+  id: string,
+  label: string
+): Promise<{ ok: boolean; error?: string }> {
+  const limpio = label.trim();
+  if (!id) return { ok: false, error: "Subcategoría no identificada" };
+  if (!limpio) return { ok: false, error: "Escribe el nombre de la subcategoría" };
+  try {
+    await query(`UPDATE subcategories SET label = $1 WHERE id = $2`, [limpio, id]);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "error" };
+  }
+  revalidarPresupuesto();
+  return { ok: true };
+}
+
+/** Quitarla es apagarla, no borrarla: `getSubcategories` solo lista las
+ *  activas, así que desaparece de todos lados igual, pero los movimientos que
+ *  ya la traen no se quedan apuntando a una fila que dejó de existir. Volver a
+ *  crearla con el mismo nombre la revive (el INSERT va con `active = true`). */
 export async function deleteSubcategoryAction(id: string) {
-  await query(`DELETE FROM subcategories WHERE id = $1`, [id]);
-  revalidatePath("/finanzas/presupuesto");
+  await query(`UPDATE subcategories SET active = false WHERE id = $1`, [id]);
+  revalidarPresupuesto();
 }

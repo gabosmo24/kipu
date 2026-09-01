@@ -125,7 +125,7 @@ export default async function IngresosPage() {
         ) : (
           <ul className="flex flex-col gap-2 stagger">
             {ingresos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosAbiertos={cobrosAbiertos} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} subcats={subcats} cobrosAbiertos={cobrosAbiertos} />
             ))}
           </ul>
         )}
@@ -141,7 +141,7 @@ export default async function IngresosPage() {
           </h2>
           <ul className="flex flex-col gap-2">
             {traspasos.map((m) => (
-              <MovimientoItem key={m.id} mov={m} accounts={accounts} cobrosAbiertos={cobrosAbiertos} />
+              <MovimientoItem key={m.id} mov={m} accounts={accounts} subcats={subcats} cobrosAbiertos={cobrosAbiertos} />
             ))}
           </ul>
         </section>

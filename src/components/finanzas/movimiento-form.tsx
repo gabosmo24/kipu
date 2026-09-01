@@ -10,6 +10,7 @@ import {
 } from "@/app/finanzas/actions";
 import { mxn, todayMx, esBien, esCredito, esPrestamo, esActivo, recibeCobro } from "@/lib/finanzas/dominio";
 import CategoriaSelect from "./categoria-select";
+import SubcategoriaSelect from "./subcategoria-select";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
 import type { FinancialAccount, Receivable, Subcategory } from "@/lib/finanzas/types";
 import PlanCobro from "./plan-cobro";
@@ -93,7 +94,6 @@ export default function MovimientoForm({
     cerrarModal();
   });
 
-  const subOptions = subcats.filter((s) => s.category === categoria);
   const esEspejo = tipo === "outflow" && (esPorCobrar || !!ligarACobro);
   const puedeCobrar = tipo === "inflow" && receivables.length > 0;
   const cobro = receivables.find((r) => r.id === receivableId) ?? null;
@@ -220,22 +220,19 @@ export default function MovimientoForm({
           />
           </div>
         )}
-        {!esCobro && !esEspejo && subOptions.length > 0 && (
-          <Campo label="Subcategoría" className="col-span-2">
-          <select
-            key={`sub-${intento}`}
-            name="subcategory"
-            defaultValue={state.valores?.subcategory ?? ""}
-            className={campoCls}
-          >
-            <option value="">Sin subcategoría</option>
-            {subOptions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          </Campo>
+        {/* Sin categoría no hay de qué colgar el desglose. Antes el campo
+            además se escondía cuando la categoría no tenía subcategorías, así
+            que a una categoría recién creada no había forma de desglosarla sin
+            irse a Presupuesto; ahora "Personalizar…" la crea aquí mismo. */}
+        {!esCobro && !esEspejo && categoria && (
+          <div className="col-span-2">
+            <SubcategoriaSelect
+              key={`sub-${categoria}-${intento}`}
+              category={categoria}
+              subcats={subcats}
+              defaultValue={state.valores?.subcategory ?? ""}
+            />
+          </div>
         )}
 
         {/* A qué proyecto pertenece. Opcional: la mayoría del dinero no es de

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Pencil, Trash2, Users } from "lucide-react";
-import type { Movimiento, FinancialAccount } from "@/lib/finanzas/types";
+import type { Movimiento, FinancialAccount, Subcategory } from "@/lib/finanzas/types";
 import { mxn } from "@/lib/finanzas/dominio";
 import { useCategorias, useCategoriaMap } from "./categorias-context";
 import { useProyectosAgenda } from "@/components/agenda/proyectos-context";
@@ -15,6 +15,7 @@ import {
 import { esActivo } from "@/lib/finanzas/dominio";
 import Modal from "@/components/ui/modal";
 import EnlazarCobro, { type CobroSuelto } from "./enlazar-cobro";
+import SubcategoriaSelect from "./subcategoria-select";
 import { useConfirm } from "@/components/ui/confirm";
 import CampoMonto from "@/components/ui/campo-monto";
 import Campo, { campoClsSm } from "@/components/ui/campo";
@@ -28,11 +29,14 @@ import type { EstadoForm } from "@/lib/validacion";
 export default function MovimientoItem({
   mov,
   accounts = [],
+  subcats = [],
   cobrosSueltos = [],
   cobrosAbiertos = [],
 }: {
   mov: Movimiento;
   accounts?: FinancialAccount[];
+  /** Catálogo de subcategorías, para desglosar la categoría desde aquí. */
+  subcats?: Subcategory[];
   /** Por-cobrar abiertos sin egreso detrás, para enlazar este con uno. */
   cobrosSueltos?: CobroSuelto[];
   /** Por-cobrar abiertos, para colgarle a uno este ingreso como abono. */
@@ -41,6 +45,9 @@ export default function MovimientoItem({
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState(false);
   const [tipo, setTipo] = useState<"inflow" | "outflow">(mov.event_type);
+  // La categoría se lleva en estado porque de ella cuelga la subcategoría: al
+  // cambiarla, el desglose de la anterior deja de aplicar.
+  const [categoria, setCategoria] = useState(mov.category ?? "");
   // Aquí no se usa `useActionState`: el guardado pasa por una confirmación, así
   // que la acción se llama a mano. Pero lo que devuelve es el mismo estado, y
   // se guarda entero para poder pintar el error donde va. La ventaja de este
@@ -220,7 +227,12 @@ export default function MovimientoItem({
               </select>
             </Campo>
             <Campo label="Categoría">
-              <select name="category" defaultValue={mov.category ?? ""} className={campoClsSm}>
+              <select
+                name="category"
+                defaultValue={mov.category ?? ""}
+                onChange={(e) => setCategoria(e.target.value)}
+                className={campoClsSm}
+              >
                 <option value="">Categoría (auto)</option>
                 {cats.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -229,6 +241,18 @@ export default function MovimientoItem({
                 ))}
               </select>
             </Campo>
+            {/* El desglose vive bajo una categoría, así que sin categoría
+                elegida no hay nada que ofrecer. El `key` lo remonta al cambiar
+                de categoría: la subcategoría anterior no aplica a la nueva, y
+                dejarla puesta guardaría un desglose que no es de ahí. */}
+            {categoria && (
+              <SubcategoriaSelect
+                key={categoria}
+                category={categoria}
+                subcats={subcats}
+                defaultValue={categoria === mov.category ? mov.subcategory ?? "" : ""}
+              />
+            )}
             {proyectos.length > 0 && (
               <Campo label="Proyecto (opcional)" className="col-span-2">
                 <select
@@ -407,6 +431,7 @@ export default function MovimientoItem({
           type="button"
           onClick={() => {
             setTipo(mov.event_type);
+            setCategoria(mov.category ?? "");
             setEditando(true);
           }}
           className="area-toque shrink-0 text-muted opacity-60 transition-opacity hover:text-accent hover:opacity-100 group-hover:opacity-100"
