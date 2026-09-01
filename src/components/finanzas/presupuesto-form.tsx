@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 import {
   eliminarCategoriaAction,
   renombrarCategoriaAction,
@@ -9,10 +9,12 @@ import {
   type BudgetState,
 } from "@/app/finanzas/presupuesto/actions";
 import { GRUPOS, type Grupo } from "@/lib/finanzas/dominio";
-import type { SpendClass } from "@/lib/finanzas/types";
+import type { SpendClass, Subcategory } from "@/lib/finanzas/types";
 import { useCategorias } from "./categorias-context";
 import { useConfirm } from "@/components/ui/confirm";
 import AgregarCategoria from "./agregar-categoria";
+import SubcategoriasDeCategoria from "./subcategorias-de-categoria";
+import { Contador } from "@/components/ui/chip";
 import CampoMonto from "@/components/ui/campo-monto";
 import { clasesBoton } from "@/components/ui/boton";
 
@@ -34,15 +36,29 @@ export type BudgetPrefill = Record<string, { monthly: number; cls: SpendClass }>
 export default function PresupuestoForm({
   month,
   prefill,
+  subcats = [],
 }: {
   month: string;
   prefill: BudgetPrefill;
+  /** Catálogo de subcategorías: el desglose de cada fila. */
+  subcats?: Subcategory[];
 }) {
   const [state, formAction, pending] = useActionState(saveBudgetsAction, initial);
   const [borrando, startTransition] = useTransition();
   // Fila en edición de nombre + texto en curso.
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
+  // Qué filas tienen su desglose abierto. Varias a la vez: comparar el
+  // desglose de dos categorías es justo para lo que se abre.
+  const [abiertas, setAbiertas] = useState<Set<string>>(new Set());
+
+  function alternar(key: string) {
+    setAbiertas((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
 
   function renombrar(key: string) {
     const label = nombre.trim();
@@ -76,6 +92,8 @@ export default function PresupuestoForm({
                 .map((c) => {
                   const pf = prefill[c.key];
                   const errorFila = state.campos?.[`budget_${c.key}`];
+                  const misSubcats = subcats.filter((s) => s.category === c.key);
+                  const abierta = abiertas.has(c.key);
                   return (
                     <div
                       key={c.key}
@@ -99,7 +117,27 @@ export default function PresupuestoForm({
                           className="min-w-0 flex-1 rounded-app border border-accent bg-surface px-2 py-1 text-sm outline-none"
                         />
                       ) : (
-                        <span className="min-w-0 flex-1 truncate text-sm">{c.label}</span>
+                        /* El nombre es el disparador del desglose: es lo que
+                           uno va a tocar para ver qué cuelga de esta
+                           categoría. Renombrar sigue en el lápiz. */
+                        <button
+                          type="button"
+                          onClick={() => alternar(c.key)}
+                          aria-expanded={abierta}
+                          className="group/desglose flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                        >
+                          <ChevronRight
+                            size={14}
+                            className={`shrink-0 text-muted transition-transform group-hover/desglose:text-accent ${
+                              abierta ? "rotate-90" : ""
+                            }`}
+                          />
+                          <span className="min-w-0 truncate text-sm">{c.label}</span>
+                          {/* Cuántas subcategorías tiene, sin abrir nada. */}
+                          {misSubcats.length > 0 && (
+                            <Contador activo={abierta}>{misSubcats.length}</Contador>
+                          )}
+                        </button>
                       )}
                       {editando === c.key ? (
                         <>
@@ -190,6 +228,13 @@ export default function PresupuestoForm({
                       <p id={`err-${c.key}`} className="px-3 pb-2 text-micro text-danger">
                         {errorFila}
                       </p>
+                    )}
+                    {abierta && (
+                      <SubcategoriasDeCategoria
+                        category={c.key}
+                        categoryLabel={c.label}
+                        subcats={misSubcats}
+                      />
                     )}
                     </div>
                   );

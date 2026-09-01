@@ -16,7 +16,6 @@ import PresupuestoForm, {
 } from "@/components/finanzas/presupuesto-form";
 import ObjetivoForm from "@/components/finanzas/objetivo-form";
 import ObjetivoItem from "@/components/finanzas/objetivo-item";
-import SubcategoriaManager from "@/components/finanzas/subcategoria-manager";
 import BotonModal from "@/components/ui/boton-modal";
 import { mesDeUrl } from "@/lib/params";
 import CategoriasOcultas from "@/components/finanzas/categorias-ocultas";
@@ -122,11 +121,11 @@ async function ConfigurarView({ month }: { month: string }) {
     <>
       <p className="mb-4 text-sm text-muted">
         Define cuánto planeas gastar por categoría al mes. El presupuesto discrecional
-        se prorratea al flujo semanal.
+        se prorratea al flujo semanal. Toca el nombre de una categoría para ver y armar
+        su desglose (ej. Comida → Súper, Restaurantes).
       </p>
-      <PresupuestoForm month={month} prefill={prefill} />
+      <PresupuestoForm month={month} prefill={prefill} subcats={subcats} />
       <CategoriasOcultas ocultas={ocultas} />
-      <SubcategoriaManager subcats={subcats} />
     </>
   );
 }
