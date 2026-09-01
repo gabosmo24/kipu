@@ -10,6 +10,10 @@ export type SaldosState = EstadoForm & { updated: number; skipped: number };
 // Captura masiva de saldos. Campos: as_of + balance_<accountId> (pesos).
 // Capturar un saldo = fijar la APERTURA (ancla) a esa fecha; para débito el
 // saldo mostrado se deriva de apertura + movimientos posteriores.
+//
+// Se guarda además la HORA en que se fijó (`opening_set_at`), porque del día
+// del ancla cuenta lo que se registre después de ese momento: si no, capturar
+// el saldo en la mañana dejaba fuera todo lo que compraras el resto del día.
 export async function updateBalancesAction(
   _prev: SaldosState,
   fd: FormData
@@ -55,9 +59,14 @@ export async function updateBalancesAction(
     }
     try {
       await query(
+        // `opening_set_at = now()` y no una hora de JS: se compara contra el
+        // `created_at` de los movimientos, que lo pone Postgres. Los relojes de
+        // la app (WSL) y de la base (Windows) no son el mismo, y unos segundos
+        // de diferencia deciden si lo que capturas hoy cuenta o no.
         `UPDATE financial_accounts
            SET balance_centavos = $1, balance_as_of = $2,
-               opening_balance_centavos = $3, opening_date = $4
+               opening_balance_centavos = $3, opening_date = $4,
+               opening_set_at = now()
          WHERE id = $5`,
         [u.centavos, asOf, u.centavos, asOf, u.id]
       );

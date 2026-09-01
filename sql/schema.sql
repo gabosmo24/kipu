@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS financial_accounts (
   fx_rate                     NUMERIC NOT NULL DEFAULT 1,      -- a MXN; solo en agregaciones
   opening_balance_centavos    BIGINT,                          -- ancla de saldo derivado (débito)
   opening_date                DATE,
+  -- Momento exacto en que se fijó el ancla. La fecha sola no alcanza para el
+  -- día en que se captura: del día del ancla cuenta lo que se registró
+  -- DESPUÉS de fijarla (capturas el saldo a las 9 am y compras a mediodía).
+  -- NULL = ancla sin hora: todo ese día queda dentro de la cifra capturada.
+  opening_set_at              TIMESTAMPTZ,
 
   credit_limit_centavos       BIGINT,
   interest_rate_cat           NUMERIC,

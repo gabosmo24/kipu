@@ -20,21 +20,22 @@ export default async function SaldosPage() {
   return (
     <div className="w-full">
       <PageHead icon={RefreshCw} title="Actualizar saldos" sub="Captura el saldo real de cada cuenta." />
-      {/* Cómo funciona el ancla, dicho aquí y no solo en el código: la regla
-          —solo cuenta lo POSTERIOR a la fecha capturada— es la que hace que un
-          movimiento con fecha de antes no mueva el saldo, y sin explicarla eso
-          se lee como que la captura no sirvió. */}
+      {/* Cómo funciona el ancla, dicho aquí y no solo en el código: qué cuenta
+          y qué no después de capturar un saldo no se adivina, y sin explicarlo
+          un movimiento que no mueve el saldo se lee como que se perdió. */}
       <div className="mb-5 rounded-app border border-line bg-surface-2/50 px-4 py-3 text-sm leading-relaxed text-muted">
         <p>
-          Capturar un saldo <span className="text-text">fija el ancla</span> en la fecha que
-          elijas arriba: de ahí en adelante Kipu deriva el saldo sumándole lo que registres con
-          fecha <span className="text-text">posterior</span> a ese día.
+          Capturar un saldo <span className="text-text">fija el ancla</span>: cuánto había y en
+          qué momento. De ahí en adelante Kipu deriva el saldo sumándole lo que registres{" "}
+          <span className="text-text">después de ese momento</span> — lo de ese mismo día
+          incluido. Puedes capturar el saldo en la mañana y seguir anotando compras el resto del
+          día: todas cuentan.
         </p>
         <p className="mt-2">
-          Lo del mismo día —y lo de antes— se da por incluido en la cifra que capturas, que es la
-          que traía tu banco en ese momento. Por eso un movimiento con fecha anterior al ancla no
-          vuelve a mover el saldo: ya está contado ahí dentro. Sí cuenta como gasto en el
-          presupuesto y en el análisis.
+          Lo que ya estaba anotado cuando capturaste, y todo lo de fecha anterior, no vuelve a
+          mover el saldo: ya está dentro de esa cifra, que es la que traía tu banco en ese
+          momento. Sigue contando como gasto en el presupuesto y en el análisis; lo único que no
+          hace es moverte el saldo dos veces.
         </p>
         <p className="mt-2">
           Aplica a débito, efectivo, inversión y{" "}

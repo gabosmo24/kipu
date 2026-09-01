@@ -116,13 +116,20 @@ export async function createAccountAction(
 
   await withTx(async (q) => {
     const filas = await q<{ id: string }>(
+      // `opening_set_at` va pegado al ancla: con ella, lo que captures HOY —el
+      // mismo día en que diste de alta la cuenta— sí se le suma al saldo. Sin
+      // hora, todo el día de la apertura quedaba dentro del saldo capturado y
+      // el primer movimiento no aparecía hasta el día siguiente. No lleva
+      // parámetro propio: sale de si hubo o no fecha de apertura.
       `INSERT INTO financial_accounts
          (entity, kind, name, institution, account_mask, currency, balance_centavos,
-          opening_balance_centavos, opening_date, credit_limit_centavos,
+          opening_balance_centavos, opening_date, opening_set_at, credit_limit_centavos,
           cut_day, due_day, credit_type, interest_rate_tia, interest_rate_cat,
           installments_total, installments_paid, next_due_amount_centavos,
           next_due_date, bien_credito_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,
+               CASE WHEN $9::date IS NULL THEN NULL ELSE now() END,
+               $10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
        RETURNING id`,
       [
         esCred ? frenteDeCredito(creditType) : entity,

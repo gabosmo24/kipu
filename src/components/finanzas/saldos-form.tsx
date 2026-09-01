@@ -96,8 +96,8 @@ export default function SaldosForm({ accounts }: { accounts: FinancialAccount[] 
             {/* Recordatorio pegado a la fecha, que es donde se decide el
                 ancla. Arriba está el porqué completo; aquí basta la regla. */}
             <p className="w-full text-micro text-muted">
-              Al guardar, esta fecha queda como el ancla de cada cuenta que cambies: solo se le
-              sumarán los movimientos con fecha posterior a este día.
+              Al guardar, esta fecha —y la hora de ahora— quedan como el ancla de cada cuenta que
+              cambies: se le sumará lo que registres a partir de este momento.
             </p>
           </>
         ) : (

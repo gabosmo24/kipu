@@ -244,6 +244,24 @@ pestaña. Así no hay que adivinar el huso horario en el servidor.
   desde el toast o en Perfil → Notificaciones. Sin permiso solo se ve dentro de
   Kipu; sin la pestaña abierta no hay aviso (no hay push todavía).
 
+### El ancla de saldo
+Los saldos de débito, efectivo, inversión y **tarjeta** no se guardan: se
+derivan. Capturar un saldo (**Actualizar saldos**, o al dar de alta la cuenta)
+fija el **ancla** —`opening_balance_centavos`, `opening_date` y
+`opening_set_at`— y de ahí el saldo es *ancla + lo que pasó después*.
+- Qué cuenta como "después" lo decide **`posteriorAlAncla()`** en `queries.ts`,
+  usado por las cinco consultas que derivan saldo. Comparar solo fechas no
+  alcanza el día en que se captura: capturas a las 9 am, compras a mediodía y
+  esas compras traen la fecha de hoy igual que el ancla, así que quedaban fuera
+  y el saldo se congelaba hasta el día siguiente. El desempate del mismo día es
+  la **hora de captura** (`created_at`), no la fecha del movimiento.
+- Lo de fecha anterior al ancla **nunca** mueve el saldo: es historia, ya está
+  dentro de esa cifra. Sí sigue contando como gasto en presupuesto y análisis
+  — no se pierde, solo no se cuenta dos veces.
+- `opening_set_at` NULL = ancla sin hora (las de antes de la columna): todo ese
+  día queda dentro, que es como se comportaba antes.
+- Un `credito`/`prestamo` no lleva ancla: su saldo lo mueven sus pagos.
+
 ### Bienes (casa, auto, terreno)
 `kind = 'bien'`: vale dinero y **suma al patrimonio**, pero no es dinero
 disponible. No tiene movimientos, no entra en traspasos ni en pagos; su valor se

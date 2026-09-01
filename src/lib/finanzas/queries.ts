@@ -82,6 +82,39 @@ const c2p = (v: number | null | undefined): number => (v == null ? 0 : Number(v)
 const c2pn = (v: number | null | undefined): number | null =>
   v == null ? null : Number(v) / 100;
 
+/**
+ * El ancla de saldo: qué movimientos se le suman a la cifra capturada.
+ *
+ * Capturar un saldo fija el ancla —cuánto había y cuándo—, y de ahí en
+ * adelante el saldo se deriva sumándole lo que pasó después. La pregunta es
+ * qué cuenta como "después", y la fecha sola no alcanza justo el día en que se
+ * captura: capturas el saldo a las 9 de la mañana, compras a mediodía, y esas
+ * compras traen la fecha de hoy igual que el ancla. Comparando solo fechas
+ * quedaban fuera y el saldo se congelaba hasta el día siguiente.
+ *
+ * Por eso el desempate del mismo día es la HORA DE CAPTURA (`created_at`, no
+ * la fecha del movimiento): lo que ya estaba anotado cuando fijaste el saldo
+ * está dentro de esa cifra —es lo que traía tu banco en ese momento—, y lo que
+ * anotaste después se le suma. Un movimiento con fecha anterior al ancla nunca
+ * cuenta: eso es historia, ya está adentro.
+ *
+ * Nada se pierde por no contar: el movimiento sigue en su lista, en el
+ * presupuesto y en el análisis. Lo único que no vuelve a mover es el saldo.
+ *
+ * `opening_set_at` NULL = ancla sin hora (las de antes de esta columna): se
+ * comporta como antes, todo el día del ancla queda dentro.
+ *
+ * @param fecha   columna con la fecha del movimiento (`e.event_date`…)
+ * @param creado  columna con el momento en que se capturó (`e.created_at`…)
+ */
+function posteriorAlAncla(fecha: string, creado: string): string {
+  return `(a.opening_date IS NULL
+           OR ${fecha} > a.opening_date
+           OR (${fecha} = a.opening_date
+               AND a.opening_set_at IS NOT NULL
+               AND ${creado} > a.opening_set_at))`;
+}
+
 type AccountRow = {
   id: string;
   entity: string;
@@ -191,7 +224,7 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
   const accounts = rows.map(mapAccount);
 
   // Saldo derivado DÉBITO/inversión: apertura + Σ movimientos confirmados
-  // posteriores a la fecha de apertura.
+  // posteriores al ancla (ver `posteriorAlAncla`).
   const deltas = await query<{ aid: string; delta: number }>(
     `SELECT e.account_id AS aid,
             SUM(CASE WHEN e.event_type = 'inflow' THEN e.amount_centavos ELSE -e.amount_centavos END) AS delta
@@ -199,18 +232,19 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
      JOIN financial_accounts a ON a.id = e.account_id
      WHERE e.status = 'confirmed' AND e.event_type IN ('inflow','outflow')
            AND e.amount_centavos IS NOT NULL
-           AND (a.opening_date IS NULL OR e.event_date > a.opening_date)
+           AND ${posteriorAlAncla("e.event_date", "e.created_at")}
      GROUP BY e.account_id`
   );
   const deltaMap = new Map(deltas.map((d) => [d.aid, d.delta]));
 
-  // Deuda derivada de tarjetas: apertura + Σ cargos − Σ pagos.
+  // Deuda derivada de tarjetas: apertura + Σ cargos − Σ pagos posteriores al
+  // ancla.
   const cardDeltas = await query<{ aid: string; delta: number }>(
     `SELECT ct.account_id AS aid,
             SUM(CASE WHEN ct.kind = 'charge' THEN ct.amount_centavos ELSE -ct.amount_centavos END) AS delta
      FROM card_transactions ct
      JOIN financial_accounts a ON a.id = ct.account_id
-     WHERE (a.opening_date IS NULL OR ct.txn_date > a.opening_date)
+     WHERE ${posteriorAlAncla("ct.txn_date", "ct.created_at")}
      GROUP BY ct.account_id`
   );
   const cardDeltaMap = new Map(cardDeltas.map((d) => [d.aid, d.delta]));
@@ -238,7 +272,7 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
            -- receivable_id es de los espejo viejos —un gasto de verdad, que
            -- sí cargó la tarjeta— y ese sí cuenta.
            AND NOT (e.event_type = 'inflow' AND e.receivable_id IS NOT NULL)
-           AND (a.opening_date IS NULL OR e.event_date > a.opening_date)
+           AND ${posteriorAlAncla("e.event_date", "e.created_at")}
      GROUP BY e.account_id`
   );
   const cardEventDeltaMap = new Map(cardEventDeltas.map((d) => [d.aid, d.delta]));
@@ -2529,7 +2563,7 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
          FROM card_transactions ct
          JOIN financial_accounts a ON a.id = ct.account_id
          JOIN unnest($1::uuid[], $2::date[]) AS f(aid, corte) ON f.aid = ct.account_id
-        WHERE (a.opening_date IS NULL OR ct.txn_date > a.opening_date)
+        WHERE ${posteriorAlAncla("ct.txn_date", "ct.created_at")}
           AND ct.txn_date <= f.corte
         GROUP BY ct.account_id`,
       binds
@@ -2549,7 +2583,7 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
         WHERE a.kind = 'credit_card' AND e.status = 'confirmed' AND e.is_forecast = false
           AND e.event_type IN ('inflow','outflow') AND e.amount_centavos IS NOT NULL
           AND NOT (e.event_type = 'inflow' AND e.receivable_id IS NOT NULL)
-          AND (a.opening_date IS NULL OR e.event_date > a.opening_date)
+          AND ${posteriorAlAncla("e.event_date", "e.created_at")}
           AND e.event_date <= f.corte
         GROUP BY e.account_id`,
       binds
