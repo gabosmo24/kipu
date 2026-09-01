@@ -281,10 +281,12 @@ async function PayForAccount({ targetId, amount }: { targetId: string; amount: n
 }
 
 async function CardBody({ accountId }: { accountId: string }) {
-  const [txns, plans, cuentas] = await Promise.all([
+  const [txns, plans, cuentas, movs, subcats] = await Promise.all([
     getCardTransactions(accountId),
     getInstallmentPlans(),
     getFinancialAccounts(),
+    getMovements({ accountId }),
+    getSubcategories(),
   ]);
   const tarjetasOpc = cuentas
     .filter((a) => a.kind === "credit_card")
@@ -391,6 +393,29 @@ async function CardBody({ accountId }: { accountId: string }) {
             </ul>
           )}
         </section>
+        {/* Lo cargado a la tarjeta desde Egresos. Es deuda de esta tarjeta
+            igual que un cargo de arriba —y así se suma al saldo—, pero vive en
+            la libreta de movimientos: sin enseñarlo aquí, el saldo incluía
+            cifras que no aparecían por ningún lado de la ficha. */}
+        {movs.length > 0 && (
+          <section>
+            <div className="mb-2 flex items-baseline gap-2">
+              <h2 className="text-sm font-semibold text-muted">
+                Cargado a esta tarjeta desde Egresos
+              </h2>
+            </div>
+            <ul className="space-y-2">
+              {movs.map((m) => (
+                <MovimientoItem
+                  key={m.id}
+                  mov={m}
+                  accounts={cuentas}
+                  subcats={subcats}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -459,7 +484,7 @@ async function MovementsBody({ accountId, kind }: { accountId: string; kind: str
       ) : (
         <ul className="space-y-2">
           {movs.map((m) => (
-            <MovimientoItem key={m.id} mov={m} accounts={accounts} />
+            <MovimientoItem key={m.id} mov={m} accounts={accounts} subcats={subcats} />
           ))}
         </ul>
       )}

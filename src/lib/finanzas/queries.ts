@@ -215,14 +215,46 @@ export async function getFinancialAccounts(): Promise<FinancialAccount[]> {
   );
   const cardDeltaMap = new Map(cardDeltas.map((d) => [d.aid, d.delta]));
 
+  // La tarjeta tiene DOS libretas y las dos son deuda suya: los cargos y pagos
+  // capturados en su ficha (`card_transactions`) y los movimientos capturados
+  // en Egresos con la tarjeta como forma de pago (`financial_events`). Esta
+  // segunda no se sumaba, así que un gasto pagado con la tarjeta salía en
+  // Egresos y en el presupuesto pero no movía ni el saldo ni el uso de la
+  // línea: la tarjeta se quedaba en lo que decía su apertura.
+  //
+  // Se suma en vez de duplicar la fila en la otra libreta a propósito: el
+  // egreso ya cuenta como gasto en análisis, presupuesto y proyectos, y un
+  // cargo espejo lo contaría dos veces.
+  const cardEventDeltas = await query<{ aid: string; delta: number }>(
+    `SELECT e.account_id AS aid,
+            SUM(CASE WHEN e.event_type = 'outflow' THEN e.amount_centavos ELSE -e.amount_centavos END) AS delta
+     FROM financial_events e
+     JOIN financial_accounts a ON a.id = e.account_id
+     WHERE a.kind = 'credit_card' AND e.status = 'confirmed' AND e.is_forecast = false
+           AND e.event_type IN ('inflow','outflow') AND e.amount_centavos IS NOT NULL
+           -- Un cobro que entró a la tarjeta ya dejó su pago en
+           -- card_transactions (huellaEnCuenta); contarlo aquí otra vez
+           -- bajaría la deuda dos veces. Es solo el ingreso: un EGRESO con
+           -- receivable_id es de los espejo viejos —un gasto de verdad, que
+           -- sí cargó la tarjeta— y ese sí cuenta.
+           AND NOT (e.event_type = 'inflow' AND e.receivable_id IS NOT NULL)
+           AND (a.opening_date IS NULL OR e.event_date > a.opening_date)
+     GROUP BY e.account_id`
+  );
+  const cardEventDeltaMap = new Map(cardEventDeltas.map((d) => [d.aid, d.delta]));
+
   for (const a of accounts) {
     if (esActivo(a.kind)) {
       const opening = a.opening_balance ?? a.balance;
       a.balance = opening + c2p(deltaMap.get(a.id) ?? 0);
       a.derived = true;
-    } else if (a.kind === "credit_card" && cardDeltaMap.has(a.id)) {
+    } else if (
+      a.kind === "credit_card" &&
+      (cardDeltaMap.has(a.id) || cardEventDeltaMap.has(a.id))
+    ) {
       const opening = a.opening_balance ?? a.balance;
-      a.balance = opening + c2p(cardDeltaMap.get(a.id) ?? 0);
+      const delta = (cardDeltaMap.get(a.id) ?? 0) + (cardEventDeltaMap.get(a.id) ?? 0);
+      a.balance = opening + c2p(delta);
       a.derived = true;
     }
   }
@@ -926,10 +958,20 @@ export async function getCashflowMatrix(weeksCount?: number): Promise<CashflowMa
   const floorIso = new Date(new Date(`${todayIso}T00:00:00Z`).getTime() - 45 * 86_400_000)
     .toISOString()
     .slice(0, 10);
+  // Cargos posteriores al corte, de las dos libretas de la tarjeta: los de su
+  // ficha y los egresos capturados con la tarjeta como forma de pago.
   const chargeRows = await query<{ account_id: string; txn_date: string; amount_centavos: number }>(
     `SELECT account_id, txn_date, amount_centavos
-     FROM card_transactions
-     WHERE kind = 'charge' AND txn_date > $1 AND txn_date <= $2`,
+       FROM card_transactions
+      WHERE kind = 'charge' AND txn_date > $1 AND txn_date <= $2
+     UNION ALL
+     SELECT e.account_id, e.event_date AS txn_date, e.amount_centavos
+       FROM financial_events e
+       JOIN financial_accounts a ON a.id = e.account_id
+      WHERE a.kind = 'credit_card' AND e.event_type = 'outflow'
+        AND e.status = 'confirmed' AND e.is_forecast = false
+        AND e.amount_centavos IS NOT NULL
+        AND e.event_date > $1 AND e.event_date <= $2`,
     [floorIso, todayIso]
   );
   for (const a of accounts) {
@@ -2479,6 +2521,7 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
   const ids = [...cortes.keys()];
   const saldos = new Map<string, number>();
   if (ids.length > 0) {
+    const binds = [ids, ids.map((i) => cortes.get(i))];
     const filas = await query<{ aid: string; delta: number }>(
       `SELECT ct.account_id AS aid,
               SUM(CASE WHEN ct.kind = 'charge' THEN ct.amount_centavos
@@ -2489,9 +2532,29 @@ export async function getResumenPagos(): Promise<ResumenPago[]> {
         WHERE (a.opening_date IS NULL OR ct.txn_date > a.opening_date)
           AND ct.txn_date <= f.corte
         GROUP BY ct.account_id`,
-      [ids, ids.map((i) => cortes.get(i))]
+      binds
     );
     for (const f of filas) saldos.set(f.aid, Number(f.delta));
+    // Lo cargado a la tarjeta desde Egresos también cerró dentro del corte:
+    // sin esto, el "pago para no generar intereses" salía corto justo por lo
+    // que se captura por ese lado (ver el saldo derivado en
+    // `getFinancialAccounts`).
+    const filasEv = await query<{ aid: string; delta: number }>(
+      `SELECT e.account_id AS aid,
+              SUM(CASE WHEN e.event_type = 'outflow' THEN e.amount_centavos
+                       ELSE -e.amount_centavos END) AS delta
+         FROM financial_events e
+         JOIN financial_accounts a ON a.id = e.account_id
+         JOIN unnest($1::uuid[], $2::date[]) AS f(aid, corte) ON f.aid = e.account_id
+        WHERE a.kind = 'credit_card' AND e.status = 'confirmed' AND e.is_forecast = false
+          AND e.event_type IN ('inflow','outflow') AND e.amount_centavos IS NOT NULL
+          AND NOT (e.event_type = 'inflow' AND e.receivable_id IS NOT NULL)
+          AND (a.opening_date IS NULL OR e.event_date > a.opening_date)
+          AND e.event_date <= f.corte
+        GROUP BY e.account_id`,
+      binds
+    );
+    for (const f of filasEv) saldos.set(f.aid, (saldos.get(f.aid) ?? 0) + Number(f.delta));
   }
 
   return deudas.map((a) => {
